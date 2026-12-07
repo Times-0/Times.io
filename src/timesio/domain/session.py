@@ -1,0 +1,39 @@
+"""Gateway session façade used by domain services for outbound packets."""
+
+from __future__ import annotations
+
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+
+from timesio.domain.player import PlayerRuntime
+
+SendFn = Callable[[str], Awaitable[None]]
+
+
+@dataclass(slots=True)
+class Session:
+    """One TCP connection's domain handle."""
+
+    session_id: str
+    send: SendFn
+    player: PlayerRuntime | None = None
+    closed: bool = False
+    outbound: list[str] = field(default_factory=list)
+
+    async def write(self, packet: str) -> None:
+        if self.closed:
+            return
+        self.outbound.append(packet)
+        await self.send(packet)
+
+    async def close(self) -> None:
+        self.closed = True
+
+
+def memory_session(session_id: str, player: PlayerRuntime | None = None) -> Session:
+    """Test helper: capture outbound packets without a socket."""
+
+    async def _send(packet: str) -> None:
+        return None
+
+    return Session(session_id=session_id, send=_send, player=player)
