@@ -1,0 +1,85 @@
+# Times.io
+
+Clean-room **Apache-2.0** Club Penguin Private Server world, built for **Python 3.14** with **asyncio**.
+
+This repository does **not** copy Timeline (GPL-3.0) source. Timeline is treated as a **behavior oracle** (wire opcodes, error codes, UX invariants) only. Implementation follows the Times.io system redesign: Postgres as system of record, Redis as first-class hot plane, and a shared domain kernel with thin AS2/AS3 adapters.
+
+## Status
+
+Pre-alpha scaffold. Current focus: **world + room foundations** (join/leave, capacity, broadcast interest, disconnect cleanup), plus login/world TCP NUL framing and packet codec stubs. Chat and match/waddle are stubs for later.
+
+## Stack
+
+| Layer | Choice |
+|-------|--------|
+| Runtime | **Python 3.14** + asyncio (`TaskGroup`, `asyncio.timeout`) |
+| Models / settings | Pydantic v2 + pydantic-settings |
+| ORM | SQLAlchemy 2.0 async + asyncpg |
+| Migrations | Alembic |
+| Redis | redis.asyncio |
+| Passwords | Argon2id (`argon2-cffi`) |
+| Logging | structlog |
+| Tests | pytest + pytest-asyncio |
+
+`requires-python = ">=3.14"`. CI installs 3.14 via `actions/setup-python` (`allow-prereleases: true`) when the runner image does not yet ship it.
+
+### Git note (SHA-256 object format)
+
+This repository uses **Git SHA-256** object format (`extensions.objectFormat=sha256`). Local clones need a Git that supports SHA-256 (2.42+ recommended). Verify with:
+
+```bash
+git rev-parse --show-object-format   # expect: sha256
+```
+
+CI must use `actions/checkout@v6+` and sets `GIT_DEFAULT_HASH=sha256`. Older checkout versions init SHA-1 locally and fail with `mismatched algorithms: client sha1; server sha256`.
+
+## Layout
+
+```text
+src/timesio/
+  enums.py      # centralized StrEnums
+  errors.py     # centralized wire errors + XT encode
+  gateway/      # login + world TCP (NUL framing)
+  protocol/     # XT/XML codec stubs, adapters
+  domain/       # OOP world + room engines (priority)
+  sync/         # SYNC_MODE dispatcher (stub)
+  infra/        # Postgres / Redis / config
+    models/     # SQLAlchemy mapped table classes
+  content/      # crumbs loaders (stub)
+  moderation/   # rules + LLM port (stub)
+tests/
+  golden/       # protocol fixtures
+  unit/
+  integration/
+```
+
+## Config (env)
+
+| Variable | Default | Meaning |
+|----------|---------|---------|
+| `CLIENT_MODE` | `cross` | `cross` \| `as2` \| `as3` |
+| `SYNC_MODE` | `db_listen` | `events` \| `db_listen` \| `both` |
+| `POSTGRES_DSN` | `postgresql+asyncpg://timesio:timesio@localhost:5432/timesio` | SQLAlchemy async DSN |
+| `REDIS_URL` | `redis://localhost:6379/0` | Redis URL |
+| `LOGIN_HOST` / `LOGIN_PORT` | `0.0.0.0` / `6112` | Login gateway |
+| `WORLD_HOST` / `WORLD_PORT` | `0.0.0.0` / `9875` | World gateway |
+| `WORLD_CAPACITY` | `200` | Reject with XT `e` 211 when full |
+
+## Development
+
+```bash
+# Prefer 3.14 (uv example)
+uv python install 3.14
+uv venv --python 3.14 .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+pytest
+ruff check src tests
+mypy
+```
+
+Optional: `alembic upgrade head` once Postgres is up (green schema stub only).
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).

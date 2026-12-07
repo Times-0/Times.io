@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "cursor/**"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+# Times.io is a Git SHA-256 object-format repo. Older checkout actions init SHA-1
+# locally and fail with: mismatched algorithms: client sha1; server sha256.
+# checkout@v6.0.3+ detects SHA-256; GIT_DEFAULT_HASH is a belt-and-suspenders.
+env:
+  GIT_DEFAULT_HASH: sha256
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Target runtime is Python 3.14. setup-python with allow-prereleases
+        # installs 3.14 when the runner image does not yet ship it.
+        python-version: ["3.14"]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          allow-prereleases: true
+
+      - name: Install package
+        run: |
+          python -m pip install -U pip
+          pip install -e ".[dev]"
+
+      - name: Ruff
+        run: ruff check src tests
+
+      - name: Mypy
+        run: mypy
+
+      - name: Pytest
+        run: pytest -q
