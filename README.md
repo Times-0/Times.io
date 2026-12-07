@@ -1,6 +1,6 @@
 # Times.io
 
-Clean-room **Apache-2.0** Club Penguin Private Server world, built for **Python 3.12+** (3.14 when available) with **asyncio**.
+Clean-room **Apache-2.0** Club Penguin Private Server world, built for **Python 3.14** with **asyncio**.
 
 This repository does **not** copy Timeline (GPL-3.0) source. Timeline is treated as a **behavior oracle** (wire opcodes, error codes, UX invariants) only. Implementation follows the Times.io system redesign: Postgres as system of record, Redis as first-class hot plane, and a shared domain kernel with thin AS2/AS3 adapters.
 
@@ -12,7 +12,7 @@ Pre-alpha scaffold. Current focus: **world + room foundations** (join/leave, cap
 
 | Layer | Choice |
 |-------|--------|
-| Runtime | asyncio |
+| Runtime | **Python 3.14** + asyncio (`TaskGroup`, `asyncio.timeout`) |
 | Models / settings | Pydantic v2 + pydantic-settings |
 | ORM | SQLAlchemy 2.0 async + asyncpg |
 | Migrations | Alembic |
@@ -20,6 +20,18 @@ Pre-alpha scaffold. Current focus: **world + room foundations** (join/leave, cap
 | Passwords | Argon2id (`argon2-cffi`) |
 | Logging | structlog |
 | Tests | pytest + pytest-asyncio |
+
+`requires-python = ">=3.14"`. CI installs 3.14 via `actions/setup-python` (`allow-prereleases: true`) when the runner image does not yet ship it.
+
+### Git note (SHA-256 object format)
+
+This repository uses **Git SHA-256** object format (`extensions.objectFormat=sha256`). Local clones need a Git that supports SHA-256 (2.42+ recommended). Verify with:
+
+```bash
+git rev-parse --show-object-format   # expect: sha256
+```
+
+CI must use `actions/checkout@v6+` and sets `GIT_DEFAULT_HASH=sha256`. Older checkout versions init SHA-1 locally and fail with `mismatched algorithms: client sha1; server sha256`.
 
 ## Layout
 
@@ -53,7 +65,9 @@ tests/
 ## Development
 
 ```bash
-python3 -m venv .venv
+# Prefer 3.14 (uv example)
+uv python install 3.14
+uv venv --python 3.14 .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
 pytest

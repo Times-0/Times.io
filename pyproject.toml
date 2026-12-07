@@ -5,17 +5,15 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "timesio"
 version = "0.1.0"
-description = "Clean-room Apache-2.0 CPPS world server (asyncio)"
+description = "Clean-room Apache-2.0 CPPS world server (asyncio, Python 3.14)"
 readme = "README.md"
 license = "Apache-2.0"
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 authors = [{ name = "Times.io contributors" }]
 keywords = ["cpps", "asyncio", "club-penguin"]
 classifiers = [
   "Development Status :: 2 - Pre-Alpha",
   "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.12",
-  "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
   "Framework :: AsyncIO",
   "Typing :: Typed",
@@ -56,7 +54,7 @@ testpaths = ["tests"]
 pythonpath = ["src"]
 
 [tool.ruff]
-target-version = "py312"
+target-version = "py314"
 line-length = 100
 src = ["src", "tests"]
 
@@ -64,7 +62,7 @@ src = ["src", "tests"]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.mypy]
-python_version = "3.12"
+python_version = "3.14"
 strict = true
 packages = ["timesio"]
 mypy_path = "src"

@@ -42,14 +42,10 @@ async def handle_world_connection(
             if packet.action == "verChk" or (
                 packet.kind is PacketKind.XML and "verChk" in packet.raw
             ):
-                # World may see policy/verChk depending on client path.
                 continue
 
-            # Stub world login: `%xt%r%ls%-1%<id>%<token>%` style not fully parsed yet.
-            # For the skeleton, accept XT `j#js` after a synthetic attach when args present.
             if packet.category == "j" and packet.handler == "js":
                 if session.player is None:
-                    # Temporary: bind from j#js args[0] as penguin id for harnesses.
                     penguin_id = int(packet.args[0]) if packet.args else 1
                     player = PlayerRuntime(
                         penguin_id=penguin_id,
@@ -67,7 +63,6 @@ async def handle_world_connection(
                 if session.player is None:
                     await framer.write(encode_error(101))
                     continue
-                # args: x, y, ext_id (behavior: set xy then join by ext)
                 if len(packet.args) < 3:
                     continue
                 x, y, ext = int(packet.args[0]), int(packet.args[1]), int(packet.args[2])
@@ -89,13 +84,18 @@ async def handle_world_connection(
 
 
 async def serve_world(settings: Settings) -> None:
+    """Run the world TCP listener; connections share one WorldEngine instance."""
     engine = WorldEngine(
         world_id=settings.world_id,
         capacity=settings.world_capacity,
         default_room_ext_id=settings.default_room_ext_id,
     )
+
+    async def _on_connect(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        await handle_world_connection(reader, writer, settings, engine)
+
     server = await asyncio.start_server(
-        lambda r, w: handle_world_connection(r, w, settings, engine),
+        _on_connect,
         host=settings.world_host,
         port=settings.world_port,
     )
