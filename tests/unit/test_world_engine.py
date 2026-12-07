@@ -14,8 +14,8 @@ async def test_world_capacity_rejects_211() -> None:
     engine = WorldEngine(world_id="1", capacity=1)
     a = memory_session("a")
     b = memory_session("b")
-    assert engine.attach_session(a, PlayerRuntime(1, "a")) is None
-    err = engine.attach_session(b, PlayerRuntime(2, "b"))
+    assert engine.attach_session(a, PlayerRuntime(penguin_id=1, nickname="a")) is None
+    err = engine.attach_session(b, PlayerRuntime(penguin_id=2, nickname="b"))
     assert err == "%xt%e%-1%211%"
 
 
@@ -24,8 +24,8 @@ async def test_already_online_rejects_3() -> None:
     engine = WorldEngine(world_id="1", capacity=10)
     a = memory_session("a")
     b = memory_session("b")
-    assert engine.attach_session(a, PlayerRuntime(1, "a")) is None
-    err = engine.attach_session(b, PlayerRuntime(1, "a"))
+    assert engine.attach_session(a, PlayerRuntime(penguin_id=1, nickname="a")) is None
+    err = engine.attach_session(b, PlayerRuntime(penguin_id=1, nickname="a"))
     assert err == "%xt%e%-1%3%"
 
 
@@ -33,7 +33,7 @@ async def test_already_online_rejects_3() -> None:
 async def test_join_server_lands_in_default_room() -> None:
     engine = WorldEngine(world_id="1", capacity=50, default_room_ext_id=100)
     session = memory_session("s")
-    engine.attach_session(session, PlayerRuntime(7, "seven"))
+    engine.attach_session(session, PlayerRuntime(penguin_id=7, nickname="seven"))
     packets = await engine.join_server(session)
     assert any(p.startswith("%xt%js%") for p in packets)
     assert any(p.startswith("%xt%jr%1%100%") for p in packets)
@@ -44,7 +44,7 @@ async def test_join_server_lands_in_default_room() -> None:
 async def test_disconnect_clears_population_and_room() -> None:
     engine = WorldEngine(world_id="1", capacity=50)
     session = memory_session("s")
-    engine.attach_session(session, PlayerRuntime(9, "nine"))
+    engine.attach_session(session, PlayerRuntime(penguin_id=9, nickname="nine"))
     await engine.join_server(session)
     await engine.disconnect(session)
     assert engine.population == 0

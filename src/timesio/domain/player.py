@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from pydantic import BaseModel, ConfigDict, Field
 
 from timesio.enums import Capability
 
 
-@dataclass(slots=True)
-class PlayerRuntime:
+class PlayerRuntime(BaseModel):
+    """In-memory player state loaded at world join (Pydantic boundary DTO).
+
+    Validated on construction/assignment; encode/adapters stay pure functions.
+    """
+
+    model_config = ConfigDict(validate_assignment=True)
+
     penguin_id: int
     nickname: str
     capability: Capability = Capability.AS3
@@ -36,7 +42,7 @@ class PlayerRuntime:
     muted: bool = False
     playing: bool = False
     waddling: bool = False
-    inventory: set[int] = field(default_factory=set)
+    inventory: set[int] = Field(default_factory=set)
 
     @property
     def stealth(self) -> bool:

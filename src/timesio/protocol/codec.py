@@ -1,13 +1,15 @@
 """Pure XT / XML packet codec stubs with golden-testable wire shapes.
 
 Clean-room: shapes match documented CP/SmartFox wire behavior; no Timeline source.
+Encode/decode stay as functions; boundary DTOs are Pydantic models.
 """
 
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
 from xml.etree import ElementTree as ET
+
+from pydantic import BaseModel, ConfigDict
 
 from timesio.enums import PacketKind
 
@@ -15,10 +17,11 @@ XT_PREFIX = "%xt%"
 _XT_RE = re.compile(r"^%xt%(?P<body>.*)%$")
 
 
+class DecodedPacket(BaseModel):
+    """Immutable protocol-boundary DTO for one NUL-stripped line."""
 
+    model_config = ConfigDict(frozen=True)
 
-@dataclass(frozen=True, slots=True)
-class DecodedPacket:
     kind: PacketKind
     raw: str
     action: str | None = None
@@ -33,7 +36,6 @@ def encode_xt(category: str, handler: str, room_id: int, *args: object) -> str:
     """Build ``%xt%<category>%<handler>%<roomInternalId>%...%`` without trailing NUL."""
     parts = [category, handler, str(room_id), *[str(a) for a in args]]
     return XT_PREFIX + "%".join(parts) + "%"
-
 
 
 def decode_packet(line: str) -> DecodedPacket:

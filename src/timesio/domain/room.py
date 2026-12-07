@@ -4,14 +4,19 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from pydantic import BaseModel, ConfigDict
+
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.session import Session
 from timesio.enums import RoomKind
 from timesio.errors import WireError
 
 
-@dataclass(slots=True)
-class RoomDefinition:
+class RoomDefinition(BaseModel):
+    """Immutable room crumb / catalog DTO at the content boundary."""
+
+    model_config = ConfigDict(frozen=True)
+
     internal_id: int
     ext_id: int
     name: str
