@@ -3,28 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from enum import IntEnum, StrEnum
 
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.session import Session
-from timesio.protocol.codec import encode_error
-
-
-class RoomKind(StrEnum):
-    PLACE = "place"
-    ARCADE = "arcade"
-    MATCH_ARENA = "match_arena"
-    IGLOO = "igloo"
-
-
-class RoomError(IntEnum):
-    """Wire error codes preserved from behavior inventory."""
-
-    BUSY = 200
-    FULL = 210
-    MISSING_ITEM = 212
-    WRONG_TYPE = 213
-    MEMBER_ONLY = 999
+from timesio.enums import RoomKind
+from timesio.errors import WireError
 
 
 @dataclass(slots=True)
@@ -40,6 +23,8 @@ class RoomDefinition:
 
 @dataclass
 class Room:
+    """In-memory room instance with occupant interest set."""
+
     definition: RoomDefinition
     occupants: dict[int, Session] = field(default_factory=dict)
 
@@ -58,6 +43,15 @@ class Room:
     def is_full(self) -> bool:
         return len(self.occupants) >= self.definition.max_users
 
+    def add_occupant(self, session: Session) -> None:
+        player = session.player
+        if player is None:
+            raise RuntimeError("occupant session requires a bound player")
+        self.occupants[player.penguin_id] = session
+
+    def remove_occupant(self, penguin_id: int) -> Session | None:
+        return self.occupants.pop(penguin_id, None)
+
     def visible_occupants(self, viewer: PlayerRuntime | None = None) -> list[PlayerRuntime]:
         """Stealth mods are hidden from others' occupant lists; self still sees self."""
         result: list[PlayerRuntime] = []
@@ -73,15 +67,24 @@ class Room:
     def occupants_string(self, viewer: PlayerRuntime | None = None) -> str:
         return "%".join(p.player_string() for p in self.visible_occupants(viewer))
 
+    def join_packets(self, player: PlayerRuntime) -> tuple[str, str]:
+        """Return ``(jr, ap)`` wire packets for a successful join."""
+        jr = f"%xt%jr%{self.internal_id}%{self.ext_id}%{self.occupants_string(viewer=player)}%"
+        ap = f"%xt%ap%{self.internal_id}%{player.player_string()}%"
+        return jr, ap
 
-@dataclass
+    def leave_packet(self, penguin_id: int) -> str:
+        return f"%xt%rp%{self.internal_id}%{penguin_id}%"
+
+
+@dataclass(slots=True)
 class JoinResult:
     room: Room
     packets_to_joiner: list[str]
     packets_to_others: list[str]
 
 
-@dataclass
+@dataclass(slots=True)
 class LeaveResult:
     room: Room | None
     packets_to_others: list[str]
@@ -119,18 +122,18 @@ class RoomService:
         room: Room,
         *,
         allow_match_arena: bool = False,
-    ) -> RoomError | None:
+    ) -> WireError | None:
         if player.playing or player.waddling:
-            return RoomError.BUSY
+            return WireError.BUSY
         if room.kind is RoomKind.MATCH_ARENA and not allow_match_arena:
-            return RoomError.WRONG_TYPE
+            return WireError.WRONG_TYPE
         if room.is_full() and player.penguin_id not in room.occupants:
-            return RoomError.FULL
+            return WireError.FULL
         if room.definition.member_only and not player.is_member and player.moderator == 0:
-            return RoomError.MEMBER_ONLY
+            return WireError.MEMBER_ONLY
         required = room.definition.required_item
         if required is not None and required not in player.inventory and player.moderator == 0:
-            return RoomError.MISSING_ITEM
+            return WireError.MISSING_ITEM
         return None
 
     async def join(
@@ -141,7 +144,7 @@ class RoomService:
         x: int = 0,
         y: int = 0,
         allow_match_arena: bool = False,
-    ) -> JoinResult | RoomError:
+    ) -> JoinResult | WireError:
         player = session.player
         if player is None:
             raise RuntimeError("join requires a bound player")
@@ -154,19 +157,15 @@ class RoomService:
         if err is not None:
             return err
 
-        # Leave previous room first (transactional leave → enter).
         await self.leave(session, notify=True)
 
         player.x = x
         player.y = y
         player.room_id = room.internal_id
-        room.occupants[player.penguin_id] = session
+        room.add_occupant(session)
         self._player_room[player.penguin_id] = room.internal_id
 
-        # Wire: %xt%jr%<internal>%<ext>%<occupants>%  /  %xt%ap%<internal>%<player>%
-        jr = f"%xt%jr%{room.internal_id}%{room.ext_id}%{room.occupants_string(viewer=player)}%"
-        ap = f"%xt%ap%{room.internal_id}%{player.player_string()}%"
-
+        jr, ap = room.join_packets(player)
         packets_to_others: list[str] = []
         if not player.stealth:
             for other in room.occupants.values():
@@ -187,13 +186,13 @@ class RoomService:
         if room is None:
             return LeaveResult(room=None, packets_to_others=[])
 
-        room.occupants.pop(player.penguin_id, None)
+        room.remove_occupant(player.penguin_id)
         self._player_room.pop(player.penguin_id, None)
         player.room_id = None
 
         packets: list[str] = []
         if notify:
-            rp = f"%xt%rp%{room.internal_id}%{player.penguin_id}%"
+            rp = room.leave_packet(player.penguin_id)
             for other in room.occupants.values():
                 packets.append(rp)
                 await other.write(rp)
@@ -224,5 +223,5 @@ class RoomService:
         session.closed = True
         return result
 
-    def error_packet(self, code: RoomError, room_id: int = -1) -> str:
-        return encode_error(int(code), room_id=room_id)
+    def error_packet(self, code: WireError, room_id: int = -1) -> str:
+        return code.packet(room_id=room_id)

@@ -4,18 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from enum import StrEnum
 from typing import Any
 
+from timesio.enums import ConnectionPhase
 from timesio.protocol.codec import DecodedPacket
-
-
-class ConnectionPhase(StrEnum):
-    POLICY = "policy"
-    LOGIN = "login"
-    WORLD_PRE_JS = "world_pre_js"
-    WORLD = "world"
-
 
 Handler = Callable[[Any, DecodedPacket], Awaitable[None]]
 

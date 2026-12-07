@@ -2,23 +2,12 @@
 
 from __future__ import annotations
 
-from enum import StrEnum
 from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-
-class ClientMode(StrEnum):
-    CROSS = "cross"
-    AS2 = "as2"
-    AS3 = "as3"
-
-
-class SyncMode(StrEnum):
-    EVENTS = "events"
-    DB_LISTEN = "db_listen"
-    BOTH = "both"
+from timesio.enums import ClientMode, SyncMode
 
 
 class Settings(BaseSettings):

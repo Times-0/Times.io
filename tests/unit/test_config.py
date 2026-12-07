@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from timesio.infra.config import ClientMode, Settings, SyncMode
+from timesio.enums import ClientMode, SyncMode
+from timesio.infra.config import Settings
 
 
 def test_defaults() -> None:

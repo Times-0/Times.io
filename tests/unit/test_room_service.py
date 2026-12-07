@@ -5,8 +5,10 @@ from __future__ import annotations
 import pytest
 
 from timesio.domain.player import PlayerRuntime
-from timesio.domain.room import RoomDefinition, RoomError, RoomKind, RoomService
+from timesio.domain.room import RoomDefinition, RoomService
 from timesio.domain.session import memory_session
+from timesio.enums import RoomKind
+from timesio.errors import RoomError
 
 
 def _player(pid: int, **kwargs: object) -> PlayerRuntime:

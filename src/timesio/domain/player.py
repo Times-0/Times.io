@@ -3,12 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from enum import StrEnum
 
-
-class Capability(StrEnum):
-    AS2 = "as2"
-    AS3 = "as3"
+from timesio.enums import Capability
 
 
 @dataclass(slots=True)

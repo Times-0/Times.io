@@ -5,18 +5,14 @@ from __future__ import annotations
 import asyncio
 import uuid
 
-from timesio.domain.player import Capability, PlayerRuntime
-from timesio.domain.room import RoomError
+from timesio.domain.player import PlayerRuntime
 from timesio.domain.session import Session
 from timesio.domain.world import WorldEngine
+from timesio.enums import Capability, PacketKind
+from timesio.errors import WireError
 from timesio.gateway.framing import NULFramer
 from timesio.infra.config import Settings
-from timesio.protocol.codec import (
-    PacketKind,
-    build_policy_response,
-    decode_packet,
-    encode_error,
-)
+from timesio.protocol.codec import build_policy_response, decode_packet
 
 
 async def handle_world_connection(
@@ -30,7 +26,7 @@ async def handle_world_connection(
 
     try:
         if engine.is_full():
-            await framer.write(encode_error(211))
+            await framer.write(WireError.WORLD_FULL.packet())
             return
 
         async for line in framer.lines():
@@ -61,13 +57,13 @@ async def handle_world_connection(
 
             if packet.category == "j" and packet.handler == "jr":
                 if session.player is None:
-                    await framer.write(encode_error(101))
+                    await framer.write(WireError.LOGIN_FAIL.packet())
                     continue
                 if len(packet.args) < 3:
                     continue
                 x, y, ext = int(packet.args[0]), int(packet.args[1]), int(packet.args[2])
                 result = await engine.rooms.join(session, ext, x=x, y=y)
-                if isinstance(result, RoomError):
+                if isinstance(result, WireError):
                     await framer.write(engine.rooms.error_packet(result))
                 continue
 

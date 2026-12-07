@@ -7,18 +7,14 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from enum import StrEnum
 from xml.etree import ElementTree as ET
+
+from timesio.enums import PacketKind
 
 XT_PREFIX = "%xt%"
 _XT_RE = re.compile(r"^%xt%(?P<body>.*)%$")
 
 
-class PacketKind(StrEnum):
-    XML = "xml"
-    XT = "xt"
-    POLICY = "policy"
-    UNKNOWN = "unknown"
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,10 +34,6 @@ def encode_xt(category: str, handler: str, room_id: int, *args: object) -> str:
     parts = [category, handler, str(room_id), *[str(a) for a in args]]
     return XT_PREFIX + "%".join(parts) + "%"
 
-
-def encode_error(code: int, room_id: int = -1) -> str:
-    """XT error packet ``%xt%e%<room>%<code>%``."""
-    return f"%xt%e%{room_id}%{code}%"
 
 
 def decode_packet(line: str) -> DecodedPacket:

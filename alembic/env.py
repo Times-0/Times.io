@@ -10,9 +10,9 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
+from timesio.infra.base import Base
 from timesio.infra.config import Settings
-from timesio.infra.postgres import Base
-from timesio.infra import schema as schema_models  # noqa: F401 — register models
+from timesio.infra import models as _models  # noqa: F401 — register mapped classes
 
 config = context.config
 if config.config_file_name is not None:

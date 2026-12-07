@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import pytest
 
+from timesio.enums import PacketKind
+from timesio.errors import encode_error
 from timesio.protocol.codec import (
-    PacketKind,
     build_api_ko,
     build_api_ok,
     build_policy_response,
     build_rndk,
     decode_packet,
-    encode_error,
     encode_xt,
 )
 

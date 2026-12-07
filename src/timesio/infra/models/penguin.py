@@ -1,16 +1,22 @@
-"""Green schema ORM stubs (not a Timeline/MySQL clone)."""
+"""Penguin account / profile mapped table."""
 
 from __future__ import annotations
 
 from datetime import datetime
+from typing import TYPE_CHECKING
 
-from sqlalchemy import BigInteger, Boolean, DateTime, Integer, String, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import Boolean, DateTime, Integer, String, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from timesio.infra.postgres import Base
+from timesio.infra.base import Base
+
+if TYPE_CHECKING:
+    from timesio.infra.models.economy import CoinLedgerEntry
 
 
 class Penguin(Base):
+    """System-of-record penguin row (Argon2id secrets; no MD5)."""
+
     __tablename__ = "penguins"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -26,14 +32,10 @@ class Penguin(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 
-
-class CoinLedgerEntry(Base):
-    __tablename__ = "coin_ledger"
-
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    penguin_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
-    delta: Mapped[int] = mapped_column(Integer, nullable=False)
-    reason: Mapped[str] = mapped_column(String(64), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
+    ledger_entries: Mapped[list[CoinLedgerEntry]] = relationship(
+        back_populates="penguin",
+        cascade="all, delete-orphan",
     )
+
+    def __repr__(self) -> str:
+        return f"Penguin(id={self.id!r}, username={self.username!r})"

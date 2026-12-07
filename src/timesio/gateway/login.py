@@ -5,10 +5,11 @@ from __future__ import annotations
 import asyncio
 import secrets
 
+from timesio.enums import PacketKind
+from timesio.errors import WireError
 from timesio.gateway.framing import NULFramer
 from timesio.infra.config import Settings
 from timesio.protocol.codec import (
-    PacketKind,
     build_api_ko,
     build_api_ok,
     build_policy_response,
@@ -56,7 +57,7 @@ async def handle_login_connection(
                 await framer.write(build_rndk(rndk))
                 continue
             if pkt.action == "login" or (pkt.kind is PacketKind.XML and "login" in pkt.raw):
-                await framer.write("%xt%e%-1%101%")
+                await framer.write(WireError.LOGIN_FAIL.packet())
                 return
             if pkt.kind is PacketKind.POLICY:
                 await framer.write(build_policy_response(settings.login_port))

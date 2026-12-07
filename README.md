@@ -37,11 +37,14 @@ CI must use `actions/checkout@v6+` and sets `GIT_DEFAULT_HASH=sha256`. Older che
 
 ```text
 src/timesio/
+  enums.py      # centralized StrEnums
+  errors.py     # centralized wire errors + XT encode
   gateway/      # login + world TCP (NUL framing)
   protocol/     # XT/XML codec stubs, adapters
-  domain/       # world + room engines (priority)
+  domain/       # OOP world + room engines (priority)
   sync/         # SYNC_MODE dispatcher (stub)
-  infra/        # Postgres / Redis config interfaces
+  infra/        # Postgres / Redis / config
+    models/     # SQLAlchemy mapped table classes
   content/      # crumbs loaders (stub)
   moderation/   # rules + LLM port (stub)
 tests/

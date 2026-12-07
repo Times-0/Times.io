@@ -5,9 +5,11 @@ from __future__ import annotations
 import pytest
 
 from timesio.domain.player import PlayerRuntime
-from timesio.domain.room import RoomDefinition, RoomError, RoomKind
+from timesio.domain.room import RoomDefinition
 from timesio.domain.session import memory_session
 from timesio.domain.world import WorldEngine
+from timesio.enums import RoomKind
+from timesio.errors import RoomError
 from timesio.infra.postgres import FakePostgres
 from timesio.infra.redis import FakeRedis
 

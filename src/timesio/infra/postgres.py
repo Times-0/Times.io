@@ -12,11 +12,10 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
     create_async_engine,
 )
-from sqlalchemy.orm import DeclarativeBase
 
+from timesio.infra.base import Base
 
-class Base(DeclarativeBase):
-    """ORM declarative base for the green Times.io schema."""
+__all__ = ["AsyncPostgres", "Base", "FakePostgres", "PostgresPort"]
 
 
 class PostgresPort(Protocol):
@@ -28,7 +27,7 @@ class PostgresPort(Protocol):
 
 
 class AsyncPostgres:
-    """Thin wrapper around SQLAlchemy async engine + session factory."""
+    """Thin OOP wrapper around SQLAlchemy async engine + session factory."""
 
     def __init__(self, dsn: str, *, echo: bool = False) -> None:
         self._engine: AsyncEngine = create_async_engine(dsn, echo=echo, pool_pre_ping=True)

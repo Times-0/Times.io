@@ -5,11 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from timesio.domain.player import PlayerRuntime
-from timesio.domain.room import RoomDefinition, RoomKind, RoomService
+from timesio.domain.room import JoinResult, RoomDefinition, RoomService
 from timesio.domain.session import Session
-from timesio.protocol.codec import encode_error
-
-WORLD_FULL = 211
+from timesio.enums import RoomKind
+from timesio.errors import WireError
 
 
 @dataclass
@@ -77,9 +76,9 @@ class WorldEngine:
     def attach_session(self, session: Session, player: PlayerRuntime) -> str | None:
         """Bind player to session; reject when world at capacity (wire ``e`` 211)."""
         if self.is_full() and player.penguin_id not in self.players:
-            return encode_error(WORLD_FULL)
+            return WireError.WORLD_FULL.packet()
         if player.penguin_id in self.players:
-            return encode_error(3)  # already online
+            return WireError.ALREADY_ONLINE.packet()
         session.player = player
         self.sessions[session.session_id] = session
         self.players[player.penguin_id] = session
@@ -100,7 +99,7 @@ class WorldEngine:
             await session.write(packet)
 
         result = await self.rooms.join(session, self.default_room_ext_id, x=0, y=0)
-        if hasattr(result, "packets_to_joiner"):
+        if isinstance(result, JoinResult):
             packets.extend(result.packets_to_joiner)
         return packets
 

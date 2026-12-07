@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from timesio.infra.config import SyncMode
+from timesio.enums import SyncMode
 
 
 class SyncDispatcher:
