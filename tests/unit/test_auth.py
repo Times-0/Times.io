@@ -18,6 +18,7 @@ from timesio.domain.world import WorldEngine
 from timesio.enums import (
     AuthFailureKind,
     Capability,
+    ClientMode,
     ConnectionPhase,
     LoginArena,
     ModeratorLevel,
@@ -97,7 +98,7 @@ async def test_auth_service_success_and_confirm_mint() -> None:
     auth = AuthService(
         repo=repo,
         presence=presence,
-        worlds=WorldDirectory(settings=settings, presence=presence),
+        worlds=WorldDirectory.from_settings(settings, presence=presence),
         passwords=hasher,
     )
 
@@ -128,7 +129,7 @@ async def test_auth_service_bad_password_and_arena() -> None:
     auth = AuthService(
         repo=repo,
         presence=presence,
-        worlds=WorldDirectory(settings=Settings(), presence=presence),
+        worlds=WorldDirectory.from_settings(Settings(), presence=presence),
         passwords=hasher,
     )
 
@@ -164,7 +165,7 @@ async def test_auth_service_ban_blocks_complete_login() -> None:
     auth = AuthService(
         repo=repo,
         presence=presence,
-        worlds=WorldDirectory(settings=Settings(), presence=presence),
+        worlds=WorldDirectory.from_settings(Settings(), presence=presence),
         passwords=hasher,
     )
     success = await auth.authenticate(nick="banned", password="x", arena="w1")
@@ -247,8 +248,56 @@ async def test_as3_nick_sniff_on_login() -> None:
     auth = AuthService(
         repo=repo,
         presence=presence,
-        worlds=WorldDirectory(settings=Settings(), presence=presence),
+        worlds=WorldDirectory.from_settings(Settings(), presence=presence),
         passwords=hasher,
     )
     success = await auth.authenticate(nick="Pipe|extra", password="pw", arena="w1")
+    assert success.capability is Capability.AS3
+
+
+@pytest.mark.asyncio
+async def test_mono_client_mode_as2_ignores_pipe_nick() -> None:
+    hasher = PasswordHasher()
+    repo = MemoryAuthRepository()
+    repo.put(
+        penguin_id=8,
+        username="Mono",
+        password_hash=hasher.hash("pw"),
+        swid="{M}",
+        nickname="Mono",
+    )
+    redis = FakeRedis()
+    presence = PresenceService(redis=redis, world_id="1")
+    auth = AuthService(
+        repo=repo,
+        presence=presence,
+        worlds=WorldDirectory.from_settings(Settings(), presence=presence),
+        passwords=hasher,
+        client_mode=ClientMode.AS2,
+    )
+    success = await auth.authenticate(nick="Mono|as3hint", password="pw", arena="w1")
+    assert success.capability is Capability.AS2
+
+
+@pytest.mark.asyncio
+async def test_mono_client_mode_as3_without_pipe() -> None:
+    hasher = PasswordHasher()
+    repo = MemoryAuthRepository()
+    repo.put(
+        penguin_id=9,
+        username="Force",
+        password_hash=hasher.hash("pw"),
+        swid="{F}",
+        nickname="Force",
+    )
+    redis = FakeRedis()
+    presence = PresenceService(redis=redis, world_id="1")
+    auth = AuthService(
+        repo=repo,
+        presence=presence,
+        worlds=WorldDirectory.from_settings(Settings(), presence=presence),
+        passwords=hasher,
+        client_mode=ClientMode.AS3,
+    )
+    success = await auth.authenticate(nick="Force", password="pw", arena="w1")
     assert success.capability is Capability.AS3

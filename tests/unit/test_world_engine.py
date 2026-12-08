@@ -10,9 +10,11 @@ from timesio.domain.player import PlayerRuntime
 from timesio.domain.presence import PresenceService
 from timesio.domain.session import memory_session
 from timesio.domain.world import WorldEngine
-from timesio.enums import BanReasonCode, ConnectionPhase
+from timesio.enums import BanReasonCode, Capability, ConnectionPhase, ModeratorLevel
 from timesio.infra.redis import FakeRedis
 from timesio.moderation import BanRecord
+from timesio.protocol.adapters.as2 import AS2_PUFFLE_TAIL_MARKER
+from timesio.protocol.packets import JoinServerPacket, LoadPlayerPacket
 
 
 @pytest.mark.asyncio
@@ -67,6 +69,54 @@ async def test_join_server_lands_in_default_room() -> None:
     assert engine.rooms.room_of(7) is engine.rooms.get_by_ext(100)
     assert session.phase is ConnectionPhase.WORLD
     assert session.xt_enabled is True
+
+
+@pytest.mark.asyncio
+async def test_join_server_lp_and_js_dual_capability() -> None:
+    engine = WorldEngine(world_id="1", capacity=50, default_room_ext_id=100)
+
+    as2_session = memory_session("as2")
+    as2_player = PlayerRuntime(
+        penguin_id=1,
+        nickname="AsTwo",
+        capability=Capability.AS2,
+        moderator=ModeratorLevel.MODERATOR,
+        ninja_rank=3,
+        walking_puffle_type=4,
+        walking_puffle_id=5,
+    )
+    await engine.attach_session(as2_session, as2_player)
+    as2_packets = await engine.join_server(as2_session)
+    assert (
+        JoinServerPacket(
+            penguin_id=1,
+            moderator=ModeratorLevel.MODERATOR,
+        ).encode()
+        in as2_packets
+    )
+    lp_as2 = next(p for p in as2_packets if p.startswith("%xt%lp%"))
+    assert as2_player.player_string() in lp_as2
+    assert as2_player.player_string().endswith(f"|{AS2_PUFFLE_TAIL_MARKER}")
+    assert LoadPlayerPacket(
+        player_string=as2_player.player_string(),
+        penguin_id=1,
+    ).encode() in as2_packets
+
+    as3_session = memory_session("as3")
+    as3_player = PlayerRuntime(
+        penguin_id=2,
+        nickname="AsThree",
+        capability=Capability.AS3,
+        ninja_rank=3,
+        walking_puffle_type=4,
+        walking_puffle_id=5,
+    )
+    await engine.attach_session(as3_session, as3_player)
+    as3_packets = await engine.join_server(as3_session)
+    lp_as3 = next(p for p in as3_packets if p.startswith("%xt%lp%"))
+    assert as3_player.player_string() in lp_as3
+    assert as3_player.player_string().endswith("|3|4|5")
+    assert as2_player.player_string() != as3_player.player_string()
 
 
 @pytest.mark.asyncio

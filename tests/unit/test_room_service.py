@@ -7,8 +7,9 @@ import pytest
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.room import RoomDefinition, RoomService
 from timesio.domain.session import memory_session
-from timesio.enums import RoomKind
+from timesio.enums import Capability, RoomKind
 from timesio.errors import RoomError
+from timesio.protocol.adapters.as2 import AS2_PUFFLE_TAIL_MARKER
 
 
 def _player(pid: int, **kwargs: object) -> PlayerRuntime:
@@ -207,3 +208,49 @@ async def test_user_actions_noop_when_not_in_room(rooms: RoomService) -> None:
     s = memory_session("a", _player(1))
     assert await rooms.move(s, 1, 2) == []
     assert await rooms.send_emote(s, 1) == []
+
+
+@pytest.mark.asyncio
+async def test_join_broadcast_dual_capability_player_strings(rooms: RoomService) -> None:
+    """``jr`` / ``ap`` carry capability-specific player_string layouts."""
+    as2 = memory_session(
+        "as2",
+        _player(
+            1,
+            capability=Capability.AS2,
+            ninja_rank=9,
+            walking_puffle_type=8,
+            walking_puffle_id=7,
+        ),
+    )
+    as3 = memory_session(
+        "as3",
+        _player(
+            2,
+            capability=Capability.AS3,
+            ninja_rank=9,
+            walking_puffle_type=8,
+            walking_puffle_id=7,
+        ),
+    )
+
+    result_a = await rooms.join(as2, 100, x=1, y=2)
+    assert not isinstance(result_a, RoomError)
+    jr_as2 = next(p for p in as2.outbound if p.startswith("%xt%jr%"))
+    as2_string = as2.player.player_string() if as2.player else ""
+    assert as2_string in jr_as2
+    assert as2_string.endswith(f"|{AS2_PUFFLE_TAIL_MARKER}")
+    assert "|9|8|7" not in as2_string
+
+    as2.outbound.clear()
+    result_b = await rooms.join(as3, 100, x=3, y=4)
+    assert not isinstance(result_b, RoomError)
+    as3_string = as3.player.player_string() if as3.player else ""
+    assert as3_string.endswith("|9|8|7")
+    ap_to_as2 = next(p for p in as2.outbound if p.startswith("%xt%ap%"))
+    assert as3_string in ap_to_as2
+
+    jr_as3 = next(p for p in as3.outbound if p.startswith("%xt%jr%"))
+    # Joiner sees self + other occupants with each player's own layout.
+    assert as2_string in jr_as3
+    assert as3_string in jr_as3

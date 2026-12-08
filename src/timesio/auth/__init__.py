@@ -5,15 +5,23 @@ from timesio.auth.passwords import PasswordHasher
 from timesio.auth.player_load import PlayerLoader
 from timesio.auth.repository import MemoryAuthRepository, PostgresAuthRepository
 from timesio.auth.service import AuthService
-from timesio.auth.worlds import WorldDirectory
+from timesio.auth.worlds import (
+    MemoryWorldCatalog,
+    SettingsWorldCatalog,
+    WorldCatalog,
+    WorldDirectory,
+)
 
 __all__ = [
     "AuthService",
     "AuthSuccess",
     "MemoryAuthRepository",
+    "MemoryWorldCatalog",
     "PasswordHasher",
     "PlayerLoader",
     "PostgresAuthRepository",
+    "SettingsWorldCatalog",
+    "WorldCatalog",
     "WorldDirectory",
     "WorldEndpoint",
 ]

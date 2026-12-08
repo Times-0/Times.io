@@ -110,7 +110,10 @@ class WorldEngine:
             raise RuntimeError("join_server requires a bound player")
 
         messages: list[WireEncodable] = [
-            JoinServerPacket(penguin_id=player.penguin_id),
+            JoinServerPacket(
+                penguin_id=player.penguin_id,
+                moderator=player.moderator,
+            ),
             GetPlayerStampsPacket(),
             LoadPlayerPacket(
                 player_string=player.player_string(),
