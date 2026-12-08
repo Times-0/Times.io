@@ -104,6 +104,8 @@ class XtCategory(StrEnum):
     PUFFLE = "p"
     NINJA = "n"
     JUMP = "q"
+    MODERATION = "o"
+    REFRESH = "r"
     ERROR = "e"
 
 
@@ -144,6 +146,19 @@ class WaddleAction(XtAction):
     GET_GAME = "gz"
     SEND_MOVE = "zm"
     GAME_OVER = "zo"
+
+
+class ModerationToolAction(XtAction):
+    """Moderator tools category (`o#`) — kick / mute."""
+
+    KICK = "k"
+    MUTE = "m"
+
+
+class RefreshAction(XtAction):
+    """Refresh / client sync category (`r#`)."""
+
+    GET_COINS = "gtc"
 
 
 class XmlAction(StrEnum):
@@ -215,6 +230,33 @@ class ChatDropReason(StrEnum):
     RATE_LIMITED = "rate_limited"
     BLOCKED = "blocked"
     ENFORCEMENT = "enforcement"
+
+
+class ChatCommandName(StrEnum):
+    """Built-in ``!`` command names (registry keys; no magic strings)."""
+
+    HELP = "help"
+    ID = "id"
+    PING = "ping"
+    COINS = "coins"
+
+
+class ChatCommandStatus(StrEnum):
+    """Outcome of one chat-command dispatch."""
+
+    OK = "ok"
+    UNKNOWN = "unknown"
+    DENIED = "denied"
+    ERROR = "error"
+
+
+class ModerationToolStatus(StrEnum):
+    """Outcome of an ``o#k`` / ``o#m`` moderation-tool attempt."""
+
+    OK = "ok"
+    DENIED = "denied"
+    TARGET_MISSING = "target_missing"
+    INVALID_TARGET = "invalid_target"
 
 
 class CoinLedgerReason(StrEnum):
@@ -314,6 +356,8 @@ class SyncChannel(StrEnum):
     CATALOG_IGLOO_TYPES = "catalog.igloo_types"
     CATALOG_PUFFLE_TYPES = "catalog.puffle_types"
     CATALOG_STAMPS = "catalog.stamps"
+    COINS_CHANGED = "coins_changed"
+    PLAYER_INVALIDATE = "player_invalidate"
 
 
 def xt_action_key(category: XtCategory | str, action: XtAction | str) -> str:

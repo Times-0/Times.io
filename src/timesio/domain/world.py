@@ -6,12 +6,14 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from timesio.domain.chat import ChatService
-from timesio.domain.match import MatchService
+from timesio.domain.economy import EconomyService, MemoryEconomyStore
+from timesio.domain.match import MatchService, MatchSettler
+from timesio.domain.moderation_tools import ModerationToolsService
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.presence import PresenceService
 from timesio.domain.room import JoinResult, RoomDefinition, RoomService
 from timesio.domain.session import Session
-from timesio.enums import RoomKind
+from timesio.enums import RoomKind, SyncChannel
 from timesio.errors import WireError
 from timesio.moderation import BanRecord, ChatModerationService
 from timesio.protocol.packets import (
@@ -20,6 +22,7 @@ from timesio.protocol.packets import (
     LoadPlayerPacket,
     WireEncodable,
 )
+from timesio.sync import SyncDispatcher
 
 
 @dataclass
@@ -39,6 +42,9 @@ class WorldEngine:
     chat_moderation: ChatModerationService | None = None
     matches: MatchService | None = None
     seed_builtin_waddles: bool = True
+    economy: EconomyService | None = None
+    mod_tools: ModerationToolsService | None = None
+    sync: SyncDispatcher | None = None
 
     def __post_init__(self) -> None:
         if self.place_definitions is not None:
@@ -46,17 +52,52 @@ class WorldEngine:
                 self.rooms.register(definition)
         elif self.seed_builtin_places and not self.rooms.get_by_ext(self.default_room_ext_id):
             self.seed_default_places()
+
+        if self.economy is None:
+            self.economy = EconomyService(store=MemoryEconomyStore(), sync=self.sync)
+        else:
+            if self.sync is not None and self.economy.sync is None:
+                self.economy.sync = self.sync
+        self.economy.bind_sessions(lambda penguin_id: self.players.get(penguin_id))
+
         if self.chat is None:
             moderation = self.chat_moderation or ChatModerationService()
-            self.chat = ChatService(rooms=self.rooms, moderation=moderation)
+            self.chat = ChatService(
+                rooms=self.rooms,
+                moderation=moderation,
+                economy=self.economy,
+            )
         else:
             self.chat.bind_rooms(self.rooms)
+            self.chat.bind_economy(self.economy)
+
         if self.matches is None:
-            self.matches = MatchService(rooms=self.rooms)
+            self.matches = MatchService(
+                rooms=self.rooms,
+                economy=self.economy,
+            )
         else:
             self.matches.bind_rooms(self.rooms)
+            self.matches.economy = self.economy
+            self.matches.settler = MatchSettler(economy=self.economy)
         if self.seed_builtin_waddles:
             self.matches.seed_default_waddles()
+
+        if self.mod_tools is None:
+            self.mod_tools = ModerationToolsService(
+                find_session=lambda penguin_id: self.players.get(penguin_id),
+                disconnect=self.disconnect,
+                sessions=self.players,
+            )
+        else:
+            self.mod_tools.bind(
+                find_session=lambda penguin_id: self.players.get(penguin_id),
+                disconnect=self.disconnect,
+                sessions=self.players,
+            )
+
+        if self.sync is not None:
+            self.sync.subscribe(self._on_sync_invalidate)
 
     def seed_default_places(self) -> None:
         """Minimal place set so tests and early gateways have a town."""
@@ -131,6 +172,21 @@ class WorldEngine:
 
     def is_full(self) -> bool:
         return self.population >= self.capacity
+
+    async def _on_sync_invalidate(self, channel: str, payload: str) -> None:
+        """Push ``gtc`` (and later clothing) when SoR invalidates an online player."""
+        if channel not in {
+            SyncChannel.COINS_CHANGED.value,
+            SyncChannel.PLAYER_INVALIDATE.value,
+        }:
+            return
+        if self.economy is None or not payload.strip():
+            return
+        try:
+            penguin_id = int(payload.strip())
+        except ValueError:
+            return
+        await self.economy.push_balance(penguin_id)
 
     async def attach_session(
         self,

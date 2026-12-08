@@ -71,7 +71,34 @@ async def test_build_chat_service_from_settings() -> None:
         chat_rate_limit_max=3,
     )
     engine = WorldEngine(world_id="1", capacity=10)
-    chat = build_chat_service(settings, engine.rooms)
+    chat = build_chat_service(settings, engine.rooms, economy=engine.economy)
     assert chat.enabled is True
     assert chat.moderation.rules.max_length == 32
     assert chat.moderation.timeout_policy is ModerationTimeoutPolicy.FAIL_OPEN
+    assert chat.commands is not None
+    assert chat.economy is engine.economy
+
+
+@pytest.mark.asyncio
+async def test_r_gtc_handler_pushes_balance() -> None:
+    from timesio.enums import CoinLedgerReason
+
+    engine = WorldEngine(world_id="1", capacity=10)
+    assert engine.economy is not None
+    session = memory_session("s", PlayerRuntime(penguin_id=1, nickname="one"))
+    await engine.attach_session(session, session.player)  # type: ignore[arg-type]
+    await engine.rooms.join(session, 100)
+    await engine.economy.credit(1, 9, reason=CoinLedgerReason.ADMIN_ADJUST, push=False)
+    session.phase = ConnectionPhase.WORLD
+    session.outbound.clear()
+
+    router = build_world_router()
+    deps = HandlerDeps().bind(session, engine)
+    ok = await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%r%gtc%1%"),
+        deps,
+        session=session,
+    )
+    assert ok is True
+    assert "%xt%gtc%1%9%" in session.outbound
