@@ -292,6 +292,190 @@ class GameOverPacket(XtPacket):
         return ("zo", self.room_id, self.coins)
 
 
+# --- Puffle (single-form outbound; inbound is ``p#…``) ---
+
+
+class GetPlayerPufflesPacket(XtPacket):
+    """Player puffles list: ``%xt%pg%<room>%<puffles>%``."""
+
+    puffles: str
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("pg", self.room_id, self.puffles)
+
+
+class GetMyPufflesPacket(XtPacket):
+    """Own puffles list: ``%xt%pgu%<room>%<puffles>%``."""
+
+    puffles: str
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("pgu", self.room_id, self.puffles)
+
+
+class AdoptPufflePacket(XtPacket):
+    """Adopt ack: ``%xt%pn%<room>%<coins>%<puffle>%``."""
+
+    coins: int
+    puffle: str
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("pn", self.room_id, self.coins, self.puffle)
+
+
+class MovePufflePacket(XtPacket):
+    """Puffle move broadcast: ``%xt%pm%<room>%<puffle_id>%<x>%<y>%``."""
+
+    room_id: int
+    puffle_id: int
+    x: int
+    y: int
+
+    def parts(self) -> tuple[object, ...]:
+        return ("pm", self.room_id, self.puffle_id, self.x, self.y)
+
+
+class WalkPufflePacket(XtPacket):
+    """Walk toggle broadcast: ``%xt%pw%<room>%<penguin_id>%<puffle>%``."""
+
+    room_id: int
+    penguin_id: int
+    puffle: str
+
+    def parts(self) -> tuple[object, ...]:
+        return ("pw", self.room_id, self.penguin_id, self.puffle)
+
+
+class PlayPufflePacket(XtPacket):
+    """Play ack: ``%xt%pp%<room>%<puffle>%<play_type>%``."""
+
+    puffle: str
+    play_type: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("pp", self.room_id, self.puffle, self.play_type)
+
+
+class PuffleFramePacket(XtPacket):
+    """Puffle frame broadcast: ``%xt%ps%<room>%<puffle_id>%<frame>%``."""
+
+    room_id: int
+    puffle_id: int
+    frame: int
+
+    def parts(self) -> tuple[object, ...]:
+        return ("ps", self.room_id, self.puffle_id, self.frame)
+
+
+class RestPufflePacket(XtPacket):
+    """Rest ack: ``%xt%pr%<room>%<puffle>%``."""
+
+    puffle: str
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("pr", self.room_id, self.puffle)
+
+
+class TreatPufflePacket(XtPacket):
+    """Treat ack: ``%xt%pt%<room>%<coins>%<puffle>%<treat_id>%``."""
+
+    coins: int
+    puffle: str
+    treat_id: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("pt", self.room_id, self.coins, self.puffle, self.treat_id)
+
+
+class FeedPufflePacket(XtPacket):
+    """Feed ack: ``%xt%pf%<room>%<coins>%<puffle>%``."""
+
+    coins: int
+    puffle: str
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("pf", self.room_id, self.coins, self.puffle)
+
+
+class BathPufflePacket(XtPacket):
+    """Bath ack: ``%xt%pb%<room>%<coins>%<puffle>%``."""
+
+    coins: int
+    puffle: str
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("pb", self.room_id, self.coins, self.puffle)
+
+
+class InitInteractionPlayPacket(XtPacket):
+    """Interaction play init: ``%xt%pip%<room>%<puffle_id>%<x>%<y>%``."""
+
+    room_id: int
+    puffle_id: int
+    x: int
+    y: int
+
+    def parts(self) -> tuple[object, ...]:
+        return ("pip", self.room_id, self.puffle_id, self.x, self.y)
+
+
+class InitInteractionRestPacket(XtPacket):
+    """Interaction rest init: ``%xt%pir%<room>%<puffle_id>%<x>%<y>%``."""
+
+    room_id: int
+    puffle_id: int
+    x: int
+    y: int
+
+    def parts(self) -> tuple[object, ...]:
+        return ("pir", self.room_id, self.puffle_id, self.x, self.y)
+
+
+class InteractionPlayPacket(XtPacket):
+    """Interaction play: ``%xt%ip%<room>%<puffle>%<x>%<y>%``."""
+
+    puffle: str
+    x: int
+    y: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("ip", self.room_id, self.puffle, self.x, self.y)
+
+
+class InteractionRestPacket(XtPacket):
+    """Interaction rest: ``%xt%ir%<room>%<puffle>%<x>%<y>%``."""
+
+    puffle: str
+    x: int
+    y: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("ir", self.room_id, self.puffle, self.x, self.y)
+
+
+class InteractionFeedPacket(XtPacket):
+    """Interaction feed: ``%xt%if%<room>%<coins>%<puffle>%<x>%<y>%``."""
+
+    coins: int
+    puffle: str
+    x: int
+    y: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("if", self.room_id, self.coins, self.puffle, self.x, self.y)
+
+
 # --- Login success ---
 
 
