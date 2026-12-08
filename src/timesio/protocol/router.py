@@ -31,6 +31,7 @@ from timesio.enums import (
     StampAction,
     TableAction,
     ToyAction,
+    TransformAction,
     UserAction,
     WaddleAction,
     WaddleGameAction,
@@ -80,6 +81,7 @@ _CATEGORY_FOR_ACTION: dict[type[XtAction], XtCategory] = {
     ToyAction: XtCategory.TOY,
     NinjaAction: XtCategory.NINJA,
     PartyAction: XtCategory.PARTY,
+    TransformAction: XtCategory.TRANSFORM,
 }
 
 

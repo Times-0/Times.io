@@ -1200,6 +1200,20 @@ class PartyQuestUpdatePacket(XtPacket):
         return ("qtupdate", self.room_id, self.coins)
 
 
+# --- Player avatar transform (single-form outbound; inbound is ``pt#spts``) ---
+
+
+class SetPlayerTransformationPacket(XtPacket):
+    """Avatar transform broadcast: ``%xt%spts%<room>%<penguin_id>%<avatar_id>%``."""
+
+    penguin_id: int
+    avatar_id: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("spts", self.room_id, self.penguin_id, self.avatar_id)
+
+
 # --- Dual-form helper for category#handler opcodes ---
 
 

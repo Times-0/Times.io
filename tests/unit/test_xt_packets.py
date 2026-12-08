@@ -20,6 +20,7 @@ from timesio.enums import (
     SettingAction,
     TableAction,
     ToyAction,
+    TransformAction,
     UserAction,
     WaddleAction,
     WaddleGameAction,
@@ -89,6 +90,7 @@ from timesio.protocol.packets import (
     SendSnowballPacket,
     SetAgentStatusPacket,
     SetFieldOpStatusPacket,
+    SetPlayerTransformationPacket,
     SpyPhonePacket,
     StartMailPacket,
     StartWaddlePacket,
@@ -509,4 +511,22 @@ def test_party_cookie_packets() -> None:
     qt_pkt = decode_packet(qt)
     assert qt_pkt.action == "party#qtupdate"
     assert qt_pkt.args == ("5",)
+
+
+def test_player_transformation_packets() -> None:
+    assert SetPlayerTransformationPacket(
+        penguin_id=9,
+        avatar_id=15,
+        room_id=1,
+    ).encode() == "%xt%spts%1%9%15%"
+    dual = DualXtPacket(
+        category=XtCategory.TRANSFORM,
+        handler=TransformAction.SET_PLAYER_TRANSFORMATION,
+        room_id=-1,
+        args=(15,),
+    ).encode()
+    assert dual == "%xt%pt%spts%-1%15%"
+    pkt = decode_packet(dual)
+    assert pkt.action == "pt#spts"
+    assert pkt.args == ("15",)
 

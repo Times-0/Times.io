@@ -28,6 +28,7 @@ from timesio.domain.session import Session
 from timesio.domain.stamp import StampService
 from timesio.domain.table import TableService
 from timesio.domain.toy import ToyService
+from timesio.domain.transform import TransformService
 from timesio.enums import RoomKind, SyncChannel
 from timesio.errors import WireError
 from timesio.moderation import BanRecord, ChatModerationService
@@ -76,6 +77,7 @@ class WorldEngine:
     ninja: NinjaService | None = None
     redeem: RedeemService | None = None
     party: PartyService | None = None
+    transform: TransformService | None = None
     sync: SyncDispatcher | None = None
 
     def __post_init__(self) -> None:
@@ -200,6 +202,9 @@ class WorldEngine:
         else:
             if self.party.economy is None:
                 self.party.bind_economy(self.economy)
+
+        if self.transform is None:
+            self.transform = TransformService()
 
         if self.sync is not None:
             self.sync.subscribe(self._on_sync_invalidate)
