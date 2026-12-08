@@ -4,26 +4,26 @@ from timesio.enums import PacketKind
 from timesio.errors import encode_error
 from timesio.protocol.codec import DecodedPacket, decode_packet, encode_xt, encode_xt_parts
 from timesio.protocol.packets import (
-    ApPacket,
+    AddPlayerPacket,
     ErrorPacket,
     HeartbeatPacket,
-    JrPacket,
-    RpPacket,
+    JoinRoomPacket,
+    RemovePlayerPacket,
     XtPacket,
 )
 from timesio.protocol.router import FromPacket, HandlerDeps, PacketRouter
 
 __all__ = [
-    "ApPacket",
+    "AddPlayerPacket",
     "DecodedPacket",
     "ErrorPacket",
     "FromPacket",
     "HandlerDeps",
     "HeartbeatPacket",
-    "JrPacket",
+    "JoinRoomPacket",
     "PacketKind",
     "PacketRouter",
-    "RpPacket",
+    "RemovePlayerPacket",
     "XtPacket",
     "decode_packet",
     "encode_error",

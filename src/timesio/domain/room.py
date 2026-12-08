@@ -10,7 +10,13 @@ from timesio.domain.player import PlayerRuntime
 from timesio.domain.session import Session
 from timesio.enums import ModeratorLevel, RoomKind
 from timesio.errors import WireError
-from timesio.protocol.packets import ApPacket, ErrorPacket, JrPacket, RpPacket, WireEncodable
+from timesio.protocol.packets import (
+    AddPlayerPacket,
+    ErrorPacket,
+    JoinRoomPacket,
+    RemovePlayerPacket,
+    WireEncodable,
+)
 
 
 class RoomDefinition(BaseModel):
@@ -73,18 +79,21 @@ class Room:
     def occupants_string(self, viewer: PlayerRuntime | None = None) -> str:
         return "%".join(p.player_string() for p in self.visible_occupants(viewer))
 
-    def join_packets(self, player: PlayerRuntime) -> tuple[JrPacket, ApPacket]:
-        """Return ``(jr, ap)`` packet objects for a successful join."""
-        jr = JrPacket(
+    def join_packets(self, player: PlayerRuntime) -> tuple[JoinRoomPacket, AddPlayerPacket]:
+        """Return ``(join_room, add_player)`` packet objects for a successful join."""
+        join_room = JoinRoomPacket(
             room_id=self.internal_id,
             ext_id=self.ext_id,
             occupants=self.occupants_string(viewer=player),
         )
-        ap = ApPacket(room_id=self.internal_id, player_string=player.player_string())
-        return jr, ap
+        add_player = AddPlayerPacket(
+            room_id=self.internal_id,
+            player_string=player.player_string(),
+        )
+        return join_room, add_player
 
-    def leave_packet(self, penguin_id: int) -> RpPacket:
-        return RpPacket(room_id=self.internal_id, penguin_id=penguin_id)
+    def leave_packet(self, penguin_id: int) -> RemovePlayerPacket:
+        return RemovePlayerPacket(room_id=self.internal_id, penguin_id=penguin_id)
 
 
 @dataclass(slots=True)
@@ -186,23 +195,23 @@ class RoomService:
         room.add_occupant(session)
         self._player_room[player.penguin_id] = room.internal_id
 
-        jr, ap = room.join_packets(player)
+        join_room, add_player = room.join_packets(player)
         packets_to_others: list[str] = []
         others_messages: list[WireEncodable] = []
         if not player.stealth:
             for other in room.occupants.values():
                 if other.session_id == session.session_id:
                     continue
-                packets_to_others.append(ap.encode())
-                others_messages.append(ap)
-                await other.write(ap)
+                packets_to_others.append(add_player.encode())
+                others_messages.append(add_player)
+                await other.write(add_player)
 
-        await session.write(jr)
+        await session.write(join_room)
         return JoinResult(
             room=room,
-            packets_to_joiner=[jr.encode()],
+            packets_to_joiner=[join_room.encode()],
             packets_to_others=packets_to_others,
-            joiner_messages=[jr],
+            joiner_messages=[join_room],
             others_messages=others_messages,
         )
 

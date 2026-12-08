@@ -9,7 +9,12 @@ from timesio.domain.room import JoinResult, RoomDefinition, RoomService
 from timesio.domain.session import Session
 from timesio.enums import ConnectionPhase, RoomKind
 from timesio.errors import WireError
-from timesio.protocol.packets import GpsPacket, JsPacket, LpPacket, WireEncodable
+from timesio.protocol.packets import (
+    GetPlayerStampsPacket,
+    JoinServerPacket,
+    LoadPlayerPacket,
+    WireEncodable,
+)
 
 
 @dataclass
@@ -92,9 +97,12 @@ class WorldEngine:
             raise RuntimeError("join_server requires a bound player")
 
         messages: list[WireEncodable] = [
-            JsPacket(penguin_id=player.penguin_id),
-            GpsPacket(),
-            LpPacket(player_string=player.player_string(), penguin_id=player.penguin_id),
+            JoinServerPacket(penguin_id=player.penguin_id),
+            GetPlayerStampsPacket(),
+            LoadPlayerPacket(
+                player_string=player.player_string(),
+                penguin_id=player.penguin_id,
+            ),
         ]
         packets = [m.encode() for m in messages]
         for message in messages:
