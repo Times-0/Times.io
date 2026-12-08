@@ -275,7 +275,7 @@ Fresh installs: `alembic upgrade head`. No Timeline dump import here.
 
 ## 9. Runtime wiring notes
 
-- **`WorldDirectory`:** prefer `SELECT` from `worlds` when a Postgres session is available and rows exist; otherwise fall back to `Settings` world_* fields (dev / empty registry). Population still from Redis.
+- **`WorldDirectory` + `WorldCatalog`:** login uses a catalog port (`SettingsWorldCatalog` / `MemoryWorldCatalog` / `PostgresWorldCatalog`). Prefer `PostgresWorldCatalog` (`SELECT` from `worlds`) when a session is available and rows exist; otherwise fall back to settings. Population still from Redis (matched by `presence.world_id`).
 - **Room engine:** continues to consume `RoomDefinition` DTOs; loaders may later hydrate from `places` (crumbs remain valid seed). Occupancy never hits Postgres.
 - **Inventory / stamps / friends / igloo / puffle:** models + migrations only until those feature tracks start — no chat handlers or game logic in this slice.
 
@@ -298,7 +298,7 @@ Fresh installs: `alembic upgrade head`. No Timeline dump import here.
 - Every designed Postgres table is registered on `Base.metadata`.
 - FK targets asserted for new ownership/catalog edges.
 - Demoted Phase A columns remain absent from `penguins`.
-- `WorldDirectory` unit coverage: settings fallback + DB rows when session yields worlds.
+- `WorldDirectory` / catalog unit coverage: settings + memory catalogs; Postgres catalog DB rows + empty fallback.
 
 ---
 

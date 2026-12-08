@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
+from timesio.enums import ModeratorLevel
 from timesio.infra.config import Settings
 from timesio.infra.postgres import FakePostgres, PostgresPort
 
@@ -29,7 +30,7 @@ class PenguinAdminView(BaseModel):
     username: str
     nickname: str
     coins_balance: int
-    moderator: int
+    moderator: ModeratorLevel
     is_member: bool
 
 
@@ -69,12 +70,17 @@ def create_admin_app(
             balance = row.coin_balance
             memberships: list[Membership] = list(row.memberships or [])
             is_member = any(m.is_active() for m in memberships)
+            raw_mod = profile.moderator if profile is not None else 0
+            try:
+                moderator = ModeratorLevel(raw_mod)
+            except ValueError:
+                moderator = ModeratorLevel.NONE
             return PenguinAdminView(
                 id=row.id,
                 username=row.username,
                 nickname=profile.nickname if profile is not None else row.username,
                 coins_balance=balance.balance if balance is not None else 0,
-                moderator=profile.moderator if profile is not None else 0,
+                moderator=moderator,
                 is_member=is_member,
             )
 

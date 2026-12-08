@@ -111,6 +111,11 @@ def test_ledger_uses_reason_code_not_reason() -> None:
     assert "reason" not in CoinLedgerEntry.__table__.c
 
 
+def _fk_targets(table: object) -> dict[str, str]:
+    """Map FK parent column name → referenced table name."""
+    return {fk.parent.name: fk.column.table.name for fk in table.foreign_keys}  # type: ignore[attr-defined]
+
+
 def test_catalog_and_ownership_foreign_keys() -> None:
     place_item_fks = [
         fk for fk in Place.__table__.foreign_keys if fk.parent.name == "required_item_id"
@@ -118,58 +123,56 @@ def test_catalog_and_ownership_foreign_keys() -> None:
     assert len(place_item_fks) == 1
     assert place_item_fks[0].column.table.name == "items"
 
-    inv_fks = {fk.parent.name: fk.column.table.name for fk in InventoryEntry.__table__.foreign_keys}
+    inv_fks = _fk_targets(InventoryEntry.__table__)
     assert inv_fks["penguin_id"] == "penguins"
     assert inv_fks["item_id"] == "items"
 
-    owned_floor_fks = {fk.parent.name: fk.column.table.name for fk in OwnedFloor.__table__.foreign_keys}
-    assert owned_floor_fks == {"penguin_id": "penguins", "floor_id": "floors"}
-
-    owned_furn_fks = {
-        fk.parent.name: fk.column.table.name for fk in OwnedFurniture.__table__.foreign_keys
+    assert _fk_targets(OwnedFloor.__table__) == {
+        "penguin_id": "penguins",
+        "floor_id": "floors",
     }
-    assert owned_furn_fks == {"penguin_id": "penguins", "furniture_type_id": "furniture_types"}
-
-    owned_igloo_fks = {
-        fk.parent.name: fk.column.table.name for fk in OwnedIglooType.__table__.foreign_keys
+    assert _fk_targets(OwnedFurniture.__table__) == {
+        "penguin_id": "penguins",
+        "furniture_type_id": "furniture_types",
     }
-    assert owned_igloo_fks == {"penguin_id": "penguins", "igloo_type_id": "igloo_types"}
+    assert _fk_targets(OwnedIglooType.__table__) == {
+        "penguin_id": "penguins",
+        "igloo_type_id": "igloo_types",
+    }
 
     stamp_fk = next(iter(Stamp.__table__.foreign_keys))
     assert stamp_fk.column.table.name == "stamp_categories"
 
-    penguin_stamp_fks = {
-        fk.parent.name: fk.column.table.name for fk in PenguinStamp.__table__.foreign_keys
+    assert _fk_targets(PenguinStamp.__table__) == {
+        "penguin_id": "penguins",
+        "stamp_id": "stamps",
     }
-    assert penguin_stamp_fks == {"penguin_id": "penguins", "stamp_id": "stamps"}
-
-    friendship_fks = {
-        fk.parent.name: fk.column.table.name for fk in Friendship.__table__.foreign_keys
+    assert _fk_targets(Friendship.__table__) == {
+        "penguin_id": "penguins",
+        "friend_id": "penguins",
     }
-    assert friendship_fks == {"penguin_id": "penguins", "friend_id": "penguins"}
 
-    home_fks = {fk.parent.name: fk.column.table.name for fk in IglooHome.__table__.foreign_keys}
+    home_fks = _fk_targets(IglooHome.__table__)
     assert home_fks["penguin_id"] == "penguins"
     assert home_fks["igloo_type_id"] == "igloo_types"
     assert home_fks["floor_id"] == "floors"
 
-    placement_fks = {
-        fk.parent.name: fk.column.table.name for fk in IglooPlacement.__table__.foreign_keys
-    }
+    placement_fks = _fk_targets(IglooPlacement.__table__)
     assert placement_fks["penguin_id"] == "igloo_homes"
     assert placement_fks["furniture_type_id"] == "furniture_types"
 
-    puffle_fks = {fk.parent.name: fk.column.table.name for fk in Puffle.__table__.foreign_keys}
-    assert puffle_fks == {"penguin_id": "penguins", "puffle_type_id": "puffle_types"}
+    assert _fk_targets(Puffle.__table__) == {
+        "penguin_id": "penguins",
+        "puffle_type_id": "puffle_types",
+    }
 
     ninja_fk = next(iter(NinjaProgress.__table__.foreign_keys))
     assert ninja_fk.column.table.name == "penguins"
 
-    note_fks = {
-        fk.parent.name: fk.column.table.name for fk in ModerationNote.__table__.foreign_keys
+    assert _fk_targets(ModerationNote.__table__) == {
+        "penguin_id": "penguins",
+        "author_id": "penguins",
     }
-    assert note_fks == {"penguin_id": "penguins", "author_id": "penguins"}
-
 
 def test_catalog_primary_keys_are_client_ids() -> None:
     assert list(Item.__table__.primary_key.columns.keys()) == ["id"]

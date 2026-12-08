@@ -30,7 +30,7 @@ def as3_player_string(player: PlayerRuntime) -> str:
             str(int(player.is_member)),
             str(player.member_days),
             str(player.avatar),
-            str(player.moderator),
+            str(int(player.moderator)),
             str(player.ninja_rank),
             str(player.walking_puffle_type),
             str(player.walking_puffle_id),

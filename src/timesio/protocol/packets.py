@@ -7,7 +7,7 @@ from typing import Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from timesio.enums import Capability
+from timesio.enums import Capability, ModeratorLevel, XtAction, XtCategory
 from timesio.errors import WireError
 from timesio.protocol.codec import encode_xt_parts
 
@@ -210,15 +210,21 @@ class LoginSuccessPacket(XtPacket):
 
 
 class JoinServerPacket(XtPacket):
-    """Join-server ack stub: ``%xt%js%-1%<penguin_id>%0%1%``."""
+    """Join-server ack stub: ``%xt%js%-1%<penguin_id>%<agent>%<moderator>%``."""
 
     penguin_id: int
     room_id: int = -1
     agent: int = 0
-    moderator: int = 1
+    moderator: ModeratorLevel = ModeratorLevel.NONE
 
     def parts(self) -> tuple[object, ...]:
-        return ("js", self.room_id, self.penguin_id, self.agent, self.moderator)
+        return (
+            "js",
+            self.room_id,
+            self.penguin_id,
+            self.agent,
+            int(self.moderator),
+        )
 
 
 class GetPlayerStampsPacket(XtPacket):
@@ -248,10 +254,14 @@ class LoadPlayerPacket(XtPacket):
 class DualXtPacket(XtPacket):
     """Generic ``%xt%<category>%<handler>%<room>%...%`` builder for outbound dual XT."""
 
-    category: str
-    handler: str
+    category: XtCategory | str
+    handler: XtAction | str
     room_id: int
     args: tuple[object, ...] = ()
 
     def parts(self) -> tuple[object, ...]:
-        return (self.category, self.handler, self.room_id, *self.args)
+        category = (
+            self.category.value if isinstance(self.category, XtCategory) else self.category
+        )
+        handler = self.handler.value if isinstance(self.handler, XtAction) else self.handler
+        return (category, handler, self.room_id, *self.args)

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from timesio.enums import Capability
+from timesio.enums import Capability, ModeratorLevel, UserAction, XtCategory
 from timesio.protocol.codec import decode_packet
 from timesio.protocol.packets import (
     AddPlayerPacket,
@@ -40,7 +40,14 @@ def test_join_room_add_remove_error_encode() -> None:
 
 
 def test_join_server_spine_packets() -> None:
-    assert JoinServerPacket(penguin_id=7).encode() == "%xt%js%-1%7%0%1%"
+    assert JoinServerPacket(penguin_id=7).encode() == "%xt%js%-1%7%0%0%"
+    assert (
+        JoinServerPacket(
+            penguin_id=7,
+            moderator=ModeratorLevel.MODERATOR,
+        ).encode()
+        == "%xt%js%-1%7%0%1%"
+    )
     assert GetPlayerStampsPacket().encode() == "%xt%gps%-1%"
     load_player = LoadPlayerPacket(player_string="7|seven", penguin_id=7)
     assert load_player.encode() == "%xt%lp%-1%7|seven%7%0%0%0%0%0%0%"
@@ -60,6 +67,14 @@ def test_dual_xt_packet() -> None:
     pkt = decode_packet(wire)
     assert pkt.action == "u#sp"
     assert pkt.args == ("10", "20")
+
+    typed = DualXtPacket(
+        category=XtCategory.USER,
+        handler=UserAction.SEND_POSITION,
+        room_id=1,
+        args=(10, 20),
+    ).encode()
+    assert typed == "%xt%u%sp%1%10%20%"
 
 
 def test_user_action_broadcast_packets() -> None:

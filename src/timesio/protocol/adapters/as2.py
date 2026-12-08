@@ -7,6 +7,9 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from timesio.domain.player import PlayerRuntime
 
+# AS2 clients expect a truncated walking-puffle tail; wire marker is a literal ``0``.
+AS2_PUFFLE_TAIL_MARKER = "0"
+
 
 def as2_player_string(player: PlayerRuntime) -> str:
     """Pipe-joined player string; AS2 truncates walking-puffle tail fields."""
@@ -30,7 +33,7 @@ def as2_player_string(player: PlayerRuntime) -> str:
             str(int(player.is_member)),
             str(player.member_days),
             str(player.avatar),
-            str(player.moderator),
-            "0",  # AS2 truncated puffle marker
+            str(int(player.moderator)),
+            AS2_PUFFLE_TAIL_MARKER,
         ]
     )

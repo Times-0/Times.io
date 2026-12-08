@@ -1,6 +1,6 @@
 # Deferred core basics
 
-**Status:** Auth / profile SoR slice closes the remaining primary core gaps after Phase A–B.  
+**Status:** Primary audited surface done with tests (Phase A–B + auth/profile SoR + OOP/AS2–AS3 COMPLETE blockers).  
 Canonical project-store copy:
 `/cursor/stores/bc-dd463132-14d5-4ace-849f-322ace37b4ad/docs/deferred-core-basics.md`.
 
@@ -29,6 +29,12 @@ Login XML, protocol validation, presence seams, settings/admin, gateway phases, 
 - Profile-backed `PlayerLoader` → `PlayerRuntime` on `j#js` (no fabricated `p{id}`)
 - Enums: `AuthFailureKind`, `LoginArena`, `RedisKeyPrefix`
 
+## Closed (Primary OOP + AS2/AS3 test COMPLETE blockers)
+
+- Adapter + mono `ClientMode` + dual-capability room/`lp` tests
+- `EconomyService`, `SyncDispatcher` OOP lifecycle, `WorldCatalog` port
+- `JoinServerPacket.moderator: ModeratorLevel`; typed `DualXtPacket` enums
+
 ## Remaining gaps (not primary core basics)
 
 | Gap | Track |
@@ -38,5 +44,6 @@ Login XML, protocol validation, presence seams, settings/admin, gateway phases, 
 | Inventory / friends / igloo / stamps **handlers** | Tables/models present; feature services later |
 | Timeline→Times.io data migration script | Separate, later |
 | Jump-line confirm (`q#sj`) | Later; reuse Redis confirm helpers |
+| Postgres-backed economy/world catalog + LISTEN/NOTIFY | Infra polish after catalogs schema |
 
 Feature-gated opcodes beyond the world+room spine stay in `docs/deferred-pipeline.md`.
