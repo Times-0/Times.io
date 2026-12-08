@@ -124,6 +124,7 @@ class XtCategory(StrEnum):
     REFRESH = "r"
     REDEEM = "red"
     PARTY = "party"
+    TRANSFORM = "pt"
     ERROR = "e"
 
 
@@ -407,6 +408,17 @@ class PartyAction(XtAction):
     COMMUNICATOR_MESSAGE_VIEWED = "qcmsgviewed"
     QUEST_TASK_COMPLETE = "qtaskcomplete"
     QUEST_TASK_UPDATE = "qtupdate"
+
+
+class TransformAction(XtAction):
+    """Player-avatar transformation category (`pt#`) — set sprite transform.
+
+    Clean-room: MIT Houdini ``XTPacket('pt', 'spts')`` contract (not Timeline GPL).
+    Outbound room broadcast uses single-form ``spts``. AS2 and AS3 share the opcode
+    (Houdini gated Vanilla-only; Times.io serves both capabilities).
+    """
+
+    SET_PLAYER_TRANSFORMATION = "spts"
 
 
 class FieldOpStatus(IntEnum):

@@ -74,6 +74,10 @@ from timesio.protocol.handlers.stamp import (
 )
 from timesio.protocol.handlers.table import JoinTableBody, table_router
 from timesio.protocol.handlers.toy import AddToyBody, toy_router
+from timesio.protocol.handlers.transform import (
+    SetPlayerTransformationBody,
+    transform_router,
+)
 from timesio.protocol.handlers.user import (
     HeartbeatBody,
     SendActionBody,
@@ -118,6 +122,7 @@ def build_world_router() -> PacketRouter:
     world_router.include_router(toy_router)
     world_router.include_router(ninja_router)
     world_router.include_router(party_router)
+    world_router.include_router(transform_router)
     return world_router
 
 
@@ -170,6 +175,7 @@ __all__ = [
     "SendSafeBody",
     "SendSnowballBody",
     "SetFieldOpStatusBody",
+    "SetPlayerTransformationBody",
     "TreatPuffleBody",
     "WalkPuffleBody",
     "buddy_router",
@@ -196,6 +202,7 @@ __all__ = [
     "stamp_router",
     "table_router",
     "toy_router",
+    "transform_router",
     "user_router",
     "waddle_game_router",
     "waddle_router",

@@ -137,6 +137,14 @@ from timesio.domain.toy import (
     ToyError,
     ToyService,
 )
+from timesio.domain.transform import (
+    TRANSFORM_COOLDOWN_SECONDS,
+    MemoryTransformStore,
+    PostgresTransformStore,
+    TransformError,
+    TransformResult,
+    TransformService,
+)
 from timesio.domain.world import WorldEngine
 from timesio.enums import RoomKind
 from timesio.errors import RoomError, WireError
@@ -252,8 +260,14 @@ __all__ = [
     "GameTable",
     "TableDefinition",
     "TableService",
+    "MemoryTransformStore",
+    "PostgresTransformStore",
+    "TRANSFORM_COOLDOWN_SECONDS",
     "ToyError",
     "ToyService",
+    "TransformError",
+    "TransformResult",
+    "TransformService",
     "WaddleDefinition",
     "WireError",
     "WorldEngine",
