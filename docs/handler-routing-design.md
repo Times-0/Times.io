@@ -60,8 +60,9 @@ Full action key today: `"j#jr"`, `"u#sp"`, …
 | **`u#`** | **User** actions (often while in a room) | `u#sp` move, `u#h` heartbeat, `u#se` emote, `u#sf`/`sa`/`ss`/`sb` |
 | **`m#`** | Messages / chat | `m#sm` (``message_router`` / ``MessageAction.SEND_MESSAGE``) |
 | **`i#`** | Inventory / items | |
-| **`a#`** | Table games | `a#jt` / `lt` |
-| **`z#`** | Waddle / multiplayer games | `z#jw` / `lw` / `gz` / … |
+| **`a#`** | Table games | `a#jt` / `lt` (deferred) |
+| **`z#`** | Waddle / multiplayer games | `z#jw` / `lw` / `gw` / `gz` / `zm` |
+| **`w#`** | Waddle match entry | `w#jx` (join game) |
 | **`g#`** | Igloo furniture/etc. | |
 | **`p#`** | Puffles | |
 | **`n#`** | Ignore / block list | `n#gn` / `an` / `rn` |

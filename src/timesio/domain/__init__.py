@@ -56,6 +56,7 @@ from timesio.domain.mail import (
     SendMailResult,
 )
 from timesio.domain.match import (
+    JoinGameResult,
     Match,
     MatchService,
     MatchSettler,
@@ -134,6 +135,7 @@ __all__ = [
     "IglooService",
     "InventoryError",
     "InventoryService",
+    "JoinGameResult",
     "JumpInfoWorld",
     "LedgerEntry",
     "MAILBOX_CAPACITY",

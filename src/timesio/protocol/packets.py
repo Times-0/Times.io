@@ -294,6 +294,16 @@ class GameOverPacket(XtPacket):
         return ("zo", self.room_id, self.coins)
 
 
+class JoinGamePacket(XtPacket):
+    """Match-entry ack (`w#jx`): ``%xt%jx%<room>%<ext_id>%``."""
+
+    room_id: int
+    ext_id: int
+
+    def parts(self) -> tuple[object, ...]:
+        return ("jx", self.room_id, self.ext_id)
+
+
 # --- Puffle (single-form outbound; inbound is ``p#…``) ---
 
 

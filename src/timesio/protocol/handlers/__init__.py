@@ -77,6 +77,7 @@ from timesio.protocol.handlers.waddle import (
     SendMoveBody,
     waddle_router,
 )
+from timesio.protocol.handlers.waddle_game import JoinGameBody, waddle_game_router
 from timesio.protocol.router import PacketRouter
 
 
@@ -87,6 +88,7 @@ def build_world_router() -> PacketRouter:
     world_router.include_router(user_router)
     world_router.include_router(message_router)
     world_router.include_router(waddle_router)
+    world_router.include_router(waddle_game_router)
     world_router.include_router(moderation_router)
     world_router.include_router(refresh_router)
     world_router.include_router(puffle_router)
@@ -124,6 +126,7 @@ __all__ = [
     "GetPlayerStampsBody",
     "GetWaddleBody",
     "HeartbeatBody",
+    "JoinGameBody",
     "JoinPlayerBody",
     "JoinRoomBody",
     "JoinServerBody",
@@ -168,5 +171,6 @@ __all__ = [
     "stamp_router",
     "toy_router",
     "user_router",
+    "waddle_game_router",
     "waddle_router",
 ]

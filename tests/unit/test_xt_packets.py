@@ -19,6 +19,7 @@ from timesio.enums import (
     ToyAction,
     UserAction,
     WaddleAction,
+    WaddleGameAction,
     XtCategory,
 )
 from timesio.protocol.codec import decode_packet
@@ -54,6 +55,7 @@ from timesio.protocol.packets import (
     GetSnowLevelPacket,
     GetWaterLevelPacket,
     HeartbeatPacket,
+    JoinGamePacket,
     JoinRoomPacket,
     JoinServerPacket,
     JoinWaddlePacket,
@@ -316,6 +318,7 @@ def test_waddle_and_match_packets() -> None:
     assert GameStatePacket(room_id=900, state=(0, -1, 3, 2)).encode() == "%xt%gz%900%0%-1%3%2%"
     assert GameMovePacket(room_id=900, seat_index=0, move=3).encode() == "%xt%zm%900%0%3%"
     assert GameOverPacket(room_id=900, coins=12).encode() == "%xt%zo%900%12%"
+    assert JoinGamePacket(room_id=1, ext_id=900).encode() == "%xt%jx%1%900%"
 
     dual = DualXtPacket(
         category=XtCategory.WADDLE,
@@ -327,6 +330,17 @@ def test_waddle_and_match_packets() -> None:
     pkt = decode_packet(dual)
     assert pkt.action == "z#jw"
     assert pkt.args == ("7",)
+
+    join_game = DualXtPacket(
+        category=XtCategory.WADDLE_GAME,
+        handler=WaddleGameAction.JOIN_GAME,
+        room_id=-1,
+        args=(100, 1),
+    ).encode()
+    assert join_game == "%xt%w%jx%-1%100%1%"
+    jx_pkt = decode_packet(join_game)
+    assert jx_pkt.action == "w#jx"
+    assert jx_pkt.args == ("100", "1")
 
 
 def test_epf_spy_phone_packets() -> None:

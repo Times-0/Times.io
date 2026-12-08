@@ -23,6 +23,7 @@ from timesio.protocol.packets import (
     GameMovePacket,
     GameOverPacket,
     GameStatePacket,
+    JoinGamePacket,
     JoinWaddlePacket,
     LeaveWaddlePacket,
     StartWaddlePacket,
@@ -390,6 +391,17 @@ class MatchMoveResult:
     messages: list[WireEncodable] = field(default_factory=list)
 
 
+@dataclass(slots=True)
+class JoinGameResult:
+    """Outcome of ``w#jx`` match entry (seat + ``jx`` ack)."""
+
+    match: Match
+    seat_index: int | None
+    packet: JoinGamePacket
+    seated: bool
+    started: bool = False
+
+
 class MatchService:
     """First-class waddle/table match lifecycle (stub rules for MVP tests)."""
 
@@ -573,6 +585,84 @@ class MatchService:
         packet = self.update_waddle_packet(match, room_id)
         await session.write(packet)
         return packet
+
+    async def join_game(
+        self,
+        session: Session,
+        room_ext_id: int,
+        waddle_id: int,
+    ) -> JoinGameResult | MatchError:
+        """``w#jx`` match entry — seat into a room waddle (or ack when already playing).
+
+        Clean-room behavior from MIT Houdini ``w#jx`` (join room waddle by id) plus
+        the classic ``jx`` ext-id ack used when a client confirms game entry.
+        """
+        player = session.player
+        if player is None:
+            raise RuntimeError("join_game requires a bound player")
+
+        match = self._matches.get(waddle_id)
+        if match is None:
+            return MatchError(MatchFailureKind.UNKNOWN_WADDLE)
+
+        definition = match.definition
+        already_here = self._by_penguin.get(player.penguin_id) == waddle_id
+
+        # Already in this match (lobby seat or active arena): ack ``jx`` only.
+        if already_here and (
+            player.waddling or player.playing or match.phase is MatchPhase.ACTIVE
+        ):
+            allowed_ext = {definition.room_ext_id}
+            if definition.arena_ext_id is not None:
+                allowed_ext.add(definition.arena_ext_id)
+            if room_ext_id not in allowed_ext:
+                return MatchError(MatchFailureKind.WRONG_ROOM)
+            ext_id = room_ext_id
+            if (
+                match.phase is MatchPhase.ACTIVE
+                and definition.arena_ext_id is not None
+                and player.playing
+            ):
+                ext_id = definition.arena_ext_id
+            room_id = player.room_id if player.room_id is not None else -1
+            seat = match.seat_of_penguin(player.penguin_id)
+            packet = JoinGamePacket(room_id=room_id, ext_id=ext_id)
+            await session.write(packet)
+            return JoinGameResult(
+                match=match,
+                seat_index=seat.index if seat is not None else None,
+                packet=packet,
+                seated=False,
+                started=match.phase is MatchPhase.ACTIVE,
+            )
+
+        if room_ext_id != definition.room_ext_id:
+            return MatchError(MatchFailureKind.WRONG_ROOM)
+
+        room = self.rooms.room_of(player.penguin_id)
+        if room is None or room.ext_id != definition.room_ext_id:
+            join_result = await self.rooms.join(session, definition.room_ext_id)
+            if isinstance(join_result, WireError):
+                return MatchError(MatchFailureKind.WRONG_ROOM, wire=join_result)
+
+        seated = await self.join_waddle(session, waddle_id)
+        if isinstance(seated, MatchError):
+            return seated
+
+        # Prefer arena ext after a fill-triggered start; otherwise host place.
+        ext_id = definition.room_ext_id
+        if seated.started and definition.arena_ext_id is not None:
+            ext_id = definition.arena_ext_id
+        room_id = player.room_id if player.room_id is not None else -1
+        packet = JoinGamePacket(room_id=room_id, ext_id=ext_id)
+        await session.write(packet)
+        return JoinGameResult(
+            match=seated.match,
+            seat_index=seated.seat_index,
+            packet=packet,
+            seated=True,
+            started=seated.started,
+        )
 
     async def get_game_state(self, session: Session) -> GameStatePacket | MatchError:
         player = session.player
