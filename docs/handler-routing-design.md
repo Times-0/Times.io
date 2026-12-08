@@ -10,7 +10,7 @@
 - Per-packet **Pydantic (or dataclass) body** types that decode XT args.
 - Opcodes via typed enums: base `XtAction` / category-scoped enums (e.g. `JoinAction.JOIN_ROOM` → `jr` under `j#`). Router type-checks action vs router prefix.
 - Category routers declare default **`phases=`** on the router; override per-handler only when needed.
-- `join_router` lives in `handlers/join/__init__.py` (same pattern for other categories).
+- Category packages (`handlers/join/`, `user/`, `message/`, `waddle/`): `__init__.py` exports the router/public names and may hold **shared** category types/helpers; **per-opcode handlers** live in sibling modules (e.g. `join/server.py`, `join/room.py`).
 - Always keep a **raw** escape hatch: plain string actions, no body model, `@router.on("j#jr")` / `register(...)`.
 - Handlers may take **no body**, **body only**, and/or **`DecodedPacket` / raw args** alongside body (original `%`-split payload stays available).
 - **No** module auto-discovery; manual `include_router`.
@@ -68,25 +68,25 @@ Full action key today: `"j#jr"`, `"u#sp"`, …
 | **`q#`** | Server jump / related | `q#sj` |
 | **`e`** | Error (often bare `e`, not always `#`) | |
 
-So a “Room based router” in the product sense usually means **`j#` (join)** + **`u#` (user-in-room)** together under a world gateway, not a single letter. Prefer packages like `protocol/handlers/join.py` + `protocol/handlers/user.py` (or `room/` as a folder that mounts both), each with its own `PacketRouter` / `APIRouter`-style object.
+So a “Room based router” in the product sense usually means **`j#` (join)** + **`u#` (user-in-room)** together under a world gateway, not a single letter. Prefer category packages `protocol/handlers/join/` + `protocol/handlers/user/` (each with its own `PacketRouter`), not top-level `join.py` / `user.py`.
 
 ## Proposed API (sketch)
 
 ```python
-# protocol/handlers/join.py
-join_router = PacketRouter(prefix="j#")  # or category="j"
+# protocol/handlers/join/router.py
+join_router = PacketRouter(prefix=XtCategory.JOIN, phases=(...))
 
-@join_router.on(ConnectionPhase.WORLD, "jr")  # full key becomes j#jr
+# protocol/handlers/join/room.py — per-opcode handler module
+@join_router.on(JoinAction.JOIN_ROOM)
 async def join_room(body: JoinRoomBody, session: Session, engine: WorldEngine) -> None:
     ...
 
-# optional class form when it helps
-class JoinServerHandler:
-    action = "js"
-    async def __call__(self, body: JoinServerBody, session: Session, engine: WorldEngine) -> None:
-        ...
+# protocol/handlers/join/__init__.py — exports + optional shared category types/helpers
+from .router import join_router
+from .room import JoinRoomBody, join_room
+from .server import JoinServerBody, join_server
 
-# protocol/handlers/world.py
+# protocol/handlers/__init__.py
 world_router = PacketRouter()
 world_router.include_router(join_router)   # manual mount
 world_router.include_router(user_router)
