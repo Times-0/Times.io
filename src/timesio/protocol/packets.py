@@ -304,6 +304,50 @@ class JoinGamePacket(XtPacket):
         return ("jx", self.room_id, self.ext_id)
 
 
+# --- Table seats (single-form outbound; inbound is ``a#…``) ---
+
+
+class JoinTablePacket(XtPacket):
+    """Join-table ack: ``%xt%jt%<room>%<table_id>%<seat>%`` (1-based seat)."""
+
+    room_id: int
+    table_id: int
+    seat: int
+
+    def parts(self) -> tuple[object, ...]:
+        return ("jt", self.room_id, self.table_id, self.seat)
+
+
+class LeaveTablePacket(XtPacket):
+    """Leave-table ack: ``%xt%lt%<room>%``."""
+
+    room_id: int
+
+    def parts(self) -> tuple[object, ...]:
+        return ("lt", self.room_id)
+
+
+class UpdateTablePacket(XtPacket):
+    """Table population update: ``%xt%ut%<room>%<table_id>%<player_count>%``."""
+
+    room_id: int
+    table_id: int
+    player_count: int
+
+    def parts(self) -> tuple[object, ...]:
+        return ("ut", self.room_id, self.table_id, self.player_count)
+
+
+class GetTablesPacket(XtPacket):
+    """Room table population: ``%xt%gt%<room>%<id|names…>%``."""
+
+    room_id: int
+    entries: tuple[str, ...] = ()
+
+    def parts(self) -> tuple[object, ...]:
+        return ("gt", self.room_id, *self.entries)
+
+
 # --- Puffle (single-form outbound; inbound is ``p#…``) ---
 
 

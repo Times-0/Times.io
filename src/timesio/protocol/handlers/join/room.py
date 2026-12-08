@@ -23,6 +23,9 @@ async def join_room(
     if session.player is None:
         await session.write(WireError.LOGIN_FAIL.as_packet())
         return
+    # Leave table seat before room transfer (MIT Houdini room-join table cleanup).
+    if engine.tables is not None:
+        await engine.tables.leave_table(session)
     result = await engine.rooms.join(session, body.ext_id, x=body.x, y=body.y)
     if isinstance(result, WireError):
         await session.write(engine.rooms.error_message(result))

@@ -27,6 +27,8 @@ async def join_player(
         return
     if engine.igloos is None:
         return
+    if engine.tables is not None:
+        await engine.tables.leave_table(session)
 
     owner_id, place_type = decode_join_player_args(
         body.player_ref,

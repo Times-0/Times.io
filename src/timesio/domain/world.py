@@ -24,6 +24,7 @@ from timesio.domain.registry import WorldRegistry
 from timesio.domain.room import JoinResult, RoomDefinition, RoomService
 from timesio.domain.session import Session
 from timesio.domain.stamp import StampService
+from timesio.domain.table import TableService
 from timesio.domain.toy import ToyService
 from timesio.enums import RoomKind, SyncChannel
 from timesio.errors import WireError
@@ -56,6 +57,8 @@ class WorldEngine:
     chat_moderation: ChatModerationService | None = None
     matches: MatchService | None = None
     seed_builtin_waddles: bool = True
+    tables: TableService | None = None
+    seed_builtin_tables: bool = True
     economy: EconomyService | None = None
     mod_tools: ModerationToolsService | None = None
     igloos: IglooService | None = None
@@ -107,6 +110,13 @@ class WorldEngine:
             self.matches.settler = MatchSettler(economy=self.economy)
         if self.seed_builtin_waddles:
             self.matches.seed_default_waddles()
+
+        if self.tables is None:
+            self.tables = TableService(rooms=self.rooms)
+        else:
+            self.tables.bind_rooms(self.rooms)
+        if self.seed_builtin_tables:
+            self.tables.seed_default_tables()
 
         if self.mod_tools is None:
             self.mod_tools = ModerationToolsService(
@@ -235,6 +245,8 @@ class WorldEngine:
                 self.chat.bind_rooms(self.rooms)
             if self.matches is not None:
                 self.matches.bind_rooms(self.rooms)
+            if self.tables is not None:
+                self.tables.bind_rooms(self.rooms)
             if self.igloos is not None:
                 self.igloos.bind_rooms(self.rooms)
             if self.puffles is not None:
@@ -243,6 +255,8 @@ class WorldEngine:
                 self.rooms.register(definition)
             return
         self.rooms.merge_definitions(definitions, drop_missing=replace)
+        if self.tables is not None:
+            self.tables.bind_rooms(self.rooms)
         if self.igloos is not None:
             self.igloos.bind_rooms(self.rooms)
         if self.puffles is not None:
@@ -338,6 +352,8 @@ class WorldEngine:
         penguin_id = session.player.penguin_id if session.player is not None else None
         if self.matches is not None:
             await self.matches.disconnect(session)
+        if self.tables is not None:
+            await self.tables.disconnect(session)
         await self.rooms.disconnect(session)
         self.sessions.pop(session.session_id, None)
         if penguin_id is not None:

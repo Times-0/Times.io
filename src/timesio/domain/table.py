@@ -1,0 +1,296 @@
+"""Table seat engine: join / leave / get population for room game tables.
+
+Clean-room behavior from MIT Houdini ``RoomTable`` + ``a#jt`` / ``lt`` / ``gt``
+(not Timeline GPL). Tables stay seated until leave/disconnect; fill does **not**
+auto-start a match (unlike waddles).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from timesio.domain.room import RoomService
+from timesio.domain.session import Session
+from timesio.enums import MatchFailureKind, MatchKind
+from timesio.errors import MatchError, WireError
+from timesio.protocol.packets import (
+    GetTablesPacket,
+    JoinTablePacket,
+    LeaveTablePacket,
+    UpdateTablePacket,
+    WireEncodable,
+)
+
+
+class TableDefinition(BaseModel):
+    """Immutable table mat definition at the content boundary."""
+
+    model_config = ConfigDict(frozen=True)
+
+    table_id: int = Field(ge=1)
+    room_ext_id: int = Field(ge=1)
+    seat_count: int = Field(default=2, ge=1)
+    kind: MatchKind = MatchKind.TABLE
+    rules_key: str = "stub"
+
+
+@dataclass(slots=True)
+class TableSeat:
+    """One occupied seat at a table (append-ordered occupancy)."""
+
+    penguin_id: int
+    nickname: str
+    session: Session
+
+
+@dataclass
+class GameTable:
+    """Live table instance with ordered seats."""
+
+    definition: TableDefinition
+    seats: list[TableSeat] = field(default_factory=list)
+    host_room_internal_id: int | None = None
+
+    @property
+    def table_id(self) -> int:
+        return self.definition.table_id
+
+    @property
+    def occupied_count(self) -> int:
+        return len(self.seats)
+
+    def is_full(self) -> bool:
+        return self.occupied_count >= self.definition.seat_count
+
+    def seat_of_penguin(self, penguin_id: int) -> int | None:
+        for index, seat in enumerate(self.seats):
+            if seat.penguin_id == penguin_id:
+                return index
+        return None
+
+    def nicknames(self) -> tuple[str, ...]:
+        return tuple(seat.nickname for seat in self.seats)
+
+    def population_entry(self) -> str:
+        """Wire token ``table_id|name1,name2`` for ``gt``."""
+        names = ",".join(self.nicknames())
+        return f"{self.table_id}|{names}"
+
+
+@dataclass(slots=True, frozen=True)
+class TableJoinResult:
+    table: GameTable
+    seat_index: int
+    joiner_messages: list[WireEncodable]
+    room_messages: list[WireEncodable]
+
+
+@dataclass(slots=True, frozen=True)
+class TableLeaveResult:
+    table: GameTable | None
+    seat_index: int | None
+    messages_to_leaver: list[WireEncodable]
+    room_messages: list[WireEncodable]
+
+
+class TableService:
+    """Typed in-memory table seats (MVP; durable catalog later)."""
+
+    def __init__(self, rooms: RoomService) -> None:
+        self.rooms = rooms
+        self._definitions: dict[int, TableDefinition] = {}
+        self._tables: dict[int, GameTable] = {}
+        self._by_penguin: dict[int, int] = {}
+
+    def bind_rooms(self, rooms: RoomService) -> None:
+        """Re-bind after ``WorldEngine.hydrate_places(replace=True)``."""
+        self.rooms = rooms
+
+    def register(self, definition: TableDefinition) -> GameTable:
+        self._definitions[definition.table_id] = definition
+        table = GameTable(definition=definition)
+        self._tables[definition.table_id] = table
+        return table
+
+    def get(self, table_id: int) -> GameTable | None:
+        return self._tables.get(table_id)
+
+    def table_of(self, penguin_id: int) -> GameTable | None:
+        table_id = self._by_penguin.get(penguin_id)
+        if table_id is None:
+            return None
+        return self._tables.get(table_id)
+
+    def tables_in_room(self, room_ext_id: int) -> Sequence[GameTable]:
+        return tuple(
+            table
+            for table in self._tables.values()
+            if table.definition.room_ext_id == room_ext_id
+        )
+
+    def seed_default_tables(self) -> None:
+        """Coffee Shop 2-seat stub tables (tests / early gateways)."""
+        if 1 not in self._definitions:
+            self.register(
+                TableDefinition(
+                    table_id=1,
+                    room_ext_id=110,
+                    seat_count=2,
+                    rules_key="stub",
+                )
+            )
+        if 2 not in self._definitions:
+            self.register(
+                TableDefinition(
+                    table_id=2,
+                    room_ext_id=110,
+                    seat_count=2,
+                    rules_key="stub",
+                )
+            )
+
+    def update_table_packet(self, table: GameTable, room_id: int) -> UpdateTablePacket:
+        return UpdateTablePacket(
+            room_id=room_id,
+            table_id=table.table_id,
+            player_count=table.occupied_count,
+        )
+
+    async def join_table(self, session: Session, table_id: int) -> TableJoinResult | MatchError:
+        player = session.player
+        if player is None:
+            raise RuntimeError("join_table requires a bound player")
+
+        table = self._tables.get(table_id)
+        if table is None:
+            return MatchError(MatchFailureKind.UNKNOWN_TABLE)
+
+        if (
+            player.playing
+            or player.waddling
+            or player.table_id is not None
+            or player.penguin_id in self._by_penguin
+        ):
+            return MatchError(MatchFailureKind.BUSY, wire=WireError.BUSY)
+
+        room = self.rooms.room_of(player.penguin_id)
+        if room is None or room.ext_id != table.definition.room_ext_id:
+            return MatchError(MatchFailureKind.WRONG_ROOM)
+
+        if table.is_full():
+            return MatchError(MatchFailureKind.SEAT_FULL, wire=WireError.FULL)
+
+        seat = TableSeat(
+            penguin_id=player.penguin_id,
+            nickname=player.nickname,
+            session=session,
+        )
+        table.seats.append(seat)
+        seat_index = len(table.seats) - 1
+        player.table_id = table_id
+        self._by_penguin[player.penguin_id] = table_id
+        table.host_room_internal_id = room.internal_id
+
+        # Classic clients expect a 1-based seat token on ``jt``.
+        join_pkt = JoinTablePacket(
+            room_id=room.internal_id,
+            table_id=table_id,
+            seat=seat_index + 1,
+        )
+        update_pkt = self.update_table_packet(table, room.internal_id)
+        await session.write(join_pkt)
+        await self.rooms.broadcast(room, update_pkt)
+
+        return TableJoinResult(
+            table=table,
+            seat_index=seat_index,
+            joiner_messages=[join_pkt],
+            room_messages=[update_pkt],
+        )
+
+    async def leave_table(
+        self,
+        session: Session,
+        *,
+        notify: bool = True,
+    ) -> TableLeaveResult | MatchError:
+        player = session.player
+        if player is None:
+            return TableLeaveResult(
+                table=None,
+                seat_index=None,
+                messages_to_leaver=[],
+                room_messages=[],
+            )
+
+        table = self.table_of(player.penguin_id)
+        if table is None:
+            player.table_id = None
+            return TableLeaveResult(
+                table=None,
+                seat_index=None,
+                messages_to_leaver=[],
+                room_messages=[],
+            )
+
+        seat_index = table.seat_of_penguin(player.penguin_id)
+        if seat_index is None:
+            player.table_id = None
+            self._by_penguin.pop(player.penguin_id, None)
+            return MatchError(MatchFailureKind.NOT_SEATED)
+
+        table.seats.pop(seat_index)
+        player.table_id = None
+        self._by_penguin.pop(player.penguin_id, None)
+
+        room_id = table.host_room_internal_id or (player.room_id or -1)
+        leave_pkt = LeaveTablePacket(room_id=room_id)
+        update_pkt = self.update_table_packet(table, room_id)
+        messages_to_leaver: list[WireEncodable] = []
+        room_messages: list[WireEncodable] = []
+        if notify:
+            await session.write(leave_pkt)
+            messages_to_leaver.append(leave_pkt)
+            room = self.rooms.get_by_internal(room_id)
+            if room is not None:
+                await self.rooms.broadcast(room, update_pkt)
+                room_messages.append(update_pkt)
+
+        return TableLeaveResult(
+            table=table,
+            seat_index=seat_index,
+            messages_to_leaver=messages_to_leaver,
+            room_messages=room_messages,
+        )
+
+    async def get_tables(self, session: Session) -> GetTablesPacket | MatchError:
+        player = session.player
+        if player is None:
+            return MatchError(MatchFailureKind.WRONG_ROOM)
+        room = self.rooms.room_of(player.penguin_id)
+        if room is None:
+            return MatchError(MatchFailureKind.WRONG_ROOM)
+
+        entries = tuple(
+            table.population_entry() for table in self.tables_in_room(room.ext_id)
+        )
+        packet = GetTablesPacket(room_id=room.internal_id, entries=entries)
+        await session.write(packet)
+        return packet
+
+    async def disconnect(self, session: Session) -> None:
+        """Clear table seat on world disconnect (room leave path also calls leave)."""
+        await self.leave_table(session, notify=True)
+
+
+__all__ = [
+    "GameTable",
+    "TableDefinition",
+    "TableJoinResult",
+    "TableLeaveResult",
+    "TableSeat",
+    "TableService",
+]
