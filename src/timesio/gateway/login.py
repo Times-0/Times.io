@@ -15,6 +15,7 @@ from timesio.gateway.base import Gateway
 from timesio.gateway.connection import Connection
 from timesio.infra.config import Settings
 from timesio.infra.postgres import AsyncPostgres, PostgresPort
+from timesio.infra.rate_limit import build_rate_limiter, default_login_policy
 from timesio.infra.redis import RedisPort, create_redis
 from timesio.protocol.codec import DecodedPacket
 from timesio.protocol.xml_messages import (
@@ -86,12 +87,22 @@ class LoginGateway(Gateway):
                 arenas.add(LoginArena(raw))
             except ValueError:
                 continue
+        login_limiter = build_rate_limiter(
+            default_login_policy(
+                limit=settings.login_rate_limit_max,
+                window_seconds=settings.login_rate_limit_window_seconds,
+                algorithm=settings.login_rate_limit_algorithm,
+                fail_policy=settings.login_rate_limit_fail_policy,
+            ),
+            redis=self.redis,
+        )
         self.auth = AuthService(
             repo=PostgresAuthRepository(self.postgres),
             presence=presence,
             worlds=worlds,
             client_mode=settings.client_mode,
             allowed_arenas=frozenset(arenas) or frozenset({LoginArena.W1}),
+            rate_limiter=login_limiter,
         )
 
     @property

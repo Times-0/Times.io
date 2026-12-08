@@ -53,6 +53,14 @@ Login XML, protocol validation, presence seams, settings/admin, gateway phases, 
 - Room broadcast + rate limiter (memory / Redis ``rl:chat``)
 - Unit coverage: ``tests/unit/test_chat*.py``
 
+## Closed (Redis rate limits — login / chat / admin)
+
+- Shared typed ``RateLimiter`` (``sliding_window`` | ``token_bucket``) over ``redis.asyncio`` / ``FakeRedis``
+- Policy enums: ``RateLimitSurface``, ``RateLimitAlgorithm``, ``RateLimitFailPolicy``
+- Fail-closed login/admin; fail-open chat (infra errors) — documented in ``timesio.infra.rate_limit``
+- Keys: ``rl:login`` / ``rl:chat`` / ``rl:admin``; wired in ``AuthService``, ``build_chat_service``, ``create_admin_app``
+- Unit coverage: ``tests/unit/test_rate_limit.py`` (+ auth / chat / admin adapters)
+
 ## Remaining gaps (not primary core basics)
 
 | Gap | Track |

@@ -44,7 +44,7 @@ src/timesio/
   protocol/     # XT packets, codec, typed router/handlers, adapters
   domain/       # OOP world + room engines (priority)
   sync/         # SYNC_MODE dispatcher (stub)
-  infra/        # Postgres / Redis / config
+  infra/        # Postgres / Redis / typed rate limits / config
     models/     # SQLAlchemy mapped table classes
   content/      # crumbs loaders (stub)
   moderation/   # chat rules + LLM port (timeout fail-open)

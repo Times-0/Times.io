@@ -35,6 +35,8 @@ from timesio.enums import ModeratorLevel, SyncChannel
 from timesio.errors import InsufficientFundsError
 from timesio.infra.config import Settings
 from timesio.infra.postgres import FakePostgres, PostgresPort
+from timesio.infra.rate_limit import RateLimiter, build_rate_limiter, default_admin_policy
+from timesio.infra.redis import RedisPort
 from timesio.sync import SyncDispatcher
 
 _basic = HTTPBasic(auto_error=False)
@@ -60,18 +62,35 @@ def create_admin_app(
     catalog: ContentCatalogService | None = None,
     sync: SyncDispatcher | None = None,
     mod_tools: ModerationToolsService | None = None,
+    redis: RedisPort | None = None,
+    rate_limiter: RateLimiter | None = None,
 ) -> FastAPI:
     """Build the admin ASGI app.
 
     Defaults to :class:`StubAdminAuth` + :class:`FakePostgres` for tests / local
     boot. Inject ``economy``, ``catalog``/``sync``, and ``mod_tools`` when the
     world process wires the live services.
+
+    Auth attempts are rate-limited (fail-closed by default) when a limiter is
+    provided or can be built from ``redis`` / in-memory settings defaults.
     """
     db: PostgresPort | FakePostgres = postgres if postgres is not None else FakePostgres()
     gate: AdminAuth = auth if auth is not None else _default_auth(settings, db)
     sync_bus = sync
     if sync_bus is None and catalog is not None and catalog.sync is not None:
         sync_bus = catalog.sync
+
+    admin_limiter = rate_limiter
+    if admin_limiter is None:
+        admin_limiter = build_rate_limiter(
+            default_admin_policy(
+                limit=settings.admin_rate_limit_max,
+                window_seconds=settings.admin_rate_limit_window_seconds,
+                algorithm=settings.admin_rate_limit_algorithm,
+                fail_policy=settings.admin_rate_limit_fail_policy,
+            ),
+            redis=redis,
+        )
 
     app = FastAPI(title="Times.io Admin", version="0.1.0")
     app.state.admin_auth = gate
@@ -81,6 +100,7 @@ def create_admin_app(
     app.state.sync = sync_bus
     app.state.mod_tools = mod_tools
     app.state.settings = settings
+    app.state.rate_limiter = admin_limiter
 
     async def require_admin(
         credentials: HTTPBasicCredentials | None = Depends(_basic),  # noqa: B008
@@ -90,6 +110,13 @@ def create_admin_app(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="admin authentication required",
                 headers={"WWW-Authenticate": "Basic"},
+            )
+        subject = credentials.username.casefold()
+        if not await admin_limiter.allow(subject):
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="admin rate limit exceeded",
+                headers={"WWW-Authenticate": "Basic", "Retry-After": "60"},
             )
         try:
             return await gate.authenticate(credentials.username, credentials.password)
