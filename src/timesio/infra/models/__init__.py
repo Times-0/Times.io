@@ -19,6 +19,7 @@ from timesio.infra.models.place import Place
 from timesio.infra.models.profile import PenguinProfile
 from timesio.infra.models.puffle import Puffle, PuffleType
 from timesio.infra.models.stamp import PenguinStamp, Stamp, StampCategory
+from timesio.infra.models.toy import OwnedToy
 from timesio.infra.models.world import World
 
 __all__ = [
@@ -42,6 +43,7 @@ __all__ = [
     "OwnedFloor",
     "OwnedFurniture",
     "OwnedIglooType",
+    "OwnedToy",
     "Penguin",
     "PenguinMail",
     "PenguinProfile",

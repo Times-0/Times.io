@@ -14,6 +14,7 @@ from timesio.enums import (
     ModeratorLevel,
     RefreshAction,
     SettingAction,
+    ToyAction,
     UserAction,
     WaddleAction,
     XtCategory,
@@ -24,6 +25,7 @@ from timesio.protocol.packets import (
     AddIgnorePacket,
     AddItemPacket,
     AddPlayerPacket,
+    AddToyPacket,
     DeleteMailFromPlayerPacket,
     DualXtPacket,
     ErrorPacket,
@@ -49,6 +51,7 @@ from timesio.protocol.packets import (
     MailReceivedPacket,
     RemoveIgnorePacket,
     RemovePlayerPacket,
+    RemoveToyPacket,
     SendActionPacket,
     SendEmotePacket,
     SendFramePacket,
@@ -308,4 +311,21 @@ def test_epf_spy_phone_packets() -> None:
     assert dual == "%xt%f%epfga%-1%"
     pkt = decode_packet(dual)
     assert pkt.action == "f#epfga"
+
+
+def test_toy_bag_packets() -> None:
+    assert AddToyPacket(penguin_id=9, toy_id=15007, room_id=1).encode() == (
+        "%xt%at%1%9%15007%"
+    )
+    assert RemoveToyPacket(penguin_id=9, room_id=1).encode() == "%xt%rt%1%9%"
+    dual = DualXtPacket(
+        category=XtCategory.TOY,
+        handler=ToyAction.ADD_TOY,
+        room_id=1,
+        args=(15007,),
+    ).encode()
+    assert dual == "%xt%t%at%1%15007%"
+    pkt = decode_packet(dual)
+    assert pkt.action == "t#at"
+    assert pkt.args == ("15007",)
 

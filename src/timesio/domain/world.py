@@ -22,6 +22,7 @@ from timesio.domain.registry import WorldRegistry
 from timesio.domain.room import JoinResult, RoomDefinition, RoomService
 from timesio.domain.session import Session
 from timesio.domain.stamp import StampService
+from timesio.domain.toy import ToyService
 from timesio.enums import RoomKind, SyncChannel
 from timesio.errors import WireError
 from timesio.moderation import BanRecord, ChatModerationService
@@ -63,6 +64,7 @@ class WorldEngine:
     ignore: IgnoreService | None = None
     stamps: StampService | None = None
     epf: EpfService | None = None
+    toys: ToyService | None = None
     sync: SyncDispatcher | None = None
 
     def __post_init__(self) -> None:
@@ -146,6 +148,9 @@ class WorldEngine:
         else:
             if self.epf.inventory is None:
                 self.epf.bind_inventory(self.inventory)
+
+        if self.toys is None:
+            self.toys = ToyService()
 
         if self.sync is not None:
             self.sync.subscribe(self._on_sync_invalidate)
