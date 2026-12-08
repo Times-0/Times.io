@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 from pydantic import AfterValidator, Field, TypeAdapter
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from timesio.enums import ClientMode, SyncMode
+from timesio.enums import ClientMode, ModerationTimeoutPolicy, SyncMode
 
 
 def _async_postgres_dsn(value: str) -> str:
@@ -77,6 +77,17 @@ class Settings(BaseSettings):
     idle_timeout_seconds: float = Field(default=70.0, gt=0)
     api_version: Literal[153] = 153
     default_room_ext_id: int = Field(default=100, ge=1)  # town
+
+    chat_enabled: bool = True
+    chat_max_length: int = Field(default=96, ge=1, le=512)
+    chat_llm_url: str | None = Field(
+        default=None,
+        description="Optional HTTP moderation API; None uses null LLM (rules only)",
+    )
+    chat_llm_timeout_seconds: float = Field(default=0.35, gt=0)
+    chat_moderation_timeout_policy: ModerationTimeoutPolicy = ModerationTimeoutPolicy.FAIL_OPEN
+    chat_rate_limit_max: int = Field(default=5, ge=1)
+    chat_rate_limit_window_seconds: float = Field(default=3.0, gt=0)
 
     def allowed_login_arenas(self) -> frozenset[str]:
         return frozenset(part.strip() for part in self.login_arenas.split(",") if part.strip())

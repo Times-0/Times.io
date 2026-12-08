@@ -10,6 +10,7 @@ from timesio.domain.world import WorldEngine
 from timesio.enums import (
     ConnectionPhase,
     JoinAction,
+    MessageAction,
     ModeratorLevel,
     UserAction,
     XtCategory,
@@ -31,10 +32,13 @@ def test_body_from_packet_maps_args_in_field_order() -> None:
 
 def test_xt_action_key_and_join_resolve() -> None:
     assert xt_action_key(XtCategory.JOIN, JoinAction.JOIN_ROOM) == "j#jr"
+    assert xt_action_key(XtCategory.MESSAGE, MessageAction.SEND_MESSAGE) == "m#sm"
     assert join_router.resolve_action(JoinAction.JOIN_ROOM) == "j#jr"
     assert join_router.resolve_action("j#jr") == "j#jr"
     with pytest.raises(TypeError):
         join_router.resolve_action(UserAction.HEARTBEAT)
+    with pytest.raises(TypeError):
+        join_router.resolve_action(MessageAction.SEND_MESSAGE)
 
 
 @pytest.mark.asyncio

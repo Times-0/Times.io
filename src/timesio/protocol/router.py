@@ -14,6 +14,7 @@ from timesio.enums import (
     Capability,
     ConnectionPhase,
     JoinAction,
+    MessageAction,
     UserAction,
     XtAction,
     XtCategory,
@@ -42,6 +43,7 @@ PRE_JS_IGNORABLE: frozenset[str] = frozenset(
 _CATEGORY_FOR_ACTION: dict[type[XtAction], XtCategory] = {
     JoinAction: XtCategory.JOIN,
     UserAction: XtCategory.USER,
+    MessageAction: XtCategory.MESSAGE,
 }
 
 

@@ -8,6 +8,7 @@ import uuid
 from timesio.auth.player_load import PlayerLoader
 from timesio.auth.repository import PostgresAuthRepository
 from timesio.content import ContentCatalogService, PostgresCatalogRepository
+from timesio.domain.chat_factory import build_chat_service
 from timesio.domain.presence import PresenceService
 from timesio.domain.session import Session
 from timesio.domain.world import WorldEngine
@@ -107,6 +108,11 @@ class WorldGateway(Gateway):
                 )
                 self.catalogs.bind_sync(self.sync)
 
+        self.engine.chat = build_chat_service(
+            settings,
+            self.engine.rooms,
+            redis=self.redis,
+        )
         self.router = router or build_world_router()
 
     async def hydrate_catalogs(self) -> None:

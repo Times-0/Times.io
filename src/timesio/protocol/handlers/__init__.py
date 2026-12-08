@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from timesio.protocol.handlers.join import JoinRoomBody, JoinServerBody, join_router
+from timesio.protocol.handlers.message import SendMessageBody, message_router, send_message
 from timesio.protocol.handlers.user import (
     HeartbeatBody,
     SendActionBody,
@@ -21,6 +22,7 @@ def build_world_router() -> PacketRouter:
     world_router = PacketRouter()
     world_router.include_router(join_router)
     world_router.include_router(user_router)
+    world_router.include_router(message_router)
     return world_router
 
 
@@ -31,10 +33,13 @@ __all__ = [
     "SendActionBody",
     "SendEmoteBody",
     "SendFrameBody",
+    "SendMessageBody",
     "SendPositionBody",
     "SendSafeBody",
     "SendSnowballBody",
     "build_world_router",
     "join_router",
+    "message_router",
+    "send_message",
     "user_router",
 ]

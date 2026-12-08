@@ -5,13 +5,14 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
+from timesio.domain.chat import ChatService
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.presence import PresenceService
 from timesio.domain.room import JoinResult, RoomDefinition, RoomService
 from timesio.domain.session import Session
 from timesio.enums import RoomKind
 from timesio.errors import WireError
-from timesio.moderation import BanRecord
+from timesio.moderation import BanRecord, ChatModerationService
 from timesio.protocol.packets import (
     GetPlayerStampsPacket,
     JoinServerPacket,
@@ -33,14 +34,20 @@ class WorldEngine:
     presence: PresenceService | None = None
     place_definitions: Sequence[RoomDefinition] | None = None
     seed_builtin_places: bool = True
+    chat: ChatService | None = None
+    chat_moderation: ChatModerationService | None = None
 
     def __post_init__(self) -> None:
         if self.place_definitions is not None:
             for definition in self.place_definitions:
                 self.rooms.register(definition)
-            return
-        if self.seed_builtin_places and not self.rooms.get_by_ext(self.default_room_ext_id):
+        elif self.seed_builtin_places and not self.rooms.get_by_ext(self.default_room_ext_id):
             self.seed_default_places()
+        if self.chat is None:
+            moderation = self.chat_moderation or ChatModerationService()
+            self.chat = ChatService(rooms=self.rooms, moderation=moderation)
+        else:
+            self.chat.bind_rooms(self.rooms)
 
     def seed_default_places(self) -> None:
         """Minimal place set so tests and early gateways have a town."""
@@ -99,6 +106,8 @@ class WorldEngine:
             if self.players:
                 raise RuntimeError("cannot replace place rooms while players are attached")
             self.rooms = RoomService()
+            if self.chat is not None:
+                self.chat.bind_rooms(self.rooms)
         for definition in definitions:
             self.rooms.register(definition)
 

@@ -32,4 +32,4 @@ No magic wire ints or ban reason strings in handlers/services.
 
 ## Non-goals
 
-Chat LLM moderation and mod-tool handlers (`o#k` / `o#m`) stay deferred.
+Chat LLM moderation landed with rules + httpx port (fail-open timeout). Mod-tool handlers (`o#k` / `o#m`) stay deferred.

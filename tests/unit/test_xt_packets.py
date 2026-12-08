@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from timesio.enums import Capability, ModeratorLevel, UserAction, XtCategory
+from timesio.enums import Capability, MessageAction, ModeratorLevel, UserAction, XtCategory
 from timesio.protocol.codec import decode_packet
 from timesio.protocol.packets import (
     AddPlayerPacket,
@@ -18,6 +18,7 @@ from timesio.protocol.packets import (
     SendActionPacket,
     SendEmotePacket,
     SendFramePacket,
+    SendMessagePacket,
     SendPositionPacket,
     SendSafePacket,
     SendSnowballPacket,
@@ -93,3 +94,15 @@ def test_user_action_broadcast_packets() -> None:
     assert (
         SendSnowballPacket(room_id=1, penguin_id=7, x=8, y=9).encode() == "%xt%sb%1%7%8%9%"
     )
+    assert (
+        SendMessagePacket(room_id=1, penguin_id=7, message=r"hi\|there").encode()
+        == r"%xt%sm%1%7%hi\|there%"
+    )
+    dual_chat = DualXtPacket(
+        category=XtCategory.MESSAGE,
+        handler=MessageAction.SEND_MESSAGE,
+        room_id=1,
+        args=(7, "yo"),
+    ).encode()
+    assert dual_chat == "%xt%m%sm%1%7%yo%"
+
