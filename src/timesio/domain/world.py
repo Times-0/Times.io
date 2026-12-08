@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 
 from timesio.domain.chat import ChatService
 from timesio.domain.economy import EconomyService, MemoryEconomyStore
+from timesio.domain.furniture import FurnitureService
 from timesio.domain.igloo import IglooService
 from timesio.domain.match import MatchService, MatchSettler
 from timesio.domain.moderation_tools import ModerationToolsService
@@ -50,6 +51,7 @@ class WorldEngine:
     mod_tools: ModerationToolsService | None = None
     igloos: IglooService | None = None
     puffles: PuffleService | None = None
+    furniture: FurnitureService | None = None
     sync: SyncDispatcher | None = None
 
     def __post_init__(self) -> None:
@@ -112,6 +114,9 @@ class WorldEngine:
             self.puffles = PuffleService(rooms=self.rooms)
         else:
             self.puffles.bind_rooms(self.rooms)
+
+        if self.furniture is None:
+            self.furniture = FurnitureService()
 
         if self.sync is not None:
             self.sync.subscribe(self._on_sync_invalidate)

@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+from timesio.protocol.handlers.igloo import (
+    AddFurnitureBody,
+    GetIglooDetailsBody,
+    igloo_router,
+)
 from timesio.protocol.handlers.join import (
     JoinPlayerBody,
     JoinRoomBody,
@@ -53,11 +58,14 @@ def build_world_router() -> PacketRouter:
     world_router.include_router(moderation_router)
     world_router.include_router(refresh_router)
     world_router.include_router(puffle_router)
+    world_router.include_router(igloo_router)
     return world_router
 
 
 __all__ = [
+    "AddFurnitureBody",
     "AdoptPuffleBody",
+    "GetIglooDetailsBody",
     "GetPlayerPufflesBody",
     "GetWaddleBody",
     "HeartbeatBody",
@@ -84,6 +92,7 @@ __all__ = [
     "get_coins",
     "get_joined_igloo",
     "get_room_synced",
+    "igloo_router",
     "join_player",
     "join_router",
     "message_router",

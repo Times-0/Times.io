@@ -476,6 +476,61 @@ class InteractionFeedPacket(XtPacket):
         return ("if", self.room_id, self.coins, self.puffle, self.x, self.y)
 
 
+# --- Igloo furniture / decoration (single-form outbound; inbound is ``g#…``) ---
+
+
+class GetFurniturePacket(XtPacket):
+    """Owned furniture list: ``%xt%gf%<room>%<furniture>%``."""
+
+    furniture: str
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("gf", self.room_id, self.furniture)
+
+
+class GetIglooInventoryPacket(XtPacket):
+    """AS3 igloo inventory: ``%xt%gii%<room>%<furniture>%<floors>%<igloos>%<locations>%``."""
+
+    furniture: str
+    floors: str = ""
+    igloos: str = ""
+    locations: str = ""
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return (
+            "gii",
+            self.room_id,
+            self.furniture,
+            self.floors,
+            self.igloos,
+            self.locations,
+        )
+
+
+class AddFurniturePacket(XtPacket):
+    """Buy furniture ack: ``%xt%af%<room>%<furniture_id>%<coins>%``."""
+
+    furniture_type_id: int
+    coins: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("af", self.room_id, self.furniture_type_id, self.coins)
+
+
+class GetIglooDetailsPacket(XtPacket):
+    """Igloo details: ``%xt%gm%<room>%<owner_id>%<details>%``."""
+
+    owner_id: int
+    details: str
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("gm", self.room_id, self.owner_id, self.details)
+
+
 # --- Login success ---
 
 
@@ -573,8 +628,6 @@ class DualXtPacket(XtPacket):
     args: tuple[object, ...] = ()
 
     def parts(self) -> tuple[object, ...]:
-        category = (
-            self.category.value if isinstance(self.category, XtCategory) else self.category
-        )
+        category = self.category.value if isinstance(self.category, XtCategory) else self.category
         handler = self.handler.value if isinstance(self.handler, XtAction) else self.handler
         return (category, handler, self.room_id, *self.args)

@@ -2,6 +2,17 @@
 
 from timesio.protocol.adapters.as2 import as2_player_string
 from timesio.protocol.adapters.as3 import as3_player_string
+from timesio.protocol.adapters.furniture import (
+    AS3_INVENTORY_TIMESTAMP,
+    active_igloo_details_string,
+    as3_furniture_inventory_string,
+    furniture_layout_string,
+    legacy_igloo_details_string,
+    owned_furniture_string,
+    parse_furniture_args,
+    parse_placement_token,
+    placement_token,
+)
 from timesio.protocol.adapters.igloo import (
     BACKYARD_EXT_ID_OFFSET,
     IGLOO_EXT_ID_OFFSET,
@@ -20,17 +31,26 @@ from timesio.protocol.adapters.puffle import (
 from timesio.protocol.adapters.sniff import sniff_capability
 
 __all__ = [
+    "AS3_INVENTORY_TIMESTAMP",
     "BACKYARD_EXT_ID_OFFSET",
     "IGLOO_EXT_ID_OFFSET",
     "WALK_ACK_EMPTY_SLOTS",
+    "active_igloo_details_string",
     "as2_player_string",
+    "as3_furniture_inventory_string",
     "as3_player_string",
     "backyard_ext_id",
     "care_puffle_string",
     "decode_join_player_args",
     "ext_id_for_place",
+    "furniture_layout_string",
     "igloo_ext_id",
+    "legacy_igloo_details_string",
     "my_puffles_string",
+    "owned_furniture_string",
+    "parse_furniture_args",
+    "parse_placement_token",
+    "placement_token",
     "player_puffles_string",
     "sniff_capability",
     "walk_ack_string",
