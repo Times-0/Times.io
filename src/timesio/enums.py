@@ -141,6 +141,13 @@ class JoinAction(XtAction):
 
 
 class UserAction(XtAction):
+    """User-in-room category (`u#`) — presence + scripted speech / path actions.
+
+    Clean-room: MIT Houdini ``XTPacket('u', …)`` contracts for movement, emote,
+    snowball, safe chat, mascot message, joke / stage / tour lines, and follow-path
+    (not Timeline GPL). AS2 and AS3 share these opcodes.
+    """
+
     HEARTBEAT = "h"
     SEND_POSITION = "sp"
     SEND_FRAME = "sf"
@@ -148,6 +155,11 @@ class UserAction(XtAction):
     SEND_EMOTE = "se"
     SEND_SAFE = "ss"
     SEND_SNOWBALL = "sb"
+    SEND_MASCOT_MESSAGE = "sma"
+    SEND_JOKE = "sj"
+    SEND_STAGE_LINE = "sl"
+    SEND_TOUR_GUIDE = "sg"
+    FOLLOW_PATH = "followpath"
 
 
 class MessageAction(XtAction):

@@ -14,15 +14,20 @@ from timesio.errors import WireError
 from timesio.protocol.packets import (
     AddPlayerPacket,
     ErrorPacket,
+    FollowPathPacket,
     JoinPlayerPacket,
     JoinRoomPacket,
     RemovePlayerPacket,
     SendActionPacket,
     SendEmotePacket,
     SendFramePacket,
+    SendJokePacket,
+    SendMascotMessagePacket,
     SendPositionPacket,
     SendSafePacket,
     SendSnowballPacket,
+    SendStageLinePacket,
+    SendTourGuidePacket,
     WireEncodable,
     XtPacket,
 )
@@ -483,6 +488,73 @@ class RoomService:
             penguin_id=player.penguin_id,
             x=x,
             y=y,
+        )
+        return await self._broadcast_user_action(session, packet)
+
+    async def send_mascot_message(
+        self, session: Session, message_id: int
+    ) -> list[Session]:
+        """Broadcast ``sma`` only when the sender is a mascot (moderator level 3)."""
+        bound = self._require_in_room(session)
+        if bound is None:
+            return []
+        player, room = bound
+        if not player.mascot:
+            return []
+        packet = SendMascotMessagePacket(
+            room_id=room.internal_id,
+            penguin_id=player.penguin_id,
+            message_id=message_id,
+        )
+        return await self._broadcast_user_action(session, packet)
+
+    async def send_joke(self, session: Session, joke_id: int) -> list[Session]:
+        bound = self._require_in_room(session)
+        if bound is None:
+            return []
+        player, room = bound
+        packet = SendJokePacket(
+            room_id=room.internal_id,
+            penguin_id=player.penguin_id,
+            joke_id=joke_id,
+        )
+        return await self._broadcast_user_action(session, packet)
+
+    async def send_stage_line(self, session: Session, line_id: int) -> list[Session]:
+        bound = self._require_in_room(session)
+        if bound is None:
+            return []
+        player, room = bound
+        packet = SendStageLinePacket(
+            room_id=room.internal_id,
+            penguin_id=player.penguin_id,
+            line_id=line_id,
+        )
+        return await self._broadcast_user_action(session, packet)
+
+    async def send_tour_guide(
+        self, session: Session, message_id: int
+    ) -> list[Session]:
+        bound = self._require_in_room(session)
+        if bound is None:
+            return []
+        player, room = bound
+        packet = SendTourGuidePacket(
+            room_id=room.internal_id,
+            penguin_id=player.penguin_id,
+            message_id=message_id,
+        )
+        return await self._broadcast_user_action(session, packet)
+
+    async def follow_path(self, session: Session, path_id: int) -> list[Session]:
+        bound = self._require_in_room(session)
+        if bound is None:
+            return []
+        player, room = bound
+        packet = FollowPathPacket(
+            room_id=room.internal_id,
+            penguin_id=player.penguin_id,
+            path_id=path_id,
         )
         return await self._broadcast_user_action(session, packet)
 
