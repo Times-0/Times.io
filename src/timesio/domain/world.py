@@ -12,6 +12,7 @@ from timesio.domain.match import MatchService, MatchSettler
 from timesio.domain.moderation_tools import ModerationToolsService
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.presence import PresenceService
+from timesio.domain.puffle import PuffleService
 from timesio.domain.room import JoinResult, RoomDefinition, RoomService
 from timesio.domain.session import Session
 from timesio.enums import RoomKind, SyncChannel
@@ -46,6 +47,7 @@ class WorldEngine:
     economy: EconomyService | None = None
     mod_tools: ModerationToolsService | None = None
     igloos: IglooService | None = None
+    puffles: PuffleService | None = None
     sync: SyncDispatcher | None = None
 
     def __post_init__(self) -> None:
@@ -103,6 +105,11 @@ class WorldEngine:
         else:
             self.igloos.bind_rooms(self.rooms)
             self.igloos.world_id = self.world_id
+
+        if self.puffles is None:
+            self.puffles = PuffleService(rooms=self.rooms)
+        else:
+            self.puffles.bind_rooms(self.rooms)
 
         if self.sync is not None:
             self.sync.subscribe(self._on_sync_invalidate)
@@ -171,12 +178,16 @@ class WorldEngine:
                 self.matches.bind_rooms(self.rooms)
             if self.igloos is not None:
                 self.igloos.bind_rooms(self.rooms)
+            if self.puffles is not None:
+                self.puffles.bind_rooms(self.rooms)
             for definition in definitions:
                 self.rooms.register(definition)
             return
         self.rooms.merge_definitions(definitions, drop_missing=replace)
         if self.igloos is not None:
             self.igloos.bind_rooms(self.rooms)
+        if self.puffles is not None:
+            self.puffles.bind_rooms(self.rooms)
 
     @property
     def population(self) -> int:
@@ -219,6 +230,8 @@ class WorldEngine:
         session.player = player
         self.sessions[session.session_id] = session
         self.players[player.penguin_id] = session
+        if self.puffles is not None:
+            await self.puffles.hydrate_player(player)
         return None
 
     async def join_server(self, session: Session) -> list[str]:

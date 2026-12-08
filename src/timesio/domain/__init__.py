@@ -23,6 +23,13 @@ from timesio.domain.match import (
     WaddleDefinition,
 )
 from timesio.domain.moderation_tools import ModerationToolResult, ModerationToolsService
+from timesio.domain.puffle import (
+    MemoryPuffleStore,
+    OwnedPuffle,
+    PostgresPuffleStore,
+    PuffleCareMeters,
+    PuffleService,
+)
 from timesio.domain.room import RoomService
 from timesio.domain.world import WorldEngine
 from timesio.enums import RoomKind
@@ -43,10 +50,15 @@ __all__ = [
     "MatchService",
     "MatchSettler",
     "MemoryEconomyStore",
+    "MemoryPuffleStore",
     "ModerationToolResult",
     "ModerationToolsService",
+    "OwnedPuffle",
     "Participant",
     "PostgresEconomyStore",
+    "PostgresPuffleStore",
+    "PuffleCareMeters",
+    "PuffleService",
     "RoomError",
     "RoomKind",
     "RoomService",
