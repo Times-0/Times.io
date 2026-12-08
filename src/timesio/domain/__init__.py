@@ -33,6 +33,7 @@ from timesio.domain.puffle import (
     PuffleService,
     apply_care,
 )
+from timesio.domain.registry import RedisWorldRegistry, WorldInstance, WorldRegistry
 from timesio.domain.room import RoomService
 from timesio.domain.world import WorldEngine
 from timesio.enums import RoomKind
@@ -66,11 +67,14 @@ __all__ = [
     "PuffleService",
     "RoomError",
     "RoomKind",
+    "RedisWorldRegistry",
     "RoomService",
     "StubMatchRules",
     "WaddleDefinition",
     "WireError",
     "WorldEngine",
+    "WorldInstance",
+    "WorldRegistry",
     "apply_care",
     "build_default_commands",
 ]

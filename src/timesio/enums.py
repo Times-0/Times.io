@@ -382,6 +382,8 @@ class RedisKeyPrefix(StrEnum):
     CONFIRM = "conf"
     ONLINE = "online"
     USERS = "users"
+    SERVER = "server"
+    SERVERS = "servers"
     CHAT_RATE = "rl:chat"
 
 

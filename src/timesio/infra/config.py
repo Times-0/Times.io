@@ -79,6 +79,16 @@ class Settings(BaseSettings):
     world_id: str = "1"
     world_name: str = "Times"
     world_capacity: int = Field(default=200, ge=1)
+    world_registry_ttl_seconds: int = Field(
+        default=60,
+        ge=10,
+        description="TTL for Redis server:{worldId} host:port registry heartbeats",
+    )
+    world_registry_heartbeat_seconds: float = Field(
+        default=20.0,
+        gt=0,
+        description="World process heartbeat interval for the Redis host:port registry",
+    )
     outbound_queue_size: int = Field(default=256, ge=8)
     login_arenas: str = Field(
         default="w1",

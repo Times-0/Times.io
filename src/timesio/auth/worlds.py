@@ -9,6 +9,7 @@ from sqlalchemy import select
 
 from timesio.auth.dto import WorldEndpoint
 from timesio.domain.presence import PresenceService
+from timesio.domain.registry import WorldInstance, WorldRegistry
 from timesio.infra.config import Settings
 from timesio.infra.models.world import World
 
@@ -84,10 +85,11 @@ class PostgresWorldCatalog:
 
 @dataclass
 class WorldDirectory:
-    """Advertise worlds for login success bars; enrich population via Redis."""
+    """Advertise worlds for login success bars; enrich via Redis live registry."""
 
     catalog: WorldCatalog
     presence: PresenceService | None = None
+    registry: WorldRegistry | None = None
 
     @classmethod
     def from_settings(
@@ -95,9 +97,14 @@ class WorldDirectory:
         settings: Settings,
         *,
         presence: PresenceService | None = None,
+        registry: WorldRegistry | None = None,
     ) -> WorldDirectory:
-        """Convenience: settings catalog + optional presence population."""
-        return cls(catalog=SettingsWorldCatalog(settings), presence=presence)
+        """Convenience: settings catalog + optional presence / registry."""
+        return cls(
+            catalog=SettingsWorldCatalog(settings),
+            presence=presence,
+            registry=registry,
+        )
 
     @classmethod
     def from_postgres(
@@ -106,27 +113,66 @@ class WorldDirectory:
         settings: Settings,
         *,
         presence: PresenceService | None = None,
+        registry: WorldRegistry | None = None,
     ) -> WorldDirectory:
         """Postgres ``worlds`` registry with settings fallback when empty."""
         return cls(
             catalog=PostgresWorldCatalog(postgres=postgres, settings=settings),
             presence=presence,
+            registry=registry,
         )
 
     async def list_endpoints(self) -> list[WorldEndpoint]:
-        endpoints = await self.catalog.list_worlds()
-        if self.presence is None or not endpoints:
-            return endpoints
+        catalog_rows = await self.catalog.list_worlds()
+        catalog_by_id = {endpoint.world_id: endpoint for endpoint in catalog_rows}
+
+        if self.registry is not None:
+            live = await self.registry.list_instances()
+            if live:
+                return [
+                    self._endpoint_from_live(inst, catalog_by_id.get(inst.world_id))
+                    for inst in live
+                ]
+
+        if self.presence is None or not catalog_rows:
+            return catalog_rows
+
         population = await self.presence.redis_population()
-        # Stamp Redis pop onto the endpoint matching this process world_id;
-        # other registry rows stay at 0 until multi-world pop queries land.
         enriched: list[WorldEndpoint] = []
-        for endpoint in endpoints:
+        for endpoint in catalog_rows:
             if endpoint.world_id == self.presence.world_id:
                 enriched.append(endpoint.model_copy(update={"population": population}))
+            elif self.registry is not None:
+                pop = await self.registry.population(endpoint.world_id)
+                enriched.append(endpoint.model_copy(update={"population": pop}))
             else:
                 enriched.append(endpoint)
         return enriched
+
+    @staticmethod
+    def _endpoint_from_live(
+        instance: WorldInstance,
+        catalog: WorldEndpoint | None,
+    ) -> WorldEndpoint:
+        """Merge live Redis host:port/pop with durable catalog name/capacity."""
+        name = instance.name or (catalog.name if catalog is not None else instance.world_id)
+        capacity = instance.capacity
+        # Prefer durable capacity when register left the default and catalog differs.
+        if (
+            catalog is not None
+            and not instance.name
+            and instance.capacity == 200
+            and catalog.capacity != 200
+        ):
+            capacity = catalog.capacity
+        return WorldEndpoint(
+            world_id=instance.world_id,
+            name=name,
+            host=instance.host,
+            port=instance.port,
+            population=instance.population,
+            capacity=capacity,
+        )
 
     @staticmethod
     def encode_world_bars(endpoints: list[WorldEndpoint]) -> str:
