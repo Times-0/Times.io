@@ -28,6 +28,9 @@ class Penguin(Base):
     moderator: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     is_member: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     coins_balance: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    language: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    color: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    banned_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

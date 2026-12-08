@@ -16,7 +16,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "role",
         nargs="?",
-        choices=("login", "world", "info"),
+        choices=("login", "world", "admin", "info"),
         default="info",
         help="Process role to start (info prints settings)",
     )
@@ -29,6 +29,7 @@ def main(argv: list[str] | None = None) -> None:
         print(f"sync_mode={settings.sync_mode}")
         print(f"login={settings.login_host}:{settings.login_port}")
         print(f"world={settings.world_host}:{settings.world_port}")
+        print(f"admin={settings.admin_host}:{settings.admin_port}")
         return
 
     if args.role == "login":
@@ -41,6 +42,15 @@ def main(argv: list[str] | None = None) -> None:
         from timesio.gateway.world import serve_world
 
         asyncio.run(serve_world(settings))
+        return
+
+    if args.role == "admin":
+        import uvicorn
+
+        from timesio.admin import create_admin_app
+
+        app = create_admin_app(settings)
+        uvicorn.run(app, host=settings.admin_host, port=settings.admin_port)
         return
 
     raise SystemExit(f"unknown role: {args.role}")

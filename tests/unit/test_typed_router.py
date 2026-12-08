@@ -1,4 +1,4 @@
-"""Typed PacketRouter: Pydantic body + Session/WorldEngine injection."""
+"""Typed PacketRouter: category mounts, enums, body + DecodedPacket."""
 
 from __future__ import annotations
 
@@ -7,9 +7,16 @@ import pytest
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.session import memory_session
 from timesio.domain.world import WorldEngine
-from timesio.enums import ConnectionPhase, ModeratorLevel
-from timesio.protocol.codec import decode_packet
-from timesio.protocol.handlers import JoinRoomBody, build_world_router
+from timesio.enums import (
+    ConnectionPhase,
+    JoinAction,
+    ModeratorLevel,
+    UserAction,
+    XtCategory,
+    xt_action_key,
+)
+from timesio.protocol.codec import DecodedPacket, decode_packet
+from timesio.protocol.handlers import JoinRoomBody, build_world_router, join_router
 from timesio.protocol.router import HandlerDeps, PacketRouter, body_from_packet
 
 
@@ -22,12 +29,20 @@ def test_body_from_packet_maps_args_in_field_order() -> None:
     assert body.ext_id == 100
 
 
+def test_xt_action_key_and_join_resolve() -> None:
+    assert xt_action_key(XtCategory.JOIN, JoinAction.JOIN_ROOM) == "j#jr"
+    assert join_router.resolve_action(JoinAction.JOIN_ROOM) == "j#jr"
+    assert join_router.resolve_action("j#jr") == "j#jr"
+    with pytest.raises(TypeError):
+        join_router.resolve_action(UserAction.HEARTBEAT)
+
+
 @pytest.mark.asyncio
 async def test_typed_join_room_handler_path() -> None:
     engine = WorldEngine(world_id="1", capacity=50)
     player = PlayerRuntime(penguin_id=1, nickname="one")
     session = memory_session("s", player)
-    engine.attach_session(session, player)
+    await engine.attach_session(session, player)
     session.phase = ConnectionPhase.WORLD
 
     router = build_world_router()
@@ -71,13 +86,12 @@ def test_moderator_level_stealth_enum() -> None:
 
 
 @pytest.mark.asyncio
-async def test_decorator_on_registers_handler() -> None:
-    router = PacketRouter()
+async def test_decorator_on_uses_router_default_phases() -> None:
+    router = PacketRouter(prefix=XtCategory.USER)
     seen: list[str] = []
 
-    @router.on(ConnectionPhase.WORLD, "u#sp")
+    @router.on(UserAction.SEND_POSITION)
     async def move(session: PlayerRuntime) -> None:
-        # Inject any resolvable module-level type; body-less handler.
         seen.append(session.nickname)
 
     player = PlayerRuntime(penguin_id=9, nickname="mover")
@@ -87,3 +101,55 @@ async def test_decorator_on_registers_handler() -> None:
         HandlerDeps().bind(player),
     )
     assert seen == ["mover"]
+
+
+@pytest.mark.asyncio
+async def test_raw_escape_and_class_handler() -> None:
+    router = PacketRouter(prefix=XtCategory.JOIN)
+    hits: list[str] = []
+
+    @router.on("j#jr", phase=ConnectionPhase.WORLD)
+    async def raw_jr(packet: DecodedPacket) -> None:
+        hits.append(packet.action or "")
+
+    class JoinServerHandler:
+        action = JoinAction.JOIN_SERVER
+
+        async def __call__(self, packet: DecodedPacket, session: PlayerRuntime) -> None:
+            del packet
+            hits.append(session.nickname)
+
+    router.add_handler(JoinServerHandler(), phases=ConnectionPhase.WORLD)
+
+    player = PlayerRuntime(penguin_id=1, nickname="raw")
+    deps = HandlerDeps().bind(player)
+    assert await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%j%jr%1%0%0%100%"),
+        deps,
+    )
+    assert await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%j%js%-1%1%tok%"),
+        deps,
+    )
+    assert hits == ["j#jr", "raw"]
+
+
+@pytest.mark.asyncio
+async def test_include_router_mounts_category() -> None:
+    root = PacketRouter()
+    child = PacketRouter(prefix=XtCategory.USER, phases=(ConnectionPhase.WORLD,))
+
+    @child.on(UserAction.HEARTBEAT)
+    async def hb(session: PlayerRuntime) -> None:
+        session.nickname = "pong"
+
+    root.include_router(child)
+    player = PlayerRuntime(penguin_id=1, nickname="x")
+    assert await root.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%u%h%-1%"),
+        HandlerDeps().bind(player),
+    )
+    assert player.nickname == "pong"

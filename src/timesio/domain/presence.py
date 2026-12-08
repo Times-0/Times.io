@@ -1,4 +1,4 @@
-"""Presence façade over Redis (online locks, confirm tokens)."""
+"""Presence façade over Redis (online locks, confirm tokens, world population)."""
 
 from __future__ import annotations
 
@@ -19,6 +19,9 @@ class PresenceService:
 
     def _confirm_key(self, penguin_id: int) -> str:
         return f"conf:{penguin_id}"
+
+    def _users_key(self) -> str:
+        return f"users:{self.world_id}"
 
     async def set_online(self, penguin_id: int, place: str = "") -> bool:
         """Acquire single-session lock. Returns False if already online."""
@@ -51,3 +54,38 @@ class PresenceService:
             return False
         await self.redis.delete(key)
         return True
+
+    async def join_world(self, penguin_id: int) -> bool:
+        """Online lock + ``users:{worldId}`` membership. False if already online."""
+        if not await self.set_online(penguin_id, place=self.world_id):
+            return False
+        await self.redis.sadd(self._users_key(), str(penguin_id))
+        return True
+
+    async def leave_world(self, penguin_id: int) -> None:
+        await self.clear_online(penguin_id)
+        await self.redis.srem(self._users_key(), str(penguin_id))
+
+    async def set_place(self, penguin_id: int, place: str) -> None:
+        """Refresh online key value to current place (room ext / name)."""
+        await self.redis.set(
+            self._online_key(penguin_id),
+            place,
+            ex=self.online_ttl_seconds,
+            nx=False,
+        )
+
+    async def redis_population(self) -> int:
+        return await self.redis.scard(self._users_key())
+
+    async def reconcile_population(self, local_penguin_ids: set[int]) -> int:
+        """Align Redis ``users:{worldId}`` with in-process membership; return Redis size."""
+        key = self._users_key()
+        remote = {
+            int(m.decode() if isinstance(m, bytes) else m) for m in await self.redis.smembers(key)
+        }
+        for stale in remote - local_penguin_ids:
+            await self.redis.srem(key, str(stale))
+        for missing in local_penguin_ids - remote:
+            await self.redis.sadd(key, str(missing))
+        return await self.redis.scard(key)

@@ -1,6 +1,9 @@
-"""Settings defaults for locked SYNC_MODE / CLIENT_MODE."""
+"""Settings defaults for locked SYNC_MODE / CLIENT_MODE / DSN types."""
 
 from __future__ import annotations
+
+import pytest
+from pydantic import ValidationError
 
 from timesio.enums import ClientMode, SyncMode
 from timesio.infra.config import Settings
@@ -13,3 +16,13 @@ def test_defaults() -> None:
     assert settings.api_version == 153
     assert "postgresql+asyncpg://" in settings.postgres_dsn
     assert settings.redis_url.startswith("redis://")
+    assert settings.admin_port == 8080
+    assert settings.validated_postgres_dsn().startswith("postgresql+asyncpg://")
+    assert settings.validated_redis_url().startswith("redis://")
+
+
+def test_rejects_bad_dsn_schemes() -> None:
+    with pytest.raises(ValidationError):
+        Settings(postgres_dsn="postgresql://timesio@localhost/timesio")
+    with pytest.raises(ValidationError):
+        Settings(redis_url="http://localhost:6379/0")

@@ -136,23 +136,24 @@ def _decode_xml(text: str) -> DecodedPacket:
 
 def build_policy_response(port: int) -> str:
     """Minimal cross-domain policy allowing the listening port."""
-    return (
-        '<?xml version="1.0"?>'
-        '<!DOCTYPE cross-domain-policy SYSTEM "http://www.adobe.com/xml/dtds/cross-domain-policy.dtd">'
-        "<cross-domain-policy>"
-        '<allow-access-from domain="*" to-ports="'
-        f'{port}"/>'
-        "</cross-domain-policy>"
-    )
+    from timesio.protocol.xml_messages import PolicyResponse
+
+    return PolicyResponse(port=port).encode()
 
 
 def build_api_ok() -> str:
-    return '<msg t="sys"><body action="apiOK" r="0"></body></msg>'
+    from timesio.protocol.xml_messages import ApiOkResponse
+
+    return ApiOkResponse().encode()
 
 
 def build_api_ko() -> str:
-    return '<msg t="sys"><body action="apiKO" r="0"></body></msg>'
+    from timesio.protocol.xml_messages import ApiKoResponse
+
+    return ApiKoResponse().encode()
 
 
 def build_rndk(key: str) -> str:
-    return f'<msg t="sys"><body action="rndK" r="-1"><k>{key}</k></body></msg>'
+    from timesio.protocol.xml_messages import RndKResponse
+
+    return RndKResponse(key=key).encode()
