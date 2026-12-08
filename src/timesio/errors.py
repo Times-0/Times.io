@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from enum import IntEnum, StrEnum
 from typing import TYPE_CHECKING
+
+from timesio.enums import BanDurationKind, BanReasonCode
 
 if TYPE_CHECKING:
     from timesio.protocol.packets import ErrorPacket
@@ -31,7 +34,7 @@ class WireError(IntEnum):
     def as_packet(self, room_id: int = -1) -> ErrorPacket:
         from timesio.protocol.packets import ErrorPacket as _ErrorPacket
 
-        return _ErrorPacket(code=int(self), room_id=room_id)
+        return _ErrorPacket(code=self, room_id=room_id)
 
 
 # Domain alias used by room join gates (same IntEnum members).
@@ -72,6 +75,37 @@ class CapacityError(DomainError):
         super().__init__(wire.name)
 
 
+class InsufficientFundsError(DomainError):
+    """Purchase / spend rejected for insufficient coins."""
+
+    def __init__(self, *, balance: int = 0, required: int = 0) -> None:
+        self.wire = WireError.INSUFFICIENT_FUNDS
+        self.balance = balance
+        self.required = required
+        super().__init__(
+            f"insufficient funds: balance={balance} required={required}",
+        )
+
+
+class BanActiveError(DomainError):
+    """Login / world attach blocked because a ban is currently active."""
+
+    def __init__(
+        self,
+        *,
+        ends_at: datetime | None,
+        reason: BanReasonCode = BanReasonCode.MANUAL,
+        now: datetime | None = None,
+        kind: BanDurationKind | None = None,
+    ) -> None:
+        self.ends_at = ends_at
+        self.reason = reason
+        self.now = now if now is not None else datetime.now(UTC)
+        self.kind = kind if kind is not None else ban_duration_kind(ends_at, now=self.now)
+        self.wire = wire_error_for_ban_duration(self.kind)
+        super().__init__(f"ban active until {ends_at!s} ({self.kind.value})")
+
+
 class ProtocolError(TimesioError):
     """Inbound wire failed validation; gateway should disconnect."""
 
@@ -85,7 +119,33 @@ class BackpressureError(TimesioError):
     """Outbound send queue saturated; connection should close."""
 
 
-def encode_xt_error(code: int, room_id: int = -1) -> str:
+def ban_duration_kind(ends_at: datetime | None, *, now: datetime | None = None) -> BanDurationKind:
+    """Map remaining ban time to wire presentation (hours vs minutes).
+
+    Indefinite bans (``ends_at is None``) use hours UX.
+    Remaining ≥ 1 hour → ``BAN_HOURS`` (601); otherwise ``BAN_MINUTES`` (602).
+    """
+    if ends_at is None:
+        return BanDurationKind.HOURS
+    current = now if now is not None else datetime.now(UTC)
+    if ends_at.tzinfo is None:
+        ends_at = ends_at.replace(tzinfo=UTC)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=UTC)
+    remaining = ends_at - current
+    if remaining >= timedelta(hours=1):
+        return BanDurationKind.HOURS
+    return BanDurationKind.MINUTES
+
+
+def wire_error_for_ban_duration(kind: BanDurationKind) -> WireError:
+    """``BanDurationKind`` → ``WireError.BAN_HOURS`` / ``BAN_MINUTES``."""
+    if kind is BanDurationKind.HOURS:
+        return WireError.BAN_HOURS
+    return WireError.BAN_MINUTES
+
+
+def encode_xt_error(code: WireError | int, room_id: int = -1) -> str:
     """Build an XT error packet without trailing NUL."""
     from timesio.protocol.packets import ErrorPacket
 

@@ -1,42 +1,22 @@
 # Deferred core basics
 
-**Status: complete (TI-12)** — items below were closed in the core-basics PR. Feature-gated outbound opcodes (sp / emote / chat / gtc / …) live in the product backlog when those features land, not here.
+**Status:** Phase A foundations close the honesty gap left after TI-12 / PR #4.  
+Canonical project-store copy:
+`/cursor/stores/bc-dd463132-14d5-4ace-849f-322ace37b4ad/docs/deferred-core-basics.md`.
 
-## Closed
+## Closed (TI-12 / PR #4)
 
-### Login gateway XML path
-- Typed XML request bodies (`VerChkRequest`, `RndKRequest`, `LoginRequest`) + OOP XML responses
-- Shared `Gateway` base; login uses typed verChk version parse (not stringly substring checks)
-- Credential / confirm-token path remains **intentionally stubbed** (`LOGIN_FAIL`) until auth work
+Login XML, protocol validation, presence seams, settings/admin, gateway phases, category handler routing — see store doc for the full closed list.
 
-### Protocol completeness
-- Inbound XT/XML validation → `ProtocolFault` TE00x-class disconnect
-- Router capability filters raise `FeatureNotAvailable`
-- AS2/AS3 `sniff_capability` (nick `|` ⇒ AS3); igloo quirks stay with igloo features
-- Pre-`j#js` phase whitelist / ignorable XT (`PRE_JS_HANDLED` / `PRE_JS_IGNORABLE`)
+## Closed (Phase A — clarity bar + 3NF)
 
-### Session / presence seams
-- `Connection` with bounded outbound queue (backpressure)
-- Redis presence hooked on world attach / disconnect (`users:{worldId}` + online lock)
-- Population reconcile via `PresenceService.reconcile_population` / `WorldEngine.reconcile_presence`
+- Design docs: `docs/errors-and-bans-design.md`, `docs/schema-3nf-design.md`
+- Ban/moderation/ledger enums; `BanActiveError` / `InsufficientFundsError`; `BanRecord`
+- 3NF tables + Alembic `20261208_0003_schema_3nf_core`
+- `ErrorPacket` accepts `WireError`
 
-### Error / enum taxonomy
-- Expanded wire codes (401 / 601 / 602 + existing)
-- Typed domain exceptions (`TimesioError`, `DomainError`, `ProtocolError`, `FeatureNotAvailable`, …)
-- XML builders as OOP models in `protocol/xml_messages.py` (codec `build_*` thin wrappers)
+## Remaining (next slices — not unfinished basics)
 
-### Infra / settings
-- Structured `AsyncPostgresDsn` / `RedisUrl` annotated settings types
-- Minimal Admin FastAPI (`/health`, `/v1/penguins/{id}`)
-- Alembic `20261208_0002` worlds table + penguin language/color/banned_until
-- Live Redis/Postgres integration smokes (`TIMESIO_LIVE_INFRA=1`; enabled in CI services)
-
-### Gateway ↔ domain
-- Shared `Gateway` base for login + world
-- Phase machine: `WORLD_PRE_JS` → XT enable on `j#js` (`Session.enable_xt` / `xt_enabled`)
-
-### Handler routing (locked design)
-- Category routers (`handlers/join`, `handlers/user`) with `XtCategory` / `JoinAction` / `UserAction`
-- Default phases on router; `@router.on(JoinAction.…)` ; raw string escape; optional class handlers via `add_handler`
-- Manual `include_router` in `build_world_router()` — no auto-discovery
-- See `docs/handler-routing-design.md`
+- Phase B: `u#sp`/`sf`/`sa`/`se`/`sb` handlers + room broadcast vertical slice
+- Auth confirm-token path (still stubbed)
+- Chat / match / later schema (inventory, igloo, …) per build priority + `docs/deferred-pipeline.md`

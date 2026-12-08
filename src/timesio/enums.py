@@ -107,6 +107,44 @@ class XmlAction(StrEnum):
     API_KO = "apiKO"
 
 
+class BanDurationKind(StrEnum):
+    """How remaining ban time is presented on the wire (601 vs 602)."""
+
+    HOURS = "hours"
+    MINUTES = "minutes"
+
+
+class BanReasonCode(StrEnum):
+    """Durable ban reason codes stored on ``bans.reason_code``."""
+
+    MANUAL = "manual"
+    TOXICITY = "toxicity"
+    EXPLOIT = "exploit"
+    UNDERAGE_POLICY = "underage_policy"
+    OTHER = "other"
+
+
+class ModerationAction(StrEnum):
+    """Moderator / system enforcement actions (not all are bans)."""
+
+    WARN = "warn"
+    MUTE = "mute"
+    KICK = "kick"
+    BAN = "ban"
+    UNBAN = "unban"
+
+
+class CoinLedgerReason(StrEnum):
+    """Append-only coin ledger reason vocabulary (no free-form magic strings)."""
+
+    PURCHASE = "purchase"
+    GAME_SETTLE = "game_settle"
+    ADMIN_ADJUST = "admin_adjust"
+    STARTER_GRANT = "starter_grant"
+    REFUND = "refund"
+    OTHER = "other"
+
+
 def xt_action_key(category: XtCategory | str, action: XtAction | str) -> str:
     """Build dual-form action key ``j#jr`` from category + handler tokens."""
     cat = category.value if isinstance(category, XtCategory) else category
