@@ -64,11 +64,11 @@ def test_wire_error_taxonomy_includes_ban_and_funds() -> None:
 async def test_capability_filter_raises_feature_not_available() -> None:
     from timesio.domain.player import PlayerRuntime
     from timesio.domain.session import memory_session
-    from timesio.enums import ConnectionPhase
+    from timesio.enums import ConnectionPhase, UserAction, XtCategory
 
-    router = PacketRouter()
+    router = PacketRouter(prefix=XtCategory.USER, phases=(ConnectionPhase.WORLD,))
 
-    @router.on(ConnectionPhase.WORLD, "u#sp", capabilities={Capability.AS3})
+    @router.on(UserAction.SEND_POSITION, capabilities={Capability.AS3})
     async def move() -> None:
         return None
 

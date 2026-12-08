@@ -34,3 +34,9 @@
 ### Gateway ↔ domain
 - Shared `Gateway` base for login + world
 - Phase machine: `WORLD_PRE_JS` → XT enable on `j#js` (`Session.enable_xt` / `xt_enabled`)
+
+### Handler routing (locked design)
+- Category routers (`handlers/join`, `handlers/user`) with `XtCategory` / `JoinAction` / `UserAction`
+- Default phases on router; `@router.on(JoinAction.…)` ; raw string escape; optional class handlers via `add_handler`
+- Manual `include_router` in `build_world_router()` — no auto-discovery
+- See `docs/handler-routing-design.md`

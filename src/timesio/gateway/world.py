@@ -8,7 +8,7 @@ import uuid
 from timesio.domain.presence import PresenceService
 from timesio.domain.session import Session
 from timesio.domain.world import WorldEngine
-from timesio.enums import PacketKind
+from timesio.enums import PacketKind, XmlAction
 from timesio.errors import (
     BackpressureError,
     FeatureNotAvailable,
@@ -90,8 +90,9 @@ class WorldGateway(Gateway):
                             await connection.send(PolicyResponse(port=self.port))
                             continue
 
-                        if packet.action == "verChk" or (
-                            packet.kind is PacketKind.XML and "verChk" in packet.raw
+                        if packet.action == XmlAction.VER_CHK.value or (
+                            packet.kind is PacketKind.XML
+                            and XmlAction.VER_CHK.value in packet.raw
                         ):
                             continue
 

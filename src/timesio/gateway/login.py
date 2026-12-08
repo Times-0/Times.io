@@ -5,11 +5,12 @@ from __future__ import annotations
 import asyncio
 import secrets
 
-from timesio.enums import PacketKind
+from timesio.enums import PacketKind, XmlAction
 from timesio.errors import ProtocolError, ProtocolFault, WireError
 from timesio.gateway.base import Gateway
 from timesio.gateway.connection import Connection
 from timesio.infra.config import Settings
+from timesio.protocol.codec import DecodedPacket
 from timesio.protocol.xml_messages import (
     ApiKoResponse,
     ApiOkResponse,
@@ -18,6 +19,12 @@ from timesio.protocol.xml_messages import (
     RndKResponse,
     VerChkRequest,
 )
+
+
+def _is_xml_action(packet: DecodedPacket, action: XmlAction) -> bool:
+    if packet.action == action.value:
+        return True
+    return packet.kind is PacketKind.XML and action.value in packet.raw
 
 
 class LoginGateway(Gateway):
@@ -63,9 +70,7 @@ class LoginGateway(Gateway):
                 if first is None:
                     return
 
-        if first.action == "verChk" or (
-            first.kind is PacketKind.XML and "verChk" in first.raw
-        ):
+        if _is_xml_action(first, XmlAction.VER_CHK):
             try:
                 ver = VerChkRequest.from_packet(first)
             except ValueError as exc:
@@ -89,11 +94,11 @@ class LoginGateway(Gateway):
                 await connection.send(PolicyResponse(port=self.port))
                 continue
 
-            if pkt.action == "rndK" or (pkt.kind is PacketKind.XML and "rndK" in pkt.raw):
+            if _is_xml_action(pkt, XmlAction.RND_K):
                 await connection.send(RndKResponse(key=rndk))
                 continue
 
-            if pkt.action == "login" or (pkt.kind is PacketKind.XML and "login" in pkt.raw):
+            if _is_xml_action(pkt, XmlAction.LOGIN):
                 try:
                     LoginRequest.from_packet(pkt)
                 except ValueError as exc:
