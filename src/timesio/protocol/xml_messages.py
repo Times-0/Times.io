@@ -39,7 +39,7 @@ class RndKRequest(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    """Inbound XML ``login`` — credentials remain auth-stubbed at the gateway."""
+    """Inbound XML ``login`` — nick / pword / arena for AuthService."""
 
     model_config = ConfigDict(frozen=True)
 

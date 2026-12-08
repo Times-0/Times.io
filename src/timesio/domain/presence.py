@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from timesio.enums import Capability, RedisKeyPrefix
 from timesio.infra.redis import RedisPort
+
+_CONFIRM_SEP = ":"
 
 
 @dataclass
@@ -15,13 +18,13 @@ class PresenceService:
     confirm_ttl_seconds: int = 900
 
     def _online_key(self, penguin_id: int) -> str:
-        return f"online:{penguin_id}"
+        return f"{RedisKeyPrefix.ONLINE.value}:{penguin_id}"
 
     def _confirm_key(self, penguin_id: int) -> str:
-        return f"conf:{penguin_id}"
+        return f"{RedisKeyPrefix.CONFIRM.value}:{penguin_id}"
 
     def _users_key(self) -> str:
-        return f"users:{self.world_id}"
+        return f"{RedisKeyPrefix.USERS.value}:{self.world_id}"
 
     async def set_online(self, penguin_id: int, place: str = "") -> bool:
         """Acquire single-session lock. Returns False if already online."""
@@ -36,24 +39,37 @@ class PresenceService:
     async def clear_online(self, penguin_id: int) -> None:
         await self.redis.delete(self._online_key(penguin_id))
 
-    async def mint_confirm(self, penguin_id: int, token: str) -> None:
+    async def mint_confirm(
+        self,
+        penguin_id: int,
+        token: str,
+        *,
+        capability: Capability = Capability.AS3,
+    ) -> None:
+        payload = f"{token}{_CONFIRM_SEP}{capability.value}"
         await self.redis.set(
             self._confirm_key(penguin_id),
-            token,
+            payload,
             ex=self.confirm_ttl_seconds,
             nx=False,
         )
 
-    async def consume_confirm(self, penguin_id: int, token: str) -> bool:
+    async def consume_confirm(self, penguin_id: int, token: str) -> Capability | None:
+        """Single-use confirm consume. Returns capability on match, else ``None``."""
         key = self._confirm_key(penguin_id)
         current = await self.redis.get(key)
         if current is None:
-            return False
+            return None
         raw = current.decode() if isinstance(current, bytes) else str(current)
-        if raw != token:
-            return False
+        stored_token, sep, capability_raw = raw.partition(_CONFIRM_SEP)
+        if not sep or stored_token != token:
+            return None
+        try:
+            capability = Capability(capability_raw)
+        except ValueError:
+            return None
         await self.redis.delete(key)
-        return True
+        return capability
 
     async def join_world(self, penguin_id: int) -> bool:
         """Online lock + ``users:{worldId}`` membership. False if already online."""

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from timesio.enums import Capability
 from timesio.protocol.codec import decode_packet
 from timesio.protocol.packets import (
     AddPlayerPacket,
@@ -12,6 +13,7 @@ from timesio.protocol.packets import (
     JoinRoomPacket,
     JoinServerPacket,
     LoadPlayerPacket,
+    LoginSuccessPacket,
     RemovePlayerPacket,
     SendActionPacket,
     SendEmotePacket,
@@ -43,6 +45,13 @@ def test_join_server_spine_packets() -> None:
     load_player = LoadPlayerPacket(player_string="7|seven", penguin_id=7)
     assert load_player.encode() == "%xt%lp%-1%7|seven%7%0%0%0%0%0%0%"
     assert HeartbeatPacket(room_id=3).encode() == "%xt%h%3%"
+    login = LoginSuccessPacket(
+        penguin_id=1,
+        confirm_token="c",
+        world_bars="1,Times,127.0.0.1,9875,0",
+        capability=Capability.AS2,
+    )
+    assert login.encode().startswith("%xt%l%-1%1%c%")
 
 
 def test_dual_xt_packet() -> None:

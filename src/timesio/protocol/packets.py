@@ -7,6 +7,7 @@ from typing import Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from timesio.enums import Capability
 from timesio.errors import WireError
 from timesio.protocol.codec import encode_xt_parts
 
@@ -160,6 +161,49 @@ class SendSnowballPacket(XtPacket):
 
     def parts(self) -> tuple[object, ...]:
         return ("sb", self.room_id, self.penguin_id, self.x, self.y)
+
+
+# --- Login success ---
+
+
+class LoginSuccessPacket(XtPacket):
+    """Login ``l`` reply after Argon2id verify + confirm mint.
+
+    AS2: ``%xt%l%-1%<id>%<confirm>%<friends>%<world_bars>%``
+    AS3: ``%xt%l%-1%<id>|<swid>%<confirm>%<login_key>%<world_bars>%<email>%``
+    """
+
+    penguin_id: int
+    confirm_token: str
+    world_bars: str
+    capability: Capability = Capability.AS3
+    swid: str = ""
+    login_key: str = ""
+    email_masked: str = ""
+    friends_worlds: str = ""
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        if self.capability is Capability.AS2:
+            return (
+                "l",
+                self.room_id,
+                self.penguin_id,
+                self.confirm_token,
+                self.friends_worlds,
+                self.world_bars,
+            )
+        player_data = f"{self.penguin_id}|{self.swid}"
+        login_key = self.login_key or self.confirm_token
+        return (
+            "l",
+            self.room_id,
+            player_data,
+            self.confirm_token,
+            login_key,
+            self.world_bars,
+            self.email_masked,
+        )
 
 
 # --- Join-server spine stubs ---

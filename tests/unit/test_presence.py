@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from timesio.domain.presence import PresenceService
+from timesio.enums import Capability, RedisKeyPrefix
 from timesio.infra.redis import FakeRedis
 
 
@@ -16,13 +17,14 @@ async def test_online_lock_and_confirm_consume() -> None:
     assert await presence.set_online(10) is True
     assert await presence.set_online(10) is False
 
-    await presence.mint_confirm(10, "tok-1")
-    assert await presence.consume_confirm(10, "bad") is False
-    assert await presence.consume_confirm(10, "tok-1") is True
-    assert await presence.consume_confirm(10, "tok-1") is False  # single-use
+    await presence.mint_confirm(10, "tok-1", capability=Capability.AS2)
+    assert await presence.consume_confirm(10, "bad") is None
+    assert await presence.consume_confirm(10, "tok-1") is Capability.AS2
+    assert await presence.consume_confirm(10, "tok-1") is None  # single-use
 
     await presence.clear_online(10)
     assert await presence.set_online(10) is True
+    assert await redis.get(f"{RedisKeyPrefix.CONFIRM.value}:10") is None
 
 
 @pytest.mark.asyncio
@@ -34,6 +36,6 @@ async def test_world_users_set_and_reconcile() -> None:
     assert await presence.join_world(2) is True
     assert await presence.redis_population() == 2
     assert await presence.reconcile_population({1, 3}) == 2
-    assert await redis.scard("users:7") == 2
+    assert await redis.scard(f"{RedisKeyPrefix.USERS.value}:7") == 2
     await presence.leave_world(1)
     assert await presence.redis_population() == 1

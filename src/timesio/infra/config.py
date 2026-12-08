@@ -57,6 +57,10 @@ class Settings(BaseSettings):
     login_host: str = "0.0.0.0"
     login_port: int = Field(default=6112, ge=1, le=65535)
     world_host: str = "0.0.0.0"
+    world_advertise_host: str = Field(
+        default="127.0.0.1",
+        description="Host advertised in login world bars (may differ from bind host)",
+    )
     world_port: int = Field(default=9875, ge=1, le=65535)
     admin_host: str = "0.0.0.0"
     admin_port: int = Field(default=8080, ge=1, le=65535)
@@ -64,10 +68,18 @@ class Settings(BaseSettings):
     world_name: str = "Times"
     world_capacity: int = Field(default=200, ge=1)
     outbound_queue_size: int = Field(default=256, ge=8)
+    login_arenas: str = Field(
+        default="w1",
+        description="Comma-separated SmartFox login arena values (z=)",
+    )
+    confirm_ttl_seconds: int = Field(default=900, ge=60)
 
     idle_timeout_seconds: float = Field(default=70.0, gt=0)
     api_version: Literal[153] = 153
     default_room_ext_id: int = Field(default=100, ge=1)  # town
+
+    def allowed_login_arenas(self) -> frozenset[str]:
+        return frozenset(part.strip() for part in self.login_arenas.split(",") if part.strip())
 
     def validated_postgres_dsn(self) -> str:
         return _postgres_adapter.validate_python(self.postgres_dsn)
