@@ -202,12 +202,32 @@ async def test_move_and_emote_broadcast(rooms: RoomService) -> None:
     assert "%xt%sb%1%1%8%9%" in a.outbound
     assert "%xt%sb%1%1%8%9%" in b.outbound
 
+    a.outbound.clear()
+    b.outbound.clear()
+    await rooms.send_joke(a, 7)
+    assert "%xt%sj%1%1%7%" in a.outbound
+    assert "%xt%sj%1%1%7%" in b.outbound
+
+    a.outbound.clear()
+    await rooms.send_stage_line(a, 3)
+    assert "%xt%sl%1%1%3%" in a.outbound
+
+    a.outbound.clear()
+    await rooms.send_tour_guide(a, 9)
+    assert "%xt%sg%1%1%9%" in a.outbound
+
+    a.outbound.clear()
+    await rooms.follow_path(a, 5)
+    assert "%xt%followpath%1%1%5%" in a.outbound
+
 
 @pytest.mark.asyncio
 async def test_user_actions_noop_when_not_in_room(rooms: RoomService) -> None:
     s = memory_session("a", _player(1))
     assert await rooms.move(s, 1, 2) == []
     assert await rooms.send_emote(s, 1) == []
+    assert await rooms.send_joke(s, 1) == []
+    assert await rooms.follow_path(s, 1) == []
 
 
 @pytest.mark.asyncio

@@ -198,6 +198,61 @@ class SendSnowballPacket(XtPacket):
         return ("sb", self.room_id, self.penguin_id, self.x, self.y)
 
 
+class SendMascotMessagePacket(XtPacket):
+    """Mascot scripted-message broadcast: ``%xt%sma%<room>%<penguin_id>%<message_id>%``."""
+
+    room_id: int
+    penguin_id: int
+    message_id: int
+
+    def parts(self) -> tuple[object, ...]:
+        return ("sma", self.room_id, self.penguin_id, self.message_id)
+
+
+class SendJokePacket(XtPacket):
+    """Joke broadcast: ``%xt%sj%<room>%<penguin_id>%<joke_id>%``."""
+
+    room_id: int
+    penguin_id: int
+    joke_id: int
+
+    def parts(self) -> tuple[object, ...]:
+        return ("sj", self.room_id, self.penguin_id, self.joke_id)
+
+
+class SendStageLinePacket(XtPacket):
+    """Stage-line broadcast: ``%xt%sl%<room>%<penguin_id>%<line_id>%``."""
+
+    room_id: int
+    penguin_id: int
+    line_id: int
+
+    def parts(self) -> tuple[object, ...]:
+        return ("sl", self.room_id, self.penguin_id, self.line_id)
+
+
+class SendTourGuidePacket(XtPacket):
+    """Tour-guide broadcast: ``%xt%sg%<room>%<penguin_id>%<message_id>%``."""
+
+    room_id: int
+    penguin_id: int
+    message_id: int
+
+    def parts(self) -> tuple[object, ...]:
+        return ("sg", self.room_id, self.penguin_id, self.message_id)
+
+
+class FollowPathPacket(XtPacket):
+    """Follow-path broadcast: ``%xt%followpath%<room>%<penguin_id>%<path_id>%``."""
+
+    room_id: int
+    penguin_id: int
+    path_id: int
+
+    def parts(self) -> tuple[object, ...]:
+        return ("followpath", self.room_id, self.penguin_id, self.path_id)
+
+
 class SendMessagePacket(XtPacket):
     """Chat broadcast: ``%xt%sm%<room>%<penguin_id>%<message>%``."""
 

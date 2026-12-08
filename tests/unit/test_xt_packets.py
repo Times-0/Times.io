@@ -39,6 +39,7 @@ from timesio.protocol.packets import (
     DeleteMailFromPlayerPacket,
     DualXtPacket,
     ErrorPacket,
+    FollowPathPacket,
     GameMovePacket,
     GameOverPacket,
     GameStatePacket,
@@ -83,11 +84,15 @@ from timesio.protocol.packets import (
     SendActionPacket,
     SendEmotePacket,
     SendFramePacket,
+    SendJokePacket,
     SendMailPacket,
+    SendMascotMessagePacket,
     SendMessagePacket,
     SendPositionPacket,
     SendSafePacket,
     SendSnowballPacket,
+    SendStageLinePacket,
+    SendTourGuidePacket,
     SetAgentStatusPacket,
     SetFieldOpStatusPacket,
     SetPlayerTransformationPacket,
@@ -172,6 +177,23 @@ def test_user_action_broadcast_packets() -> None:
     assert SendSafePacket(room_id=1, penguin_id=7, safe_id=4).encode() == "%xt%ss%1%7%4%"
     assert (
         SendSnowballPacket(room_id=1, penguin_id=7, x=8, y=9).encode() == "%xt%sb%1%7%8%9%"
+    )
+    assert (
+        SendMascotMessagePacket(room_id=1, penguin_id=7, message_id=42).encode()
+        == "%xt%sma%1%7%42%"
+    )
+    assert SendJokePacket(room_id=1, penguin_id=7, joke_id=3).encode() == "%xt%sj%1%7%3%"
+    assert (
+        SendStageLinePacket(room_id=1, penguin_id=7, line_id=4).encode()
+        == "%xt%sl%1%7%4%"
+    )
+    assert (
+        SendTourGuidePacket(room_id=1, penguin_id=7, message_id=5).encode()
+        == "%xt%sg%1%7%5%"
+    )
+    assert (
+        FollowPathPacket(room_id=1, penguin_id=7, path_id=6).encode()
+        == "%xt%followpath%1%7%6%"
     )
     assert (
         SendMessagePacket(room_id=1, penguin_id=7, message=r"hi\|there").encode()
