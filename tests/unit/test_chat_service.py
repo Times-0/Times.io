@@ -77,8 +77,8 @@ async def test_command_fork_never_broadcasts() -> None:
     result = await chat.say(session, 1, "!jr 110")
     assert result.status is ChatSayStatus.COMMAND
     assert result.reason is ChatDropReason.COMMAND
-    assert not any("sm" in p for p in session.outbound)
-    assert not any("sm" in p for p in other.outbound)
+    # Private speaker feedback is allowed; never room-broadcast as public chat.
+    assert not any("%xt%sm%" in p for p in other.outbound)
 
 
 @pytest.mark.asyncio

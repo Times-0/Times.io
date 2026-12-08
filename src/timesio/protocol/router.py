@@ -15,6 +15,8 @@ from timesio.enums import (
     ConnectionPhase,
     JoinAction,
     MessageAction,
+    ModerationToolAction,
+    RefreshAction,
     UserAction,
     WaddleAction,
     XtAction,
@@ -46,6 +48,8 @@ _CATEGORY_FOR_ACTION: dict[type[XtAction], XtCategory] = {
     UserAction: XtCategory.USER,
     MessageAction: XtCategory.MESSAGE,
     WaddleAction: XtCategory.WADDLE,
+    ModerationToolAction: XtCategory.MODERATION,
+    RefreshAction: XtCategory.REFRESH,
 }
 
 

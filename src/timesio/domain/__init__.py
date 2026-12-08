@@ -1,7 +1,18 @@
-"""Domain kernel: world + room + chat + match/waddle."""
+"""Domain kernel: world + room + chat + match/waddle + economy."""
 
 from timesio.domain.chat import ChatSayResult, ChatSayStatus, ChatService
-from timesio.domain.economy import EconomyService, LedgerEntry, MemoryEconomyStore
+from timesio.domain.commands import (
+    ChatCommandContext,
+    ChatCommandRegistry,
+    ChatCommandResult,
+    build_default_commands,
+)
+from timesio.domain.economy import (
+    EconomyService,
+    LedgerEntry,
+    MemoryEconomyStore,
+    PostgresEconomyStore,
+)
 from timesio.domain.match import (
     Match,
     MatchService,
@@ -10,12 +21,16 @@ from timesio.domain.match import (
     StubMatchRules,
     WaddleDefinition,
 )
+from timesio.domain.moderation_tools import ModerationToolResult, ModerationToolsService
 from timesio.domain.room import RoomService
 from timesio.domain.world import WorldEngine
 from timesio.enums import RoomKind
 from timesio.errors import RoomError, WireError
 
 __all__ = [
+    "ChatCommandContext",
+    "ChatCommandRegistry",
+    "ChatCommandResult",
     "ChatSayResult",
     "ChatSayStatus",
     "ChatService",
@@ -25,7 +40,10 @@ __all__ = [
     "MatchService",
     "MatchSettler",
     "MemoryEconomyStore",
+    "ModerationToolResult",
+    "ModerationToolsService",
     "Participant",
+    "PostgresEconomyStore",
     "RoomError",
     "RoomKind",
     "RoomService",
@@ -33,4 +51,5 @@ __all__ = [
     "WaddleDefinition",
     "WireError",
     "WorldEngine",
+    "build_default_commands",
 ]

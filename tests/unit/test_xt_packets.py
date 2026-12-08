@@ -5,7 +5,9 @@ from __future__ import annotations
 from timesio.enums import (
     Capability,
     MessageAction,
+    ModerationToolAction,
     ModeratorLevel,
+    RefreshAction,
     UserAction,
     WaddleAction,
     XtCategory,
@@ -18,6 +20,7 @@ from timesio.protocol.packets import (
     GameMovePacket,
     GameOverPacket,
     GameStatePacket,
+    GetCoinsPacket,
     GetPlayerStampsPacket,
     HeartbeatPacket,
     JoinRoomPacket,
@@ -119,6 +122,28 @@ def test_user_action_broadcast_packets() -> None:
         args=(7, "yo"),
     ).encode()
     assert dual_chat == "%xt%m%sm%1%7%yo%"
+
+
+def test_get_coins_and_moderation_dual_packets() -> None:
+    assert GetCoinsPacket(coins=250, room_id=1).encode() == "%xt%gtc%1%250%"
+    assert GetCoinsPacket(coins=0).encode() == "%xt%gtc%-1%0%"
+    dual_kick = DualXtPacket(
+        category=XtCategory.MODERATION,
+        handler=ModerationToolAction.KICK,
+        room_id=1,
+        args=(42,),
+    ).encode()
+    assert dual_kick == "%xt%o%k%1%42%"
+    dual_gtc = DualXtPacket(
+        category=XtCategory.REFRESH,
+        handler=RefreshAction.GET_COINS,
+        room_id=-1,
+        args=(),
+    ).encode()
+    assert dual_gtc == "%xt%r%gtc%-1%"
+    pkt = decode_packet(dual_kick)
+    assert pkt.action == "o#k"
+    assert pkt.args == ("42",)
 
 
 def test_waddle_and_match_packets() -> None:

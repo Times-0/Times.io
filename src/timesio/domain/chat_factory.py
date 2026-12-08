@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from timesio.domain.chat import ChatService
+from timesio.domain.economy import EconomyService
 from timesio.domain.room import RoomService
 from timesio.enums import ModerationTimeoutPolicy
 from timesio.infra.config import Settings
@@ -22,6 +23,7 @@ def build_chat_service(
     rooms: RoomService,
     *,
     redis: RedisPort | None = None,
+    economy: EconomyService | None = None,
 ) -> ChatService:
     """Compose rules + optional httpx LLM + rate limiter from ``Settings``."""
     rules = RulesChatModerator(max_length=settings.chat_max_length)
@@ -58,5 +60,6 @@ def build_chat_service(
         rooms=rooms,
         moderation=moderation,
         rate_limiter=rate_limiter,
+        economy=economy,
         enabled=settings.chat_enabled,
     )

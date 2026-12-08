@@ -174,6 +174,16 @@ class SendMessagePacket(XtPacket):
         return ("sm", self.room_id, self.penguin_id, self.message)
 
 
+class GetCoinsPacket(XtPacket):
+    """Coin-balance push: ``%xt%gtc%<room>%<coins>%`` (no raw XT in domain)."""
+
+    coins: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("gtc", self.room_id, self.coins)
+
+
 # --- Waddle / multiplayer (single-form outbound; inbound is ``z#…``) ---
 
 
