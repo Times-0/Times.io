@@ -33,7 +33,7 @@ class XtPacket(BaseModel, ABC):
 # --- Single-opcode room / presence replies ---
 
 
-class JrPacket(XtPacket):
+class JoinRoomPacket(XtPacket):
     """Join-room reply: ``%xt%jr%<internal>%<ext>%<occupants>%``."""
 
     room_id: int
@@ -44,7 +44,7 @@ class JrPacket(XtPacket):
         return ("jr", self.room_id, self.ext_id, self.occupants)
 
 
-class ApPacket(XtPacket):
+class AddPlayerPacket(XtPacket):
     """Add-player: ``%xt%ap%<internal>%<player_string>%``."""
 
     room_id: int
@@ -54,7 +54,7 @@ class ApPacket(XtPacket):
         return ("ap", self.room_id, self.player_string)
 
 
-class RpPacket(XtPacket):
+class RemovePlayerPacket(XtPacket):
     """Remove-player: ``%xt%rp%<internal>%<penguin_id>%``."""
 
     room_id: int
@@ -86,7 +86,7 @@ class HeartbeatPacket(XtPacket):
 # --- Join-server spine stubs ---
 
 
-class JsPacket(XtPacket):
+class JoinServerPacket(XtPacket):
     """Join-server ack stub: ``%xt%js%-1%<penguin_id>%0%1%``."""
 
     penguin_id: int
@@ -98,7 +98,7 @@ class JsPacket(XtPacket):
         return ("js", self.room_id, self.penguin_id, self.agent, self.moderator)
 
 
-class GpsPacket(XtPacket):
+class GetPlayerStampsPacket(XtPacket):
     """Get-player-stamps stub: ``%xt%gps%-1%``."""
 
     room_id: int = -1
@@ -107,7 +107,7 @@ class GpsPacket(XtPacket):
         return ("gps", self.room_id)
 
 
-class LpPacket(XtPacket):
+class LoadPlayerPacket(XtPacket):
     """Load-player stub: ``%xt%lp%-1%<player>%<id>%0%0%0%0%0%0%``."""
 
     player_string: str
