@@ -81,6 +81,7 @@ class WorldGateway(Gateway):
                     sync=self.sync,
                 )
                 self.catalogs.bind_sync(self.sync)
+            self.catalogs.bind_world(self.engine)
         else:
             if self.presence is None and self.redis is not None:
                 self.presence = PresenceService(
@@ -107,6 +108,8 @@ class WorldGateway(Gateway):
                     sync=self.sync,
                 )
                 self.catalogs.bind_sync(self.sync)
+            if self.catalogs is not None:
+                self.catalogs.bind_world(self.engine)
 
         self.engine.chat = build_chat_service(
             settings,
@@ -120,9 +123,8 @@ class WorldGateway(Gateway):
         await self.sync.start()
         if self.catalogs is None:
             return
-        snapshot = await self.catalogs.reload()
-        if snapshot.rooms:
-            self.engine.hydrate_places(snapshot.rooms, replace=True)
+        self.catalogs.bind_world(self.engine)
+        await self.catalogs.hydrate_world(self.engine, replace=True)
 
     @property
     def host(self) -> str:

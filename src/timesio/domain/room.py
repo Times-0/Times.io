@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from pydantic import BaseModel, ConfigDict
@@ -132,6 +133,52 @@ class RoomService:
         self._by_ext[definition.ext_id] = room
         self._by_internal[definition.internal_id] = room
         return room
+
+    def update_or_register(self, definition: RoomDefinition) -> Room:
+        """Upsert a place definition by ``ext_id``, preserving occupants.
+
+        Live ``internal_id`` stays stable for an already-mounted place so
+        occupants and ``player.room_id`` are not retargeted incorrectly.
+        """
+        existing = self._by_ext.get(definition.ext_id)
+        if existing is None:
+            return self.register(definition)
+        if definition.internal_id != existing.internal_id:
+            definition = definition.model_copy(update={"internal_id": existing.internal_id})
+        existing.definition = definition
+        return existing
+
+    def unregister(self, ext_id: int) -> bool:
+        """Drop an empty place. Occupied rooms are left alone (no kick)."""
+        room = self._by_ext.get(ext_id)
+        if room is None:
+            return False
+        if room.occupants:
+            return False
+        del self._by_ext[ext_id]
+        self._by_internal.pop(room.internal_id, None)
+        return True
+
+    def merge_definitions(
+        self,
+        definitions: Sequence[RoomDefinition],
+        *,
+        drop_missing: bool = True,
+    ) -> None:
+        """Merge catalog place defs into live rooms without kicking occupants.
+
+        New ``ext_id`` values register; existing ones update definition fields
+        in place. When ``drop_missing``, catalog absences unregister **empty**
+        rooms only — occupied stale places stay until vacated.
+        """
+        keep = {definition.ext_id for definition in definitions}
+        for definition in definitions:
+            self.update_or_register(definition)
+        if not drop_missing:
+            return
+        for ext_id in list(self._by_ext):
+            if ext_id not in keep:
+                self.unregister(ext_id)
 
     def get_by_ext(self, ext_id: int) -> Room | None:
         return self._by_ext.get(ext_id)

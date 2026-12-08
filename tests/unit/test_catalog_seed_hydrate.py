@@ -224,6 +224,97 @@ async def test_sync_invalidate_reloads_snapshot_without_polling() -> None:
 
 
 @pytest.mark.asyncio
+async def test_sync_invalidate_remounts_live_rooms_while_players_attached() -> None:
+    """Invalidate must update WorldEngine rooms — not only the snapshot cache."""
+    repo = MemoryCatalogRepository()
+    sync = SyncDispatcher(mode=SyncMode.DB_LISTEN)
+    catalogs = ContentCatalogService(
+        repository=repo,
+        sync=sync,
+        allocator=InternalIdAllocator.from_ext_map({100: 1, 110: 2}),
+    )
+    catalogs.bind_sync(sync)
+    await sync.start()
+
+    await catalogs.seed_pack(
+        ContentPack(
+            rooms=(
+                RoomCrumb(internal_id=1, ext_id=100, name="town", max_users=80),
+                RoomCrumb(internal_id=2, ext_id=110, name="coffee", max_users=80),
+            )
+        ),
+        publish=False,
+    )
+    engine = WorldEngine(world_id="1", capacity=50, seed_builtin_places=False)
+    await catalogs.hydrate_world(engine)
+    assert catalogs.bound_engine is engine
+
+    session = memory_session("s")
+    player = PlayerRuntime(penguin_id=7, nickname="seven")
+    await engine.attach_session(session, player)
+    await engine.rooms.join(session, 100, x=10, y=20)
+    room_before = engine.rooms.get_by_ext(100)
+    assert room_before is not None
+    assert 7 in room_before.occupants
+    assert room_before.definition.name == "town"
+    assert room_before.definition.max_users == 80
+
+    await repo.upsert_places(
+        [
+            PlaceDefinition(
+                ext_id=100,
+                name="Town Hall",
+                kind=RoomKind.PLACE,
+                max_users=120,
+            ),
+            PlaceDefinition(
+                ext_id=110,
+                name="coffee",
+                kind=RoomKind.PLACE,
+                max_users=80,
+            ),
+            PlaceDefinition(
+                ext_id=200,
+                name="vip",
+                kind=RoomKind.PLACE,
+                max_users=40,
+                member_only=True,
+            ),
+        ]
+    )
+    await sync.notify_db_change(SyncChannel.CATALOG_PLACES.value)
+
+    assert catalogs.snapshot is not None
+    assert catalogs.snapshot.rooms[0].name == "Town Hall"
+    room_after = engine.rooms.get_by_ext(100)
+    assert room_after is room_before  # same live Room instance
+    assert room_after.definition.name == "Town Hall"
+    assert room_after.definition.max_users == 120
+    assert room_after.internal_id == 1  # live internal_id preserved
+    assert 7 in room_after.occupants
+    assert player.room_id == 1
+    assert engine.rooms.get_by_ext(200) is not None
+
+
+@pytest.mark.asyncio
+async def test_seed_pack_publishes_all_nonempty_catalog_channels() -> None:
+    repo = MemoryCatalogRepository()
+    sync = SyncDispatcher(mode=SyncMode.EVENTS)
+    catalogs = ContentCatalogService(repository=repo, sync=sync)
+    catalogs.bind_sync(sync)
+    await sync.start()
+    await catalogs.seed_pack(_sample_pack(), publish=True)
+    channels = {e.channel for e in sync.events()}
+    assert SyncChannel.CATALOG_PLACES.value in channels
+    assert SyncChannel.CATALOG_ITEMS.value in channels
+    assert SyncChannel.CATALOG_FLOORS.value in channels
+    assert SyncChannel.CATALOG_FURNITURE.value in channels
+    assert SyncChannel.CATALOG_IGLOO_TYPES.value in channels
+    assert SyncChannel.CATALOG_PUFFLE_TYPES.value in channels
+    assert SyncChannel.CATALOG_STAMPS.value in channels
+
+
+@pytest.mark.asyncio
 async def test_world_engine_place_definitions_skip_builtin_seed() -> None:
     engine = WorldEngine(
         world_id="1",
@@ -231,21 +322,68 @@ async def test_world_engine_place_definitions_skip_builtin_seed() -> None:
         place_definitions=(
             PlaceDefinition(ext_id=50, name="dock", kind=RoomKind.PLACE).to_room_definition(5),
         ),
+        seed_builtin_waddles=False,
     )
     assert engine.rooms.get_by_ext(50) is not None
     assert engine.rooms.get_by_ext(100) is None
 
 
 @pytest.mark.asyncio
-async def test_hydrate_places_replace_blocked_while_players_attached() -> None:
-    engine = WorldEngine(world_id="1", capacity=10)
+async def test_hydrate_places_merges_while_players_attached() -> None:
+    engine = WorldEngine(world_id="1", capacity=10, seed_builtin_waddles=False)
+    session = memory_session("s")
+    player = PlayerRuntime(penguin_id=1, nickname="a")
+    await engine.attach_session(session, player)
+    await engine.rooms.join(session, 100)
+    town = engine.rooms.get_by_ext(100)
+    assert town is not None
+    coffee = engine.rooms.get_by_ext(110)
+    assert coffee is not None
+
+    engine.hydrate_places(
+        [
+            PlaceDefinition(ext_id=100, name="Town Hall", max_users=99).to_room_definition(1),
+            PlaceDefinition(ext_id=300, name="plaza").to_room_definition(30),
+        ],
+        replace=True,
+    )
+    assert engine.rooms.get_by_ext(100) is town
+    assert town.definition.name == "Town Hall"
+    assert town.definition.max_users == 99
+    assert 1 in town.occupants
+    assert engine.rooms.get_by_ext(300) is not None
+    # Empty coffee dropped; occupied town kept even if only listed places differ
+    assert engine.rooms.get_by_ext(110) is None
+
+
+@pytest.mark.asyncio
+async def test_merge_keeps_occupied_place_missing_from_catalog() -> None:
+    engine = WorldEngine(
+        world_id="1",
+        capacity=10,
+        seed_builtin_places=False,
+        seed_builtin_waddles=False,
+    )
+    engine.hydrate_places(
+        [
+            PlaceDefinition(ext_id=100, name="town").to_room_definition(1),
+            PlaceDefinition(ext_id=110, name="coffee").to_room_definition(2),
+        ],
+        replace=True,
+    )
     session = memory_session("s")
     await engine.attach_session(session, PlayerRuntime(penguin_id=1, nickname="a"))
-    with pytest.raises(RuntimeError, match="cannot replace place rooms"):
-        engine.hydrate_places(
-            [PlaceDefinition(ext_id=100, name="town").to_room_definition(1)],
-            replace=True,
-        )
+    await engine.rooms.join(session, 100)
+
+    engine.hydrate_places(
+        [PlaceDefinition(ext_id=110, name="coffee+").to_room_definition(2)],
+        replace=True,
+    )
+    # Occupied town stays even though absent from the new catalog set.
+    town = engine.rooms.get_by_ext(100)
+    assert town is not None
+    assert 1 in town.occupants
+    assert engine.rooms.get_by_ext(110).definition.name == "coffee+"
 
 
 @pytest.mark.asyncio
