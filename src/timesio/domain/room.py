@@ -9,11 +9,12 @@ from pydantic import BaseModel, ConfigDict
 
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.session import Session
-from timesio.enums import ModeratorLevel, RoomKind
+from timesio.enums import IglooPlaceType, IglooPrivacy, ModeratorLevel, RoomKind
 from timesio.errors import WireError
 from timesio.protocol.packets import (
     AddPlayerPacket,
     ErrorPacket,
+    JoinPlayerPacket,
     JoinRoomPacket,
     RemovePlayerPacket,
     SendActionPacket,
@@ -39,6 +40,9 @@ class RoomDefinition(BaseModel):
     max_users: int = 80
     member_only: bool = False
     required_item: int | None = None
+    owner_id: int | None = None
+    igloo_place_type: IglooPlaceType | None = None
+    privacy: IglooPrivacy = IglooPrivacy.OPEN
 
 
 @dataclass
@@ -59,6 +63,22 @@ class Room:
     @property
     def kind(self) -> RoomKind:
         return self.definition.kind
+
+    @property
+    def owner_id(self) -> int | None:
+        return self.definition.owner_id
+
+    @property
+    def igloo_place_type(self) -> IglooPlaceType | None:
+        return self.definition.igloo_place_type
+
+    @property
+    def privacy(self) -> IglooPrivacy:
+        return self.definition.privacy
+
+    @property
+    def is_igloo(self) -> bool:
+        return self.kind is RoomKind.IGLOO
 
     def is_full(self) -> bool:
         return len(self.occupants) >= self.definition.max_users
@@ -99,6 +119,17 @@ class Room:
             player_string=player.player_string(),
         )
         return join_room, add_player
+
+    def join_player_packet(self, player: PlayerRuntime) -> JoinPlayerPacket | None:
+        """Igloo ``jp`` ack before ``jr`` when this room is an igloo instance."""
+        if not self.is_igloo or self.igloo_place_type is None:
+            return None
+        return JoinPlayerPacket(
+            room_id=self.internal_id,
+            penguin_id=player.penguin_id,
+            ext_id=self.ext_id,
+            place_type=self.igloo_place_type,
+        )
 
     def leave_packet(self, penguin_id: int) -> RemovePlayerPacket:
         return RemovePlayerPacket(room_id=self.internal_id, penguin_id=penguin_id)
@@ -186,6 +217,9 @@ class RoomService:
     def get_by_internal(self, internal_id: int) -> Room | None:
         return self._by_internal.get(internal_id)
 
+    def iter_rooms(self) -> Sequence[Room]:
+        return tuple(self._by_internal.values())
+
     def room_of(self, penguin_id: int) -> Room | None:
         internal = self._player_room.get(penguin_id)
         if internal is None:
@@ -241,6 +275,10 @@ class RoomService:
         if err is not None:
             return err
 
+        current = self.room_of(player.penguin_id)
+        if current is not None:
+            player.previous_room_internal_id = current.internal_id
+
         await self.leave(session, notify=True)
 
         player.x = x
@@ -250,6 +288,14 @@ class RoomService:
         self._player_room[player.penguin_id] = room.internal_id
 
         join_room, add_player = room.join_packets(player)
+        joiner_messages: list[WireEncodable] = []
+        packets_to_joiner: list[str] = []
+        jp = room.join_player_packet(player)
+        if jp is not None:
+            joiner_messages.append(jp)
+            packets_to_joiner.append(jp.encode())
+            await session.write(jp)
+
         packets_to_others: list[str] = []
         others_messages: list[WireEncodable] = []
         if not player.stealth:
@@ -260,14 +306,35 @@ class RoomService:
                 others_messages.append(add_player)
                 await other.write(add_player)
 
+        joiner_messages.append(join_room)
+        packets_to_joiner.append(join_room.encode())
         await session.write(join_room)
         return JoinResult(
             room=room,
-            packets_to_joiner=[join_room.encode()],
+            packets_to_joiner=packets_to_joiner,
             packets_to_others=packets_to_others,
-            joiner_messages=[join_room],
+            joiner_messages=joiner_messages,
             others_messages=others_messages,
         )
+
+    async def resync(self, session: Session) -> list[WireEncodable]:
+        """``j#grs`` — re-send place-on-add packets to the requesting client only."""
+        player = session.player
+        if player is None:
+            return []
+        room = self.room_of(player.penguin_id)
+        if room is None:
+            return []
+        messages: list[WireEncodable] = []
+        jp = room.join_player_packet(player)
+        if jp is not None:
+            messages.append(jp)
+            await session.write(jp)
+        join_room, _add = room.join_packets(player)
+        messages.append(join_room)
+        await session.write(join_room)
+        return messages
+
 
     async def leave(self, session: Session, *, notify: bool = True) -> LeaveResult:
         player = session.player

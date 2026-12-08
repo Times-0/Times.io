@@ -7,7 +7,13 @@ from typing import Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from timesio.enums import Capability, ModeratorLevel, XtAction, XtCategory
+from timesio.enums import (
+    Capability,
+    IglooPlaceType,
+    ModeratorLevel,
+    XtAction,
+    XtCategory,
+)
 from timesio.errors import WireError
 from timesio.protocol.codec import encode_xt_parts
 
@@ -44,6 +50,33 @@ class JoinRoomPacket(XtPacket):
 
     def parts(self) -> tuple[object, ...]:
         return ("jr", self.room_id, self.ext_id, self.occupants)
+
+
+class JoinPlayerPacket(XtPacket):
+    """Join-player (igloo) ack: ``%xt%jp%<internal>%<penguin_id>%<ext>%<type>%``."""
+
+    room_id: int
+    penguin_id: int
+    ext_id: int
+    place_type: IglooPlaceType | str = IglooPlaceType.IGLOO
+
+    def parts(self) -> tuple[object, ...]:
+        place = (
+            self.place_type.value
+            if isinstance(self.place_type, IglooPlaceType)
+            else self.place_type
+        )
+        return ("jp", self.room_id, self.penguin_id, self.ext_id, place)
+
+
+class GetJoinedIglooPacket(XtPacket):
+    """Jump-info / joined-igloo payload: ``%xt%gji%<room>%<json>%``."""
+
+    payload: str
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("gji", self.room_id, self.payload)
 
 
 class AddPlayerPacket(XtPacket):

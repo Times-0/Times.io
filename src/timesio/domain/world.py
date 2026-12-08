@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 
 from timesio.domain.chat import ChatService
 from timesio.domain.economy import EconomyService, MemoryEconomyStore
+from timesio.domain.igloo import IglooService
 from timesio.domain.match import MatchService, MatchSettler
 from timesio.domain.moderation_tools import ModerationToolsService
 from timesio.domain.player import PlayerRuntime
@@ -44,6 +45,7 @@ class WorldEngine:
     seed_builtin_waddles: bool = True
     economy: EconomyService | None = None
     mod_tools: ModerationToolsService | None = None
+    igloos: IglooService | None = None
     sync: SyncDispatcher | None = None
 
     def __post_init__(self) -> None:
@@ -95,6 +97,12 @@ class WorldEngine:
                 disconnect=self.disconnect,
                 sessions=self.players,
             )
+
+        if self.igloos is None:
+            self.igloos = IglooService(rooms=self.rooms, world_id=self.world_id)
+        else:
+            self.igloos.bind_rooms(self.rooms)
+            self.igloos.world_id = self.world_id
 
         if self.sync is not None:
             self.sync.subscribe(self._on_sync_invalidate)
@@ -161,10 +169,14 @@ class WorldEngine:
                 self.chat.bind_rooms(self.rooms)
             if self.matches is not None:
                 self.matches.bind_rooms(self.rooms)
+            if self.igloos is not None:
+                self.igloos.bind_rooms(self.rooms)
             for definition in definitions:
                 self.rooms.register(definition)
             return
         self.rooms.merge_definitions(definitions, drop_missing=replace)
+        if self.igloos is not None:
+            self.igloos.bind_rooms(self.rooms)
 
     @property
     def population(self) -> int:

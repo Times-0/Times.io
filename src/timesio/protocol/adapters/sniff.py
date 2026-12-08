@@ -8,7 +8,7 @@ from timesio.enums import Capability
 def sniff_capability(nickname: str) -> Capability:
     """World nick containing ``|`` ⇒ AS3 payload layout; else AS2.
 
-    Matches the behavior-inventory cross-protocol sniff rule. Igloo id quirks
-    stay deferred with igloo features.
+    Matches the behavior-inventory cross-protocol sniff rule. Igloo ``j#jp``
+    id quirks live in ``protocol.adapters.igloo``.
     """
     return Capability.AS3 if "|" in nickname else Capability.AS2
