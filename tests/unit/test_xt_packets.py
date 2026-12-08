@@ -14,6 +14,7 @@ from timesio.enums import (
     ModerationToolAction,
     ModeratorLevel,
     NinjaAction,
+    PartyAction,
     RedeemAction,
     RefreshAction,
     SettingAction,
@@ -69,6 +70,8 @@ from timesio.protocol.packets import (
     LoadPlayerPacket,
     LoginSuccessPacket,
     MailReceivedPacket,
+    PartyCookiePacket,
+    PartyQuestUpdatePacket,
     RedeemCatalogCartPacket,
     RedeemCatalogPreviewPacket,
     RedeemCodePacket,
@@ -475,4 +478,35 @@ def test_ninja_sensei_entry_packets() -> None:
     # Category token is two letters — must not decode as ignore ``n#``.
     ignoreish = decode_packet("%xt%n%gn%-1%")
     assert ignoreish.action == "n#gn"
+
+
+def test_party_cookie_packets() -> None:
+    cookie_json = (
+        '{"msgViewedArray":[0,0,0,0,0,0,0,0,0,0],'
+        '"communicatorMsgArray":[0,0,0,0,0],'
+        '"questTaskStatus":[0,0,0,0,0,0,0,0,0,0]}'
+    )
+    assert PartyCookiePacket(cookie_json=cookie_json).encode() == (
+        f"%xt%partycookie%-1%{cookie_json}%"
+    )
+    assert PartyQuestUpdatePacket(coins=42, room_id=2).encode() == "%xt%qtupdate%2%42%"
+    dual = DualXtPacket(
+        category=XtCategory.PARTY,
+        handler=PartyAction.GET_PARTY_COOKIE,
+        room_id=-1,
+        args=(),
+    ).encode()
+    assert dual == "%xt%party%partycookie%-1%"
+    pkt = decode_packet(dual)
+    assert pkt.action == "party#partycookie"
+    qt = DualXtPacket(
+        category=XtCategory.PARTY,
+        handler=PartyAction.QUEST_TASK_UPDATE,
+        room_id=-1,
+        args=(5,),
+    ).encode()
+    assert qt == "%xt%party%qtupdate%-1%5%"
+    qt_pkt = decode_packet(qt)
+    assert qt_pkt.action == "party#qtupdate"
+    assert qt_pkt.args == ("5",)
 

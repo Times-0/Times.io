@@ -43,6 +43,8 @@ class RedisPort(Protocol):
         mapping: Mapping[str, str | bytes | int],
     ) -> int: ...
 
+    async def hget(self, key: str, field: str) -> bytes | None: ...
+
     async def hgetall(self, key: str) -> dict[bytes, bytes]: ...
 
     async def zadd(self, key: str, mapping: Mapping[str, float | int]) -> int: ...
@@ -194,6 +196,14 @@ class FakeRedis:
                 added += 1
             bucket[field_raw] = _as_bytes(value)
         return added
+
+    async def hget(self, key: str, field: str) -> bytes | None:
+        self._maybe_fail()
+        bucket = self._hashes.get(key)
+        if not bucket:
+            return None
+        field_raw = field.encode() if isinstance(field, str) else field
+        return bucket.get(field_raw)
 
     async def hgetall(self, key: str) -> dict[bytes, bytes]:
         self._maybe_fail()

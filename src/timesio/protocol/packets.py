@@ -1177,6 +1177,29 @@ class RedeemCatalogCartPacket(XtPacket):
         return ("rscrt", self.room_id, self.awards, self.coins)
 
 
+# --- Party event cookie / quest (single-form outbound; inbound is ``party#…``) ---
+
+
+class PartyCookiePacket(XtPacket):
+    """Party cookie dump: ``%xt%partycookie%<room>%<json>%``."""
+
+    cookie_json: str
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("partycookie", self.room_id, self.cookie_json)
+
+
+class PartyQuestUpdatePacket(XtPacket):
+    """Quest coin grant ack: ``%xt%qtupdate%<room>%<coins>%``."""
+
+    coins: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("qtupdate", self.room_id, self.coins)
+
+
 # --- Dual-form helper for category#handler opcodes ---
 
 

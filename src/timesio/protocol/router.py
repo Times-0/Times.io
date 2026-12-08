@@ -23,6 +23,7 @@ from timesio.enums import (
     MessageAction,
     ModerationToolAction,
     NinjaAction,
+    PartyAction,
     PuffleAction,
     RedeemAction,
     RefreshAction,
@@ -78,6 +79,7 @@ _CATEGORY_FOR_ACTION: dict[type[XtAction], XtCategory] = {
     EpfAction: XtCategory.EPF,
     ToyAction: XtCategory.TOY,
     NinjaAction: XtCategory.NINJA,
+    PartyAction: XtCategory.PARTY,
 }
 
 

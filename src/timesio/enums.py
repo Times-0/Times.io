@@ -123,6 +123,7 @@ class XtCategory(StrEnum):
     MODERATION = "o"
     REFRESH = "r"
     REDEEM = "red"
+    PARTY = "party"
     ERROR = "e"
 
 
@@ -393,6 +394,21 @@ class NinjaAction(XtAction):
     GET_SNOW_LEVEL = "gsl"
 
 
+class PartyAction(XtAction):
+    """Party-event category (`party#`) — cookie state + quest progress.
+
+    Clean-room: MIT Houdini ``XTPacket('party', …)`` contracts (not Timeline GPL).
+    Party *rooms* still join via ``j#jr``; this surface is the event cookie / quest
+    state clients load after entering a party. AS2 and AS3 share the opcodes.
+    """
+
+    GET_PARTY_COOKIE = "partycookie"
+    MESSAGE_VIEWED = "msgviewed"
+    COMMUNICATOR_MESSAGE_VIEWED = "qcmsgviewed"
+    QUEST_TASK_COMPLETE = "qtaskcomplete"
+    QUEST_TASK_UPDATE = "qtupdate"
+
+
 class FieldOpStatus(IntEnum):
     """Weekly field-op progress on the spy phone (0 idle → 1 active → 2 done)."""
 
@@ -536,6 +552,7 @@ class CoinLedgerReason(StrEnum):
     FURNITURE_BUY = "furniture_buy"
     POSTAL_STAMP = "postal_stamp"
     REDEMPTION = "redemption"
+    PARTY_QUEST = "party_quest"
     OTHER = "other"
 
 
@@ -655,6 +672,7 @@ class RedisKeyPrefix(StrEnum):
     LOGIN_RATE = "rl:login"
     CHAT_RATE = "rl:chat"
     ADMIN_RATE = "rl:admin"
+    PARTY_COOKIE = "partycookie"
 
 
 class SyncChannel(StrEnum):
