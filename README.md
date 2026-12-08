@@ -6,7 +6,7 @@ This repository does **not** copy Timeline (GPL-3.0) source. Timeline is treated
 
 ## Status
 
-Pre-alpha scaffold. Current focus: **world + room foundations** (join/leave, capacity, broadcast interest, disconnect cleanup), plus login/world TCP NUL framing and packet codec stubs. Chat and match/waddle are stubs for later.
+Pre-alpha scaffold. Current focus: **world + room foundations** (join/leave, capacity, broadcast interest, disconnect cleanup), **OOP XT packets**, and a **typed FastAPI-style packet router**. Chat and match/waddle are stubs for later.
 
 ## Stack
 
@@ -40,7 +40,7 @@ src/timesio/
   enums.py      # centralized StrEnums
   errors.py     # centralized wire errors + XT encode
   gateway/      # login + world TCP (NUL framing)
-  protocol/     # XT/XML codec stubs, adapters
+  protocol/     # XT packets, codec, typed router/handlers, adapters
   domain/       # OOP world + room engines (priority)
   sync/         # SYNC_MODE dispatcher (stub)
   infra/        # Postgres / Redis / config

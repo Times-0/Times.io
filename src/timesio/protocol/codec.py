@@ -32,10 +32,14 @@ class DecodedPacket(BaseModel):
     xml_root_tag: str | None = None
 
 
+def encode_xt_parts(*parts: object) -> str:
+    """Join XT tokens into ``%xt%p0%p1%...%`` without trailing NUL."""
+    return XT_PREFIX + "%".join(str(p) for p in parts) + "%"
+
+
 def encode_xt(category: str, handler: str, room_id: int, *args: object) -> str:
-    """Build ``%xt%<category>%<handler>%<roomInternalId>%...%`` without trailing NUL."""
-    parts = [category, handler, str(room_id), *[str(a) for a in args]]
-    return XT_PREFIX + "%".join(parts) + "%"
+    """Build dual-form ``%xt%<category>%<handler>%<roomInternalId>%...%``."""
+    return encode_xt_parts(category, handler, room_id, *args)
 
 
 def decode_packet(line: str) -> DecodedPacket:

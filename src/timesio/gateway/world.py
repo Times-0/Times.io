@@ -1,18 +1,19 @@
-"""World gateway skeleton: NUL framing + WorldEngine join/leave hooks."""
+"""World gateway: NUL framing + typed PacketRouter into WorldEngine."""
 
 from __future__ import annotations
 
 import asyncio
 import uuid
 
-from timesio.domain.player import PlayerRuntime
 from timesio.domain.session import Session
 from timesio.domain.world import WorldEngine
-from timesio.enums import Capability, PacketKind
+from timesio.enums import PacketKind
 from timesio.errors import WireError
 from timesio.gateway.framing import NULFramer
 from timesio.infra.config import Settings
 from timesio.protocol.codec import build_policy_response, decode_packet
+from timesio.protocol.handlers import build_world_router
+from timesio.protocol.router import HandlerDeps, PacketRouter
 
 
 async def handle_world_connection(
@@ -20,13 +21,16 @@ async def handle_world_connection(
     writer: asyncio.StreamWriter,
     settings: Settings,
     engine: WorldEngine,
+    router: PacketRouter | None = None,
 ) -> None:
     framer = NULFramer(reader, writer)
     session = Session(session_id=str(uuid.uuid4()), send=framer.write)
+    packet_router = router or build_world_router()
+    deps = HandlerDeps().bind(session, engine)
 
     try:
         if engine.is_full():
-            await framer.write(WireError.WORLD_FULL.packet())
+            await framer.write(WireError.WORLD_FULL.as_packet())
             return
 
         async for line in framer.lines():
@@ -40,36 +44,13 @@ async def handle_world_connection(
             ):
                 continue
 
-            if packet.category == "j" and packet.handler == "js":
-                if session.player is None:
-                    penguin_id = int(packet.args[0]) if packet.args else 1
-                    player = PlayerRuntime(
-                        penguin_id=penguin_id,
-                        nickname=f"p{penguin_id}",
-                        capability=Capability.AS3,
-                    )
-                    err = engine.attach_session(session, player)
-                    if err is not None:
-                        await framer.write(err)
-                        return
-                await engine.join_server(session)
-                continue
-
-            if packet.category == "j" and packet.handler == "jr":
-                if session.player is None:
-                    await framer.write(WireError.LOGIN_FAIL.packet())
-                    continue
-                if len(packet.args) < 3:
-                    continue
-                x, y, ext = int(packet.args[0]), int(packet.args[1]), int(packet.args[2])
-                result = await engine.rooms.join(session, ext, x=x, y=y)
-                if isinstance(result, WireError):
-                    await framer.write(engine.rooms.error_packet(result))
-                continue
-
-            if packet.category == "u" and packet.handler == "h":
-                room_id = packet.room_id if packet.room_id is not None else -1
-                await framer.write(f"%xt%h%{room_id}%")
+            handled = await packet_router.dispatch(
+                session.phase,
+                packet,
+                deps,
+                session=session,
+            )
+            if handled:
                 continue
     except TimeoutError:
         return
@@ -86,9 +67,10 @@ async def serve_world(settings: Settings) -> None:
         capacity=settings.world_capacity,
         default_room_ext_id=settings.default_room_ext_id,
     )
+    router = build_world_router()
 
     async def _on_connect(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
-        await handle_world_connection(reader, writer, settings, engine)
+        await handle_world_connection(reader, writer, settings, engine, router)
 
     server = await asyncio.start_server(
         _on_connect,

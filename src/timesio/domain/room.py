@@ -8,8 +8,9 @@ from pydantic import BaseModel, ConfigDict
 
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.session import Session
-from timesio.enums import RoomKind
+from timesio.enums import ModeratorLevel, RoomKind
 from timesio.errors import WireError
+from timesio.protocol.packets import ApPacket, ErrorPacket, JrPacket, RpPacket, WireEncodable
 
 
 class RoomDefinition(BaseModel):
@@ -72,14 +73,18 @@ class Room:
     def occupants_string(self, viewer: PlayerRuntime | None = None) -> str:
         return "%".join(p.player_string() for p in self.visible_occupants(viewer))
 
-    def join_packets(self, player: PlayerRuntime) -> tuple[str, str]:
-        """Return ``(jr, ap)`` wire packets for a successful join."""
-        jr = f"%xt%jr%{self.internal_id}%{self.ext_id}%{self.occupants_string(viewer=player)}%"
-        ap = f"%xt%ap%{self.internal_id}%{player.player_string()}%"
+    def join_packets(self, player: PlayerRuntime) -> tuple[JrPacket, ApPacket]:
+        """Return ``(jr, ap)`` packet objects for a successful join."""
+        jr = JrPacket(
+            room_id=self.internal_id,
+            ext_id=self.ext_id,
+            occupants=self.occupants_string(viewer=player),
+        )
+        ap = ApPacket(room_id=self.internal_id, player_string=player.player_string())
         return jr, ap
 
-    def leave_packet(self, penguin_id: int) -> str:
-        return f"%xt%rp%{self.internal_id}%{penguin_id}%"
+    def leave_packet(self, penguin_id: int) -> RpPacket:
+        return RpPacket(room_id=self.internal_id, penguin_id=penguin_id)
 
 
 @dataclass(slots=True)
@@ -87,12 +92,15 @@ class JoinResult:
     room: Room
     packets_to_joiner: list[str]
     packets_to_others: list[str]
+    joiner_messages: list[WireEncodable] = field(default_factory=list)
+    others_messages: list[WireEncodable] = field(default_factory=list)
 
 
 @dataclass(slots=True)
 class LeaveResult:
     room: Room | None
     packets_to_others: list[str]
+    others_messages: list[WireEncodable] = field(default_factory=list)
 
 
 class RoomService:
@@ -134,10 +142,18 @@ class RoomService:
             return WireError.WRONG_TYPE
         if room.is_full() and player.penguin_id not in room.occupants:
             return WireError.FULL
-        if room.definition.member_only and not player.is_member and player.moderator == 0:
+        if (
+            room.definition.member_only
+            and not player.is_member
+            and player.moderator == ModeratorLevel.NONE
+        ):
             return WireError.MEMBER_ONLY
         required = room.definition.required_item
-        if required is not None and required not in player.inventory and player.moderator == 0:
+        if (
+            required is not None
+            and required not in player.inventory
+            and player.moderator == ModeratorLevel.NONE
+        ):
             return WireError.MISSING_ITEM
         return None
 
@@ -172,15 +188,23 @@ class RoomService:
 
         jr, ap = room.join_packets(player)
         packets_to_others: list[str] = []
+        others_messages: list[WireEncodable] = []
         if not player.stealth:
             for other in room.occupants.values():
                 if other.session_id == session.session_id:
                     continue
-                packets_to_others.append(ap)
+                packets_to_others.append(ap.encode())
+                others_messages.append(ap)
                 await other.write(ap)
 
         await session.write(jr)
-        return JoinResult(room=room, packets_to_joiner=[jr], packets_to_others=packets_to_others)
+        return JoinResult(
+            room=room,
+            packets_to_joiner=[jr.encode()],
+            packets_to_others=packets_to_others,
+            joiner_messages=[jr],
+            others_messages=others_messages,
+        )
 
     async def leave(self, session: Session, *, notify: bool = True) -> LeaveResult:
         player = session.player
@@ -196,17 +220,23 @@ class RoomService:
         player.room_id = None
 
         packets: list[str] = []
+        others_messages: list[WireEncodable] = []
         if notify:
             rp = room.leave_packet(player.penguin_id)
             for other in room.occupants.values():
-                packets.append(rp)
+                packets.append(rp.encode())
+                others_messages.append(rp)
                 await other.write(rp)
-        return LeaveResult(room=room, packets_to_others=packets)
+        return LeaveResult(
+            room=room,
+            packets_to_others=packets,
+            others_messages=others_messages,
+        )
 
     async def broadcast(
         self,
         room: Room,
-        packet: str,
+        packet: str | WireEncodable,
         *,
         exclude: Session | None = None,
         include_stealth_targets: bool = True,
@@ -230,3 +260,6 @@ class RoomService:
 
     def error_packet(self, code: WireError, room_id: int = -1) -> str:
         return code.packet(room_id=room_id)
+
+    def error_message(self, code: WireError, room_id: int = -1) -> ErrorPacket:
+        return code.as_packet(room_id=room_id)

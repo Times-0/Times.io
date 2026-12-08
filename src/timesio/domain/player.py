@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from timesio.enums import Capability
+from timesio.enums import Capability, ModeratorLevel
 
 
 class PlayerRuntime(BaseModel):
@@ -34,7 +34,7 @@ class PlayerRuntime(BaseModel):
     is_member: bool = False
     member_days: int = 0
     avatar: int = 0
-    moderator: int = 0  # 2 = stealth, 3 = mascot
+    moderator: ModeratorLevel = ModeratorLevel.NONE
     ninja_rank: int = 0
     walking_puffle_type: int = 0
     walking_puffle_id: int = 0
@@ -46,11 +46,11 @@ class PlayerRuntime(BaseModel):
 
     @property
     def stealth(self) -> bool:
-        return self.moderator == 2
+        return self.moderator == ModeratorLevel.STEALTH
 
     @property
     def mascot(self) -> bool:
-        return self.moderator == 3
+        return self.moderator == ModeratorLevel.MASCOT
 
     def player_string(self) -> str:
         from timesio.protocol.adapters.as2 import as2_player_string

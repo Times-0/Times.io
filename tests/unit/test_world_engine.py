@@ -16,7 +16,8 @@ async def test_world_capacity_rejects_211() -> None:
     b = memory_session("b")
     assert engine.attach_session(a, PlayerRuntime(penguin_id=1, nickname="a")) is None
     err = engine.attach_session(b, PlayerRuntime(penguin_id=2, nickname="b"))
-    assert err == "%xt%e%-1%211%"
+    assert err is not None
+    assert err.encode() == "%xt%e%-1%211%"
 
 
 @pytest.mark.asyncio
@@ -26,7 +27,8 @@ async def test_already_online_rejects_3() -> None:
     b = memory_session("b")
     assert engine.attach_session(a, PlayerRuntime(penguin_id=1, nickname="a")) is None
     err = engine.attach_session(b, PlayerRuntime(penguin_id=1, nickname="a"))
-    assert err == "%xt%e%-1%3%"
+    assert err is not None
+    assert err.encode() == "%xt%e%-1%3%"
 
 
 @pytest.mark.asyncio

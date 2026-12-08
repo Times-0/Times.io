@@ -5,7 +5,18 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator
 
+from timesio.protocol.packets import WireEncodable
+
 NUL = b"\x00"
+FramePayload = str | bytes | WireEncodable
+
+
+def _to_bytes(payload: FramePayload) -> bytes:
+    if isinstance(payload, bytes):
+        return payload
+    if isinstance(payload, str):
+        return payload.encode("utf-8")
+    return payload.encode().encode("utf-8")
 
 
 async def read_nul_line(reader: asyncio.StreamReader, *, limit: int = 65536) -> bytes | None:
@@ -25,14 +36,13 @@ async def read_nul_line(reader: asyncio.StreamReader, *, limit: int = 65536) -> 
     return data[:-1] if data.endswith(NUL) else data
 
 
-async def write_nul_line(writer: asyncio.StreamWriter, payload: bytes | str) -> None:
-    raw = payload.encode("utf-8") if isinstance(payload, str) else payload
-    writer.write(raw + NUL)
+async def write_nul_line(writer: asyncio.StreamWriter, payload: FramePayload) -> None:
+    writer.write(_to_bytes(payload) + NUL)
     await writer.drain()
 
 
 class NULFramer:
-    """Helper wrapping a stream pair for NUL-framed CP traffic."""
+    """OOP helper wrapping a stream pair for NUL-framed CP traffic."""
 
     def __init__(
         self,
@@ -51,7 +61,7 @@ class NULFramer:
             return None
         return raw.decode("utf-8", errors="replace")
 
-    async def write(self, payload: str | bytes) -> None:
+    async def write(self, payload: FramePayload) -> None:
         await write_nul_line(self.writer, payload)
 
     async def lines(self) -> AsyncIterator[str]:

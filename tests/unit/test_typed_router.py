@@ -1,0 +1,89 @@
+"""Typed PacketRouter: Pydantic body + Session/WorldEngine injection."""
+
+from __future__ import annotations
+
+import pytest
+
+from timesio.domain.player import PlayerRuntime
+from timesio.domain.session import memory_session
+from timesio.domain.world import WorldEngine
+from timesio.enums import ConnectionPhase, ModeratorLevel
+from timesio.protocol.codec import decode_packet
+from timesio.protocol.handlers import JoinRoomBody, build_world_router
+from timesio.protocol.router import HandlerDeps, PacketRouter, body_from_packet
+
+
+def test_body_from_packet_maps_args_in_field_order() -> None:
+    pkt = decode_packet("%xt%j%jr%1%5%6%100%")
+    body = body_from_packet(JoinRoomBody, pkt)
+    assert isinstance(body, JoinRoomBody)
+    assert body.x == 5
+    assert body.y == 6
+    assert body.ext_id == 100
+
+
+@pytest.mark.asyncio
+async def test_typed_join_room_handler_path() -> None:
+    engine = WorldEngine(world_id="1", capacity=50)
+    player = PlayerRuntime(penguin_id=1, nickname="one")
+    session = memory_session("s", player)
+    engine.attach_session(session, player)
+    session.phase = ConnectionPhase.WORLD
+
+    router = build_world_router()
+    deps = HandlerDeps().bind(session, engine)
+    pkt = decode_packet("%xt%j%jr%1%0%0%110%")
+    ok = await router.dispatch(ConnectionPhase.WORLD, pkt, deps, session=session)
+    assert ok is True
+    assert engine.rooms.room_of(1) is engine.rooms.get_by_ext(110)
+    assert any(p.startswith("%xt%jr%2%110%") for p in session.outbound)
+
+
+@pytest.mark.asyncio
+async def test_typed_heartbeat_and_invalid_body() -> None:
+    session = memory_session("s", PlayerRuntime(penguin_id=1, nickname="one"))
+    session.phase = ConnectionPhase.WORLD
+    router = build_world_router()
+    deps = HandlerDeps().bind(session)
+
+    ok = await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%u%h%9%"),
+        deps,
+        session=session,
+    )
+    assert ok is True
+    assert "%xt%h%9%" in session.outbound
+
+    bad = await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%j%jr%1%"),
+        deps,
+        session=session,
+    )
+    assert bad is False
+
+
+def test_moderator_level_stealth_enum() -> None:
+    player = PlayerRuntime(penguin_id=2, nickname="ghost", moderator=ModeratorLevel.STEALTH)
+    assert player.stealth is True
+    assert player.mascot is False
+
+
+@pytest.mark.asyncio
+async def test_decorator_on_registers_handler() -> None:
+    router = PacketRouter()
+    seen: list[str] = []
+
+    @router.on(ConnectionPhase.WORLD, "u#sp")
+    async def move(session: PlayerRuntime) -> None:
+        # Inject any resolvable module-level type; body-less handler.
+        seen.append(session.nickname)
+
+    player = PlayerRuntime(penguin_id=9, nickname="mover")
+    assert await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%u%sp%1%2%3%"),
+        HandlerDeps().bind(player),
+    )
+    assert seen == ["mover"]
