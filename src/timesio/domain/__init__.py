@@ -24,11 +24,14 @@ from timesio.domain.match import (
 )
 from timesio.domain.moderation_tools import ModerationToolResult, ModerationToolsService
 from timesio.domain.puffle import (
+    ADOPT_COST,
+    CareOutcome,
     MemoryPuffleStore,
     OwnedPuffle,
     PostgresPuffleStore,
     PuffleCareMeters,
     PuffleService,
+    apply_care,
 )
 from timesio.domain.room import RoomService
 from timesio.domain.world import WorldEngine
@@ -49,6 +52,8 @@ __all__ = [
     "Match",
     "MatchService",
     "MatchSettler",
+    "ADOPT_COST",
+    "CareOutcome",
     "MemoryEconomyStore",
     "MemoryPuffleStore",
     "ModerationToolResult",
@@ -66,5 +71,6 @@ __all__ = [
     "WaddleDefinition",
     "WireError",
     "WorldEngine",
+    "apply_care",
     "build_default_commands",
 ]

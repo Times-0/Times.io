@@ -168,6 +168,27 @@ class RefreshAction(XtAction):
     GET_COINS = "gtc"
 
 
+class PuffleAction(XtAction):
+    """Puffle category (`p#`) — AS2/AS3 client walk, care, list, adopt, interact."""
+
+    GET_PLAYER_PUFFLES = "pg"
+    GET_MY_PUFFLES = "pgu"
+    ADOPT = "pn"
+    MOVE = "pm"
+    WALK = "pw"
+    PLAY = "pp"
+    FRAME = "ps"
+    REST = "pr"
+    TREAT = "pt"
+    FEED = "pf"
+    BATH = "pb"
+    INIT_INTERACTION_PLAY = "pip"
+    INIT_INTERACTION_REST = "pir"
+    INTERACTION_PLAY = "ip"
+    INTERACTION_REST = "ir"
+    INTERACTION_FEED = "if"
+
+
 class XmlAction(StrEnum):
     """SmartFox XML ``action`` attribute values used by gateways."""
 
@@ -274,7 +295,19 @@ class CoinLedgerReason(StrEnum):
     ADMIN_ADJUST = "admin_adjust"
     STARTER_GRANT = "starter_grant"
     REFUND = "refund"
+    PUFFLE_CARE = "puffle_care"
+    PUFFLE_ADOPT = "puffle_adopt"
     OTHER = "other"
+
+
+class PuffleCareKind(StrEnum):
+    """Named care actions that mutate owned-puffle meters."""
+
+    FEED = "feed"
+    PLAY = "play"
+    REST = "rest"
+    TREAT = "treat"
+    BATH = "bath"
 
 
 class ItemKind(StrEnum):

@@ -9,6 +9,7 @@ import pytest
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.puffle import MemoryPuffleStore, OwnedPuffle, PuffleCareMeters, PuffleService
 from timesio.domain.room import RoomService
+from timesio.enums import PuffleCareKind
 
 
 def _owned(
@@ -126,3 +127,21 @@ async def test_service_hydrate_without_walk_preserves_existing_runtime_fields() 
     assert selected is None
     assert player.walking_puffle_id == 99
     assert player.walking_puffle_type == 77
+
+
+@pytest.mark.asyncio
+async def test_service_apply_care_and_adopt() -> None:
+    store = MemoryPuffleStore(
+        puffles_by_penguin={3: [_owned(puffle_id=1, penguin_id=3, puffle_type_id=14)]}
+    )
+    service = PuffleService(rooms=RoomService(), store=store)
+
+    outcome = await service.apply_care(3, 1, PuffleCareKind.FEED)
+    assert outcome is not None
+    assert outcome.cost == 10
+    assert outcome.puffle.care.hunger == 100
+
+    adopted = await service.adopt(3, puffle_type_id=2, name="  Snow  ")
+    assert adopted.name == "Snow"
+    assert adopted.puffle_type_id == 2
+    assert len(await store.list_owned(3)) == 2
