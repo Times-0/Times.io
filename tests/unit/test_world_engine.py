@@ -8,6 +8,8 @@ import pytest
 
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.presence import PresenceService
+from timesio.domain.puffle import MemoryPuffleStore, OwnedPuffle, PuffleCareMeters, PuffleService
+from timesio.domain.room import RoomService
 from timesio.domain.session import memory_session
 from timesio.domain.world import WorldEngine
 from timesio.enums import BanReasonCode, Capability, ConnectionPhase, ModeratorLevel
@@ -144,3 +146,32 @@ async def test_presence_join_leave_and_reconcile() -> None:
     assert await engine.reconcile_presence() == 1
     await engine.disconnect(session)
     assert await presence.redis_population() == 0
+
+
+@pytest.mark.asyncio
+async def test_attach_session_hydrates_player_walking_puffle() -> None:
+    puffles = PuffleService(
+        rooms=RoomService(),
+        store=MemoryPuffleStore(
+            puffles_by_penguin={
+                42: [
+                    OwnedPuffle(
+                        puffle_id=7,
+                        penguin_id=42,
+                        puffle_type_id=25,
+                        name="Buddy",
+                        care=PuffleCareMeters(health=90, hunger=80, rest=70),
+                        walked=True,
+                        adopted_at=datetime(2026, 1, 1, tzinfo=UTC),
+                    )
+                ]
+            }
+        ),
+    )
+    engine = WorldEngine(world_id="1", capacity=50, puffles=puffles)
+    session = memory_session("s")
+    player = PlayerRuntime(penguin_id=42, nickname="forty-two")
+
+    assert await engine.attach_session(session, player) is None
+    assert player.walking_puffle_id == 7
+    assert player.walking_puffle_type == 25

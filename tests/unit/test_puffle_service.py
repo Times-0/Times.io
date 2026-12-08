@@ -1,0 +1,128 @@
+"""Puffle domain scaffold tests: ownership, walking state, player hydration."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+
+import pytest
+
+from timesio.domain.player import PlayerRuntime
+from timesio.domain.puffle import MemoryPuffleStore, OwnedPuffle, PuffleCareMeters, PuffleService
+from timesio.domain.room import RoomService
+
+
+def _owned(
+    *,
+    puffle_id: int,
+    penguin_id: int,
+    puffle_type_id: int,
+    walked: bool = False,
+) -> OwnedPuffle:
+    return OwnedPuffle(
+        puffle_id=puffle_id,
+        penguin_id=penguin_id,
+        puffle_type_id=puffle_type_id,
+        name=f"p{puffle_id}",
+        care=PuffleCareMeters(health=100, hunger=100, rest=100),
+        walked=walked,
+        adopted_at=datetime(2026, 1, 1, tzinfo=UTC),
+    )
+
+
+@pytest.mark.asyncio
+async def test_memory_store_set_walking_clears_previous() -> None:
+    store = MemoryPuffleStore(
+        puffles_by_penguin={
+            7: [
+                _owned(puffle_id=1, penguin_id=7, puffle_type_id=10, walked=True),
+                _owned(puffle_id=2, penguin_id=7, puffle_type_id=11, walked=False),
+            ]
+        }
+    )
+
+    selected = await store.set_walking(7, 2)
+    assert selected is not None
+    assert selected.puffle_id == 2
+    rows = await store.list_owned(7)
+    assert [row.walked for row in rows] == [False, True]
+    walking = await store.get_walking(7)
+    assert walking is not None
+    assert walking.puffle_id == 2
+
+
+@pytest.mark.asyncio
+async def test_memory_store_set_walking_unknown_puffle_no_mutation() -> None:
+    store = MemoryPuffleStore(
+        puffles_by_penguin={7: [_owned(puffle_id=1, penguin_id=7, puffle_type_id=10, walked=True)]}
+    )
+
+    selected = await store.set_walking(7, 99)
+    assert selected is None
+    walking = await store.get_walking(7)
+    assert walking is not None
+    assert walking.puffle_id == 1
+
+
+@pytest.mark.asyncio
+async def test_memory_store_clear_walking_when_none_returns_false() -> None:
+    store = MemoryPuffleStore(
+        puffles_by_penguin={7: [_owned(puffle_id=1, penguin_id=7, puffle_type_id=10, walked=False)]}
+    )
+    assert await store.clear_walking(7) is False
+
+
+@pytest.mark.asyncio
+async def test_service_hydrate_player_sets_walking_fields() -> None:
+    store = MemoryPuffleStore(
+        puffles_by_penguin={9: [_owned(puffle_id=5, penguin_id=9, puffle_type_id=17, walked=True)]}
+    )
+    service = PuffleService(rooms=RoomService(), store=store)
+    player = PlayerRuntime(
+        penguin_id=9,
+        nickname="n",
+        walking_puffle_id=0,
+        walking_puffle_type=0,
+    )
+
+    walking = await service.hydrate_player(player)
+    assert walking is not None
+    assert player.walking_puffle_id == 5
+    assert player.walking_puffle_type == 17
+
+
+@pytest.mark.asyncio
+async def test_service_set_and_clear_walking_updates_runtime() -> None:
+    store = MemoryPuffleStore(
+        puffles_by_penguin={3: [_owned(puffle_id=1, penguin_id=3, puffle_type_id=14, walked=False)]}
+    )
+    service = PuffleService(rooms=RoomService(), store=store)
+    player = PlayerRuntime(penguin_id=3, nickname="three")
+
+    selected = await service.set_walking(player, 1)
+    assert selected is not None
+    assert player.walking_puffle_id == 1
+    assert player.walking_puffle_type == 14
+
+    changed = await service.clear_walking(player)
+    assert changed is True
+    assert player.walking_puffle_id == 0
+    assert player.walking_puffle_type == 0
+
+
+@pytest.mark.asyncio
+async def test_service_hydrate_without_walk_preserves_existing_runtime_fields() -> None:
+    store = MemoryPuffleStore(
+        puffles_by_penguin={3: [_owned(puffle_id=1, penguin_id=3, puffle_type_id=14, walked=False)]}
+    )
+    service = PuffleService(rooms=RoomService(), store=store)
+    player = PlayerRuntime(
+        penguin_id=3,
+        nickname="three",
+        walking_puffle_id=99,
+        walking_puffle_type=77,
+    )
+
+    selected = await service.hydrate_player(player)
+    assert selected is None
+    assert player.walking_puffle_id == 99
+    assert player.walking_puffle_type == 77
