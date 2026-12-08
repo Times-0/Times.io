@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from timesio.domain.friends import FriendService, MemoryFriendStore
+from timesio.domain.friends import BuddyListEntry, FriendError, FriendService, MemoryFriendStore
 from timesio.domain.presence import PresenceService
 from timesio.domain.registry import RedisWorldRegistry
 from timesio.enums import FriendshipStatus, RedisKeyPrefix
@@ -47,15 +47,34 @@ async def test_add_friend_rejects_blocked() -> None:
     store = MemoryFriendStore()
     await store.upsert_edge(5, 6, FriendshipStatus.BLOCKED)
     service = FriendService(store=store)
-    with pytest.raises(ValueError, match="blocked"):
+    with pytest.raises(FriendError, match="blocked"):
         await service.add_friend(5, 6)
 
 
 @pytest.mark.asyncio
 async def test_cannot_friend_self() -> None:
     service = FriendService(store=MemoryFriendStore())
-    with pytest.raises(ValueError, match="self"):
+    with pytest.raises(FriendError, match="self"):
         await service.add_friend(9, 9)
+
+
+@pytest.mark.asyncio
+async def test_list_buddy_entries_and_find_place() -> None:
+    redis = FakeRedis()
+    presence = PresenceService(redis=redis, world_id="blizzard")
+    await presence.join_world(20)
+    await presence.set_place(20, "110")
+
+    store = MemoryFriendStore()
+    await store.upsert_edge(10, 20, FriendshipStatus.ACCEPTED)
+    service = FriendService(store=store, presence=presence)
+    service.bind_nicknames({20: "p20"})
+
+    entries = await service.list_buddy_entries(10)
+    assert entries == [BuddyListEntry(friend_id=20, nickname="p20", online=True)]
+    assert await service.find_place_ext_id(10, 20) == 110
+    assert await service.find_place_ext_id(10, 99) is None
+    assert await service.accepted_friend_ids(10) == {20}
 
 
 @pytest.mark.asyncio

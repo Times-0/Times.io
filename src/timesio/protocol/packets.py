@@ -641,6 +641,62 @@ class DeleteMailFromPlayerPacket(XtPacket):
         return ("mdp", self.room_id, self.remaining)
 
 
+# --- Buddy / friends list (single-form outbound; inbound is ``b#``) ---
+
+
+class GetBuddiesPacket(XtPacket):
+    """Buddy list: ``%xt%gb%<room>%<id|nick|online>%…%``."""
+
+    rows: tuple[str, ...] = ()
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("gb", self.room_id, *self.rows)
+
+
+class BuddyFindPacket(XtPacket):
+    """Buddy find: ``%xt%bf%<room>%<place_ext_id>%``."""
+
+    place_ext_id: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("bf", self.room_id, self.place_ext_id)
+
+
+class BuddyRequestPacket(XtPacket):
+    """Inbound buddy request notify: ``%xt%br%<room>%<penguin_id>%<nickname>%``."""
+
+    penguin_id: int
+    nickname: str
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("br", self.room_id, self.penguin_id, self.nickname)
+
+
+class BuddyAcceptPacket(XtPacket):
+    """Buddy accept ack / notify: ``%xt%ba%<room>%<buddy_id>%<nickname>%<online>%``."""
+
+    buddy_id: int
+    nickname: str
+    online: int = 0
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("ba", self.room_id, self.buddy_id, self.nickname, int(self.online))
+
+
+class RemoveBuddyPacket(XtPacket):
+    """Remove-buddy ack / notify: ``%xt%rb%<room>%<buddy_id>%``."""
+
+    buddy_id: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("rb", self.room_id, self.buddy_id)
+
+
 # --- Ignore / block list (single-form outbound; inbound is ``n#``) ---
 
 

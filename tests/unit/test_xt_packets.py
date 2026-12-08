@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from timesio.enums import (
+    BuddyAction,
     Capability,
     EpfAction,
     IgnoreAction,
@@ -27,6 +28,9 @@ from timesio.protocol.packets import (
     AddItemPacket,
     AddPlayerPacket,
     AddToyPacket,
+    BuddyAcceptPacket,
+    BuddyFindPacket,
+    BuddyRequestPacket,
     DeleteMailFromPlayerPacket,
     DualXtPacket,
     ErrorPacket,
@@ -35,6 +39,7 @@ from timesio.protocol.packets import (
     GameStatePacket,
     GetAgentPointsPacket,
     GetAgentStatusPacket,
+    GetBuddiesPacket,
     GetCoinsPacket,
     GetEpfMessagesPacket,
     GetFieldOpStatusPacket,
@@ -56,6 +61,7 @@ from timesio.protocol.packets import (
     LoadPlayerPacket,
     LoginSuccessPacket,
     MailReceivedPacket,
+    RemoveBuddyPacket,
     RemoveIgnorePacket,
     RemovePlayerPacket,
     RemoveToyPacket,
@@ -248,6 +254,33 @@ def test_mail_postcard_packets() -> None:
     pkt = decode_packet(dual)
     assert pkt.action == "l#ms"
     assert pkt.args == ("2", "1")
+
+
+def test_buddy_list_packets() -> None:
+    assert GetBuddiesPacket(rows=(), room_id=-1).encode() == "%xt%gb%-1%"
+    assert GetBuddiesPacket(rows=("2|bob|1", "3|cara|0"), room_id=1).encode() == (
+        "%xt%gb%1%2|bob|1%3|cara|0%"
+    )
+    assert BuddyFindPacket(place_ext_id=110, room_id=4).encode() == "%xt%bf%4%110%"
+    assert (
+        BuddyRequestPacket(penguin_id=1, nickname="alice", room_id=-1).encode()
+        == "%xt%br%-1%1%alice%"
+    )
+    assert (
+        BuddyAcceptPacket(buddy_id=2, nickname="bob", online=1, room_id=3).encode()
+        == "%xt%ba%3%2%bob%1%"
+    )
+    assert RemoveBuddyPacket(buddy_id=2, room_id=-1).encode() == "%xt%rb%-1%2%"
+    dual = DualXtPacket(
+        category=XtCategory.BUDDY,
+        handler=BuddyAction.BUDDY_REQUEST,
+        room_id=-1,
+        args=(2,),
+    ).encode()
+    assert dual == "%xt%b%br%-1%2%"
+    pkt = decode_packet(dual)
+    assert pkt.action == "b#br"
+    assert pkt.args == ("2",)
 
 
 def test_ignore_list_packets() -> None:

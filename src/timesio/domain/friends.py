@@ -1,11 +1,12 @@
-"""Friends presence spine: durable graph + Redis online / jump-target lookup.
+"""Friends presence spine + classic buddy-list domain façade.
 
 Full Friends-cp social plane stays deferred; this module is the typed store +
-presence query used by admin jump-target routes (and later XT friends handlers).
+presence query used by admin jump-target routes and ``b#`` XT buddy handlers.
 """
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -14,8 +15,15 @@ from sqlalchemy import and_, delete, or_, select
 from timesio.domain.presence import PresenceService
 from timesio.domain.registry import WorldInstance, WorldRegistry
 from timesio.enums import FriendshipStatus
+from timesio.errors import DomainError
 from timesio.infra.models.friendship import Friendship
 from timesio.infra.postgres import PostgresPort
+
+NicknameLookup = Callable[[int], Awaitable[str | None]]
+
+
+class FriendError(DomainError):
+    """Friend / buddy-list domain failure."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,6 +33,15 @@ class FriendshipEdge:
     penguin_id: int
     friend_id: int
     status: FriendshipStatus
+
+
+@dataclass(frozen=True, slots=True)
+class BuddyListEntry:
+    """Wire-facing accepted buddy row (nickname + online bit)."""
+
+    friend_id: int
+    nickname: str
+    online: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,7 +131,7 @@ class MemoryFriendStore:
         status: FriendshipStatus,
     ) -> FriendshipEdge:
         if penguin_id == friend_id:
-            raise ValueError("cannot friend self")
+            raise FriendError("cannot friend self")
         self.edges[(penguin_id, friend_id)] = status
         return FriendshipEdge(penguin_id=penguin_id, friend_id=friend_id, status=status)
 
@@ -174,7 +191,7 @@ class PostgresFriendStore:
         status: FriendshipStatus,
     ) -> FriendshipEdge:
         if penguin_id == friend_id:
-            raise ValueError("cannot friend self")
+            raise FriendError("cannot friend self")
         async with self.postgres.session() as session, session.begin():
             stmt = select(Friendship).where(
                 Friendship.penguin_id == penguin_id,
@@ -224,11 +241,24 @@ class PostgresFriendStore:
 
 @dataclass
 class FriendService:
-    """Domain façade: friend list / add-remove stubs / Redis presence + jump target."""
+    """Domain façade: buddy list / request-accept-remove / Redis presence + jump."""
 
     store: FriendStore = field(default_factory=MemoryFriendStore)
     presence: PresenceService | None = None
     registry: WorldRegistry | None = None
+    nicknames: dict[int, str] = field(default_factory=dict)
+    nickname_lookup: NicknameLookup | None = None
+
+    def bind_nicknames(self, nicknames: Mapping[int, str]) -> None:
+        self.nicknames = {int(pid): str(name) for pid, name in nicknames.items()}
+
+    async def resolve_nickname(self, penguin_id: int) -> str | None:
+        cached = self.nicknames.get(penguin_id)
+        if cached is not None:
+            return cached
+        if self.nickname_lookup is not None:
+            return await self.nickname_lookup(penguin_id)
+        return None
 
     async def list_friends(
         self,
@@ -245,13 +275,35 @@ class FriendService:
     ) -> FriendshipEdge | None:
         return await self.store.get_edge(penguin_id, friend_id)
 
+    async def list_buddy_entries(self, penguin_id: int) -> list[BuddyListEntry]:
+        """Accepted friends as ``id|nickname|online`` wire rows (nickname resolved)."""
+        rows: list[BuddyListEntry] = []
+        for edge, presence in await self.list_presence(penguin_id):
+            nickname = await self.resolve_nickname(edge.friend_id)
+            if nickname is None or not nickname:
+                nickname = str(edge.friend_id)
+            rows.append(
+                BuddyListEntry(
+                    friend_id=edge.friend_id,
+                    nickname=nickname,
+                    online=presence.online,
+                )
+            )
+        return rows
+
+    async def accepted_friend_ids(self, penguin_id: int) -> set[int]:
+        edges = await self.list_friends(penguin_id, status=FriendshipStatus.ACCEPTED)
+        return {edge.friend_id for edge in edges}
+
     async def add_friend(self, penguin_id: int, friend_id: int) -> FriendshipEdge:
-        """Stub: create a pending outbound request (no notify plane yet)."""
+        """Create a pending outbound request (no notify plane beyond XT handlers)."""
+        if penguin_id == friend_id:
+            raise FriendError("cannot friend self")
         existing = await self.store.get_edge(penguin_id, friend_id)
         if existing is not None and existing.status is FriendshipStatus.ACCEPTED:
             return existing
         if existing is not None and existing.status is FriendshipStatus.BLOCKED:
-            raise ValueError("friend edge is blocked")
+            raise FriendError("friend edge is blocked")
         return await self.store.upsert_edge(
             penguin_id,
             friend_id,
@@ -259,7 +311,7 @@ class FriendService:
         )
 
     async def accept_friend(self, penguin_id: int, friend_id: int) -> FriendshipEdge | None:
-        """Stub: accept inbound pending request and mirror an accepted reverse edge."""
+        """Accept inbound pending request and mirror an accepted reverse edge."""
         inbound = await self.store.get_edge(friend_id, penguin_id)
         if inbound is None or inbound.status is not FriendshipStatus.PENDING:
             return None
@@ -271,8 +323,21 @@ class FriendService:
         )
 
     async def remove_friend(self, penguin_id: int, friend_id: int) -> int:
-        """Stub: drop both directed edges for the pair."""
+        """Drop both directed edges for the pair."""
         return await self.store.remove_pair(penguin_id, friend_id)
+
+    async def find_place_ext_id(self, penguin_id: int, friend_id: int) -> int | None:
+        """Return online friend's place ``ext_id`` when accepted; else ``None``."""
+        edge = await self.store.get_edge(penguin_id, friend_id)
+        if edge is None or edge.status is not FriendshipStatus.ACCEPTED:
+            return None
+        presence = await self.presence_of(friend_id)
+        if not presence.online or presence.place is None:
+            return None
+        try:
+            return int(presence.place)
+        except ValueError:
+            return None
 
     async def resolve_world_id(self, penguin_id: int) -> str | None:
         """Locate the live world id via registry ``users:{id}`` membership when possible."""
@@ -353,11 +418,14 @@ class FriendService:
 
 
 __all__ = [
+    "BuddyListEntry",
+    "FriendError",
     "FriendJumpTarget",
     "FriendPresence",
     "FriendService",
     "FriendStore",
     "FriendshipEdge",
     "MemoryFriendStore",
+    "NicknameLookup",
     "PostgresFriendStore",
 ]

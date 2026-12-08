@@ -2,6 +2,13 @@
 
 from __future__ import annotations
 
+from timesio.protocol.handlers.buddy import (
+    BuddyAcceptBody,
+    BuddyFindBody,
+    BuddyRemoveBody,
+    BuddyRequestBody,
+    buddy_router,
+)
 from timesio.protocol.handlers.epf import (
     AddEpfItemBody,
     SetFieldOpStatusBody,
@@ -87,6 +94,7 @@ def build_world_router() -> PacketRouter:
     world_router.include_router(inventory_router)
     world_router.include_router(setting_router)
     world_router.include_router(mail_router)
+    world_router.include_router(buddy_router)
     world_router.include_router(ignore_router)
     world_router.include_router(stamp_router)
     world_router.include_router(epf_router)
@@ -102,6 +110,10 @@ __all__ = [
     "AddItemBody",
     "AddToyBody",
     "AdoptPuffleBody",
+    "BuddyAcceptBody",
+    "BuddyFindBody",
+    "BuddyRemoveBody",
+    "BuddyRequestBody",
     "DeleteMailBody",
     "DeleteMailFromPlayerBody",
     "EarnStampBody",
@@ -134,6 +146,7 @@ __all__ = [
     "SetFieldOpStatusBody",
     "TreatPuffleBody",
     "WalkPuffleBody",
+    "buddy_router",
     "build_world_router",
     "epf_router",
     "get_coins",

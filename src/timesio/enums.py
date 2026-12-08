@@ -110,6 +110,7 @@ class XtCategory(StrEnum):
     WADDLE = "z"
     IGLOO = "g"
     PUFFLE = "p"
+    BUDDY = "b"
     IGNORE = "n"
     NINJA = "ni"
     JUMP = "q"
@@ -261,6 +262,22 @@ class MailSendStatus(IntEnum):
     MAILBOX_FULL = 0
     OK = 1
     INSUFFICIENT_FUNDS = 2
+
+
+class BuddyAction(XtAction):
+    """Buddy / friends-list category (`b#`) — list, find, request, accept, remove.
+
+    Clean-room: public Club Penguin Protocol wiki Standard Packets + MIT Houdini
+    ``b#gb`` / ``b#bf`` / ``b#br`` / ``b#ba`` / ``b#rb`` contracts (not Timeline GPL).
+    Friends-cp social plane stays deferred; this is the classic buddy surface on
+    the existing FriendService / presence spine.
+    """
+
+    GET_BUDDIES = "gb"
+    BUDDY_FIND = "bf"
+    BUDDY_REQUEST = "br"
+    BUDDY_ACCEPT = "ba"
+    BUDDY_REMOVE = "rb"
 
 
 class IgnoreAction(XtAction):

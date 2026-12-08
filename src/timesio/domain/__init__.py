@@ -14,6 +14,8 @@ from timesio.domain.economy import (
     PostgresEconomyStore,
 )
 from timesio.domain.friends import (
+    BuddyListEntry,
+    FriendError,
     FriendJumpTarget,
     FriendPresence,
     FriendService,
@@ -113,12 +115,14 @@ __all__ = [
     "ChatSayResult",
     "ChatSayStatus",
     "ChatService",
+    "BuddyListEntry",
     "BuyFurnitureResult",
     "BuyItemResult",
     "DEFAULT_POSTCARD_COST",
     "EconomyService",
     "EarnedStamp",
     "EquipResult",
+    "FriendError",
     "FriendJumpTarget",
     "FriendPresence",
     "FriendService",
