@@ -145,6 +145,57 @@ class CoinLedgerReason(StrEnum):
     OTHER = "other"
 
 
+class ItemKind(StrEnum):
+    """Catalog kind for ``items.kind_code`` (clothing slots + awards)."""
+
+    COLOR = "color"
+    HEAD = "head"
+    FACE = "face"
+    NECK = "neck"
+    BODY = "body"
+    HAND = "hand"
+    FEET = "feet"
+    FLAG = "flag"
+    PHOTO = "photo"
+    AWARD = "award"
+    OTHER = "other"
+
+
+class StampDifficulty(StrEnum):
+    """Stamp difficulty vocabulary for ``stamps.difficulty_code``."""
+
+    EASY = "easy"
+    MEDIUM = "medium"
+    HARD = "hard"
+    EXTREME = "extreme"
+
+
+class FriendshipStatus(StrEnum):
+    """Durable friend-edge state (online flags stay in Redis)."""
+
+    PENDING = "pending"
+    ACCEPTED = "accepted"
+    BLOCKED = "blocked"
+
+
+class IglooPrivacy(StrEnum):
+    """Who may enter an igloo home."""
+
+    OPEN = "open"
+    FRIENDS = "friends"
+    PRIVATE = "private"
+
+
+class ModerationNoteKind(StrEnum):
+    """Staff note kinds on ``moderation_notes.kind_code`` (beside bans)."""
+
+    GENERAL = "general"
+    WARNING = "warning"
+    WATCH = "watch"
+    APPEAL = "appeal"
+    OTHER = "other"
+
+
 class AuthFailureKind(StrEnum):
     """Why credential login failed (always maps to wire ``LOGIN_FAIL``)."""
 

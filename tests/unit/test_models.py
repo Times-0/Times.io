@@ -1,4 +1,4 @@
-"""SQLAlchemy mapped class smoke tests (no live DB) — 3NF invariants."""
+"""SQLAlchemy mapped class smoke tests (no live DB) — 3NF + full schema invariants."""
 
 from __future__ import annotations
 
@@ -7,28 +7,71 @@ from timesio.infra.models import (
     Ban,
     CoinBalance,
     CoinLedgerEntry,
+    Floor,
+    Friendship,
+    FurnitureType,
+    IglooHome,
+    IglooPlacement,
+    IglooType,
+    InventoryEntry,
+    Item,
     Membership,
+    ModerationNote,
+    NinjaProgress,
+    OwnedFloor,
+    OwnedFurniture,
+    OwnedIglooType,
     Penguin,
     PenguinProfile,
+    PenguinStamp,
+    Place,
+    Puffle,
+    PuffleType,
+    Stamp,
+    StampCategory,
     World,
+)
+
+EXPECTED_TABLES = frozenset(
+    {
+        "penguins",
+        "penguin_profiles",
+        "memberships",
+        "bans",
+        "coin_balances",
+        "coin_ledger",
+        "worlds",
+        "items",
+        "places",
+        "floors",
+        "furniture_types",
+        "igloo_types",
+        "puffle_types",
+        "stamp_categories",
+        "stamps",
+        "inventory",
+        "owned_floors",
+        "owned_furniture",
+        "owned_igloo_types",
+        "penguin_stamps",
+        "friendships",
+        "igloo_homes",
+        "igloo_placements",
+        "puffles",
+        "ninja_progress",
+        "moderation_notes",
+    }
 )
 
 
 def test_mapped_tables_registered() -> None:
     tables = Base.metadata.tables
-    assert "penguins" in tables
-    assert "penguin_profiles" in tables
-    assert "memberships" in tables
-    assert "bans" in tables
-    assert "coin_balances" in tables
-    assert "coin_ledger" in tables
-    assert "worlds" in tables
+    for name in EXPECTED_TABLES:
+        assert name in tables, f"missing mapped table {name}"
     assert Penguin.__tablename__ == "penguins"
-    assert PenguinProfile.__tablename__ == "penguin_profiles"
-    assert Membership.__tablename__ == "memberships"
-    assert Ban.__tablename__ == "bans"
-    assert CoinBalance.__tablename__ == "coin_balances"
-    assert CoinLedgerEntry.__tablename__ == "coin_ledger"
+    assert Place.__tablename__ == "places"
+    assert Item.__tablename__ == "items"
+    assert InventoryEntry.__tablename__ == "inventory"
     assert World.__tablename__ == "worlds"
 
 
@@ -66,3 +109,84 @@ def test_foreign_keys_point_at_penguins() -> None:
 def test_ledger_uses_reason_code_not_reason() -> None:
     assert "reason_code" in CoinLedgerEntry.__table__.c
     assert "reason" not in CoinLedgerEntry.__table__.c
+
+
+def test_catalog_and_ownership_foreign_keys() -> None:
+    place_item_fks = [
+        fk for fk in Place.__table__.foreign_keys if fk.parent.name == "required_item_id"
+    ]
+    assert len(place_item_fks) == 1
+    assert place_item_fks[0].column.table.name == "items"
+
+    inv_fks = {fk.parent.name: fk.column.table.name for fk in InventoryEntry.__table__.foreign_keys}
+    assert inv_fks["penguin_id"] == "penguins"
+    assert inv_fks["item_id"] == "items"
+
+    owned_floor_fks = {fk.parent.name: fk.column.table.name for fk in OwnedFloor.__table__.foreign_keys}
+    assert owned_floor_fks == {"penguin_id": "penguins", "floor_id": "floors"}
+
+    owned_furn_fks = {
+        fk.parent.name: fk.column.table.name for fk in OwnedFurniture.__table__.foreign_keys
+    }
+    assert owned_furn_fks == {"penguin_id": "penguins", "furniture_type_id": "furniture_types"}
+
+    owned_igloo_fks = {
+        fk.parent.name: fk.column.table.name for fk in OwnedIglooType.__table__.foreign_keys
+    }
+    assert owned_igloo_fks == {"penguin_id": "penguins", "igloo_type_id": "igloo_types"}
+
+    stamp_fk = next(iter(Stamp.__table__.foreign_keys))
+    assert stamp_fk.column.table.name == "stamp_categories"
+
+    penguin_stamp_fks = {
+        fk.parent.name: fk.column.table.name for fk in PenguinStamp.__table__.foreign_keys
+    }
+    assert penguin_stamp_fks == {"penguin_id": "penguins", "stamp_id": "stamps"}
+
+    friendship_fks = {
+        fk.parent.name: fk.column.table.name for fk in Friendship.__table__.foreign_keys
+    }
+    assert friendship_fks == {"penguin_id": "penguins", "friend_id": "penguins"}
+
+    home_fks = {fk.parent.name: fk.column.table.name for fk in IglooHome.__table__.foreign_keys}
+    assert home_fks["penguin_id"] == "penguins"
+    assert home_fks["igloo_type_id"] == "igloo_types"
+    assert home_fks["floor_id"] == "floors"
+
+    placement_fks = {
+        fk.parent.name: fk.column.table.name for fk in IglooPlacement.__table__.foreign_keys
+    }
+    assert placement_fks["penguin_id"] == "igloo_homes"
+    assert placement_fks["furniture_type_id"] == "furniture_types"
+
+    puffle_fks = {fk.parent.name: fk.column.table.name for fk in Puffle.__table__.foreign_keys}
+    assert puffle_fks == {"penguin_id": "penguins", "puffle_type_id": "puffle_types"}
+
+    ninja_fk = next(iter(NinjaProgress.__table__.foreign_keys))
+    assert ninja_fk.column.table.name == "penguins"
+
+    note_fks = {
+        fk.parent.name: fk.column.table.name for fk in ModerationNote.__table__.foreign_keys
+    }
+    assert note_fks == {"penguin_id": "penguins", "author_id": "penguins"}
+
+
+def test_catalog_primary_keys_are_client_ids() -> None:
+    assert list(Item.__table__.primary_key.columns.keys()) == ["id"]
+    assert list(Place.__table__.primary_key.columns.keys()) == ["ext_id"]
+    assert list(Floor.__table__.primary_key.columns.keys()) == ["id"]
+    assert list(FurnitureType.__table__.primary_key.columns.keys()) == ["id"]
+    assert list(IglooType.__table__.primary_key.columns.keys()) == ["id"]
+    assert list(PuffleType.__table__.primary_key.columns.keys()) == ["id"]
+    assert list(StampCategory.__table__.primary_key.columns.keys()) == ["id"]
+    assert list(Stamp.__table__.primary_key.columns.keys()) == ["id"]
+
+
+def test_enum_backed_code_columns_present() -> None:
+    assert "kind_code" in Item.__table__.c
+    assert "kind_code" in Place.__table__.c
+    assert "difficulty_code" in Stamp.__table__.c
+    assert "status_code" in Friendship.__table__.c
+    assert "privacy_code" in IglooHome.__table__.c
+    assert "kind_code" in ModerationNote.__table__.c
+    assert "reason_code" in Ban.__table__.c

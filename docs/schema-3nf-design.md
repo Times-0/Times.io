@@ -1,12 +1,16 @@
-# Postgres schema 3NF design (green)
+# Postgres schema 3NF design (Phase A core)
 
-Canonical copy also lives in the Times.io project store:
+Canonical **full** schema (catalogs, inventory, stamps, friends, igloo/puffle placeholders, moderation notes, store boundaries) lives in:
+
+**[`docs/schema-architecture.md`](./schema-architecture.md)**
+
+Project-store companion:
 `/cursor/stores/bc-dd463132-14d5-4ace-849f-322ace37b4ad/docs/schema-3nf-design.md`.
 
-**Status:** locked design for Phase A foundations (2026-12-07 PT).  
+**Status:** locked design for Phase A foundations (2026-12-07 PT); extended by full architecture doc.  
 **Constraint:** 3NF green schema — not a Timeline MySQL clone.
 
-## Core tables
+## Core tables (Phase A)
 
 | Table | Theme |
 |-------|-------|
@@ -18,12 +22,15 @@ Canonical copy also lives in the Times.io project store:
 | `coin_ledger` | Append-only deltas (`reason_code` enum values) |
 | `worlds` | Durable world registry |
 
-## Explicitly not Postgres (world + room)
+## Explicitly not Postgres (world + room runtime)
 
-- Room catalog → crumb JSON / `RoomDefinition`
-- Occupancy / broadcast → world memory
+- Live room **occupancy** / broadcast → world memory
 - Presence / confirm tokens / population → Redis
+- Live `internal_id` instances → world memory (`ext_id` is catalog on `places`)
+
+Place / item / floor catalogs **are** Postgres SoR (secondary core); crumb JSON packs seed/import them — see architecture doc §1 and §4.
 
 ## Migration
 
-Alembic `20261208_0003_schema_3nf_core` backfills from the stub `penguins` columns, then drops demoted fields (`nickname`, `moderator`, `is_member`, `coins_balance`, `language`, `color`, `banned_until`).
+- Alembic `20261208_0003_schema_3nf_core` — Phase A 3NF split + backfill.
+- Alembic `20261208_0004_full_schema_catalogs` — catalogs + ownership + placeholders (`schema-architecture.md`).

@@ -69,7 +69,11 @@ class LoginGateway(Gateway):
 
         from timesio.auth.repository import PostgresAuthRepository
 
-        worlds = WorldDirectory(settings=settings, presence=presence)
+        worlds = WorldDirectory(
+            settings=settings,
+            presence=presence,
+            postgres=self.postgres,
+        )
         arenas: set[LoginArena] = set()
         for raw in settings.allowed_login_arenas():
             try:
