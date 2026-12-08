@@ -11,6 +11,7 @@ from typing import Annotated, Any, Union, get_args, get_origin, get_type_hints
 from pydantic import BaseModel, ValidationError
 
 from timesio.enums import (
+    BuddyAction,
     Capability,
     ConnectionPhase,
     EpfAction,
@@ -65,6 +66,7 @@ _CATEGORY_FOR_ACTION: dict[type[XtAction], XtCategory] = {
     InventoryAction: XtCategory.INVENTORY,
     SettingAction: XtCategory.SETTING,
     MailAction: XtCategory.MAIL,
+    BuddyAction: XtCategory.BUDDY,
     IgnoreAction: XtCategory.IGNORE,
     StampAction: XtCategory.STAMP,
     EpfAction: XtCategory.EPF,

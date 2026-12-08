@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from timesio.domain.chat import ChatService
 from timesio.domain.economy import EconomyService, MemoryEconomyStore
 from timesio.domain.epf import EpfService
+from timesio.domain.friends import FriendService
 from timesio.domain.furniture import FurnitureService
 from timesio.domain.igloo import IglooService
 from timesio.domain.ignore import IgnoreService
@@ -62,6 +63,7 @@ class WorldEngine:
     furniture: FurnitureService | None = None
     inventory: InventoryService | None = None
     mail: MailService | None = None
+    friends: FriendService | None = None
     ignore: IgnoreService | None = None
     stamps: StampService | None = None
     epf: EpfService | None = None
@@ -138,6 +140,17 @@ class WorldEngine:
 
         if self.mail is None:
             self.mail = MailService()
+
+        if self.friends is None:
+            self.friends = FriendService(
+                presence=self.presence,
+                registry=self.registry,
+            )
+        else:
+            if self.friends.presence is None and self.presence is not None:
+                self.friends.presence = self.presence
+            if self.friends.registry is None and self.registry is not None:
+                self.friends.registry = self.registry
 
         if self.ignore is None:
             self.ignore = IgnoreService()
