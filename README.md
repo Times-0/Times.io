@@ -21,7 +21,7 @@ Pre-alpha scaffold. Current focus: **world + room foundations** (join/leave, cap
 | Logging | structlog |
 | Tests | pytest + pytest-asyncio |
 
-`requires-python = ">=3.14"`. CI installs 3.14 via `actions/setup-python` (`allow-prereleases: true`) when the runner image does not yet ship it.
+`requires-python = ">=3.14"`. Tooling uses **uv** (`uv.lock`, `uv sync`, `uv run`). CI installs uv via `astral-sh/setup-uv` and syncs the locked environment on Python 3.14.
 
 ### Git note (SHA-256 object format)
 
@@ -68,17 +68,17 @@ tests/
 ## Development
 
 ```bash
-# Prefer 3.14 (uv example)
+# Install Python 3.14 (if needed) and sync the locked env + project (editable)
 uv python install 3.14
-uv venv --python 3.14 .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
-pytest
-ruff check src tests
-mypy
+uv sync
+
+# Run tools through uv
+uv run pytest
+uv run ruff check src tests
+uv run mypy
 ```
 
-Optional: `alembic upgrade head` once Postgres is up (green schema stub only).
+Optional: `uv run alembic upgrade head` once Postgres is up (green schema stub only).
 
 ## License
 
