@@ -1,64 +1,20 @@
-"""In-room user actions (`u#sp` / `sf` / `sa` / `se` / `ss` / `sb`)."""
+"""In-room presence handlers (`u#sp` / `sf` / `sa` / `se` / `ss` / `sb`)."""
 
 from __future__ import annotations
-
-from pydantic import BaseModel, ConfigDict
 
 from timesio.domain.session import Session
 from timesio.domain.world import WorldEngine
 from timesio.enums import ConnectionPhase, UserAction
 from timesio.protocol.codec import DecodedPacket
+from timesio.protocol.handlers.user import (
+    SendActionBody,
+    SendEmoteBody,
+    SendFrameBody,
+    SendPositionBody,
+    SendSafeBody,
+    SendSnowballBody,
+)
 from timesio.protocol.handlers.user.router import user_router
-
-
-class SendPositionBody(BaseModel):
-    """``u#sp`` — x, y."""
-
-    model_config = ConfigDict(frozen=True)
-
-    x: int
-    y: int
-
-
-class SendFrameBody(BaseModel):
-    """``u#sf`` — frame id."""
-
-    model_config = ConfigDict(frozen=True)
-
-    frame: int
-
-
-class SendActionBody(BaseModel):
-    """``u#sa`` — action id."""
-
-    model_config = ConfigDict(frozen=True)
-
-    action_id: int
-
-
-class SendEmoteBody(BaseModel):
-    """``u#se`` — emote id."""
-
-    model_config = ConfigDict(frozen=True)
-
-    emote_id: int
-
-
-class SendSafeBody(BaseModel):
-    """``u#ss`` — safe-message id."""
-
-    model_config = ConfigDict(frozen=True)
-
-    safe_id: int
-
-
-class SendSnowballBody(BaseModel):
-    """``u#sb`` — target x, y."""
-
-    model_config = ConfigDict(frozen=True)
-
-    x: int
-    y: int
 
 
 @user_router.on(UserAction.SEND_POSITION, phases=(ConnectionPhase.WORLD,))
@@ -128,12 +84,6 @@ async def send_snowball(
 
 
 __all__ = [
-    "SendActionBody",
-    "SendEmoteBody",
-    "SendFrameBody",
-    "SendPositionBody",
-    "SendSafeBody",
-    "SendSnowballBody",
     "send_action",
     "send_emote",
     "send_frame",

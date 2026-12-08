@@ -1,8 +1,6 @@
-"""Join-server handlers (`j#js`) — confirm bind + world attach."""
+"""``j#js`` join-server handler — confirm bind + world attach."""
 
 from __future__ import annotations
-
-from pydantic import BaseModel, ConfigDict
 
 from timesio.auth.player_load import PlayerLoader
 from timesio.domain.presence import PresenceService
@@ -11,16 +9,8 @@ from timesio.domain.world import WorldEngine
 from timesio.enums import AuthFailureKind, JoinAction
 from timesio.errors import AuthError
 from timesio.protocol.codec import DecodedPacket
+from timesio.protocol.handlers.join import JoinServerBody
 from timesio.protocol.handlers.join.router import join_router
-
-
-class JoinServerBody(BaseModel):
-    """``j#js`` args: penguin id + confirm token."""
-
-    model_config = ConfigDict(frozen=True)
-
-    penguin_id: int = 1
-    confirm_token: str = ""
 
 
 @join_router.on(JoinAction.JOIN_SERVER)
@@ -80,7 +70,4 @@ async def _bind_player_from_confirm(
     return True
 
 
-__all__ = [
-    "JoinServerBody",
-    "join_server",
-]
+__all__ = ["join_server"]

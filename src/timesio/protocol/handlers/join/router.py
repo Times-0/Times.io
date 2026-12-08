@@ -1,4 +1,4 @@
-"""Join-category (`j#`) packet router."""
+"""Join-category PacketRouter (`j#`)."""
 
 from __future__ import annotations
 

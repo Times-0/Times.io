@@ -1,18 +1,77 @@
-"""User-category handlers (`u#`) — heartbeat + in-room movement/emotes.
+"""User-category (`u#`) package — heartbeat + in-room presence actions.
 
-Shared category types/helpers live here; per-opcode handlers stay in sibling modules.
+Holds shared category body types and re-exports the public surface.
+Per-opcode handlers register from sibling modules.
 """
 
 from __future__ import annotations
 
-from timesio.protocol.handlers.user.heartbeat import HeartbeatBody, heartbeat
-from timesio.protocol.handlers.user.room_actions import (
-    SendActionBody,
-    SendEmoteBody,
-    SendFrameBody,
-    SendPositionBody,
-    SendSafeBody,
-    SendSnowballBody,
+from pydantic import BaseModel, ConfigDict
+
+from timesio.protocol.handlers.user.router import user_router
+
+
+class HeartbeatBody(BaseModel):
+    """``u#h`` — room id comes from the XT room token when present."""
+
+    model_config = ConfigDict(frozen=True)
+
+    room_id: int = -1
+
+
+class SendPositionBody(BaseModel):
+    """``u#sp`` — x, y."""
+
+    model_config = ConfigDict(frozen=True)
+
+    x: int
+    y: int
+
+
+class SendFrameBody(BaseModel):
+    """``u#sf`` — frame id."""
+
+    model_config = ConfigDict(frozen=True)
+
+    frame: int
+
+
+class SendActionBody(BaseModel):
+    """``u#sa`` — action id."""
+
+    model_config = ConfigDict(frozen=True)
+
+    action_id: int
+
+
+class SendEmoteBody(BaseModel):
+    """``u#se`` — emote id."""
+
+    model_config = ConfigDict(frozen=True)
+
+    emote_id: int
+
+
+class SendSafeBody(BaseModel):
+    """``u#ss`` — safe-message id."""
+
+    model_config = ConfigDict(frozen=True)
+
+    safe_id: int
+
+
+class SendSnowballBody(BaseModel):
+    """``u#sb`` — target x, y."""
+
+    model_config = ConfigDict(frozen=True)
+
+    x: int
+    y: int
+
+
+# Handlers import bodies from this package; load them after bodies are defined.
+from timesio.protocol.handlers.user.heartbeat import heartbeat  # noqa: E402
+from timesio.protocol.handlers.user.room_actions import (  # noqa: E402
     send_action,
     send_emote,
     send_frame,
@@ -20,7 +79,6 @@ from timesio.protocol.handlers.user.room_actions import (
     send_safe,
     send_snowball,
 )
-from timesio.protocol.handlers.user.router import user_router
 
 __all__ = [
     "HeartbeatBody",

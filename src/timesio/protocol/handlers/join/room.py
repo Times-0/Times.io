@@ -1,25 +1,14 @@
-"""Join-room handlers (`j#jr`)."""
+"""``j#jr`` join-room handler."""
 
 from __future__ import annotations
-
-from pydantic import BaseModel, ConfigDict
 
 from timesio.domain.session import Session
 from timesio.domain.world import WorldEngine
 from timesio.enums import JoinAction
 from timesio.errors import WireError
 from timesio.protocol.codec import DecodedPacket
+from timesio.protocol.handlers.join import JoinRoomBody
 from timesio.protocol.handlers.join.router import join_router
-
-
-class JoinRoomBody(BaseModel):
-    """``j#jr`` args: x, y, room external id."""
-
-    model_config = ConfigDict(frozen=True)
-
-    x: int = 0
-    y: int = 0
-    ext_id: int
 
 
 @join_router.on(JoinAction.JOIN_ROOM)
@@ -38,7 +27,4 @@ async def join_room(
         await session.write(engine.rooms.error_message(result))
 
 
-__all__ = [
-    "JoinRoomBody",
-    "join_room",
-]
+__all__ = ["join_room"]

@@ -1,4 +1,4 @@
-"""User-category (`u#`) packet router."""
+"""User-category PacketRouter (`u#`)."""
 
 from __future__ import annotations
 

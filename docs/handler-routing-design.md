@@ -73,18 +73,18 @@ So a “Room based router” in the product sense usually means **`j#` (join)** 
 ## Proposed API (sketch)
 
 ```python
+# protocol/handlers/join/__init__.py — category bodies + public exports
+class JoinRoomBody(BaseModel): ...
+from .router import join_router
+from .room import join_room  # registers on join_router; imports JoinRoomBody from package
+
 # protocol/handlers/join/router.py
 join_router = PacketRouter(prefix=XtCategory.JOIN, phases=(...))
 
-# protocol/handlers/join/room.py — per-opcode handler module
+# protocol/handlers/join/room.py — per-opcode handler only
 @join_router.on(JoinAction.JOIN_ROOM)
 async def join_room(body: JoinRoomBody, session: Session, engine: WorldEngine) -> None:
     ...
-
-# protocol/handlers/join/__init__.py — exports + optional shared category types/helpers
-from .router import join_router
-from .room import JoinRoomBody, join_room
-from .server import JoinServerBody, join_server
 
 # protocol/handlers/__init__.py
 world_router = PacketRouter()
