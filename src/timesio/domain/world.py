@@ -20,6 +20,7 @@ from timesio.domain.ninja import NinjaService
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.presence import PresenceService
 from timesio.domain.puffle import PuffleService
+from timesio.domain.redeem import RedeemService
 from timesio.domain.registry import WorldRegistry
 from timesio.domain.room import JoinResult, RoomDefinition, RoomService
 from timesio.domain.session import Session
@@ -72,6 +73,7 @@ class WorldEngine:
     epf: EpfService | None = None
     toys: ToyService | None = None
     ninja: NinjaService | None = None
+    redeem: RedeemService | None = None
     sync: SyncDispatcher | None = None
 
     def __post_init__(self) -> None:
@@ -179,6 +181,17 @@ class WorldEngine:
 
         if self.ninja is None:
             self.ninja = NinjaService()
+
+        if self.redeem is None:
+            self.redeem = RedeemService(
+                inventory=self.inventory,
+                economy=self.economy,
+            )
+        else:
+            if self.redeem.inventory is None:
+                self.redeem.bind_inventory(self.inventory)
+            if self.redeem.economy is None:
+                self.redeem.bind_economy(self.economy)
 
         if self.sync is not None:
             self.sync.subscribe(self._on_sync_invalidate)

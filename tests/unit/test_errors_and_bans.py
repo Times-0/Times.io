@@ -33,6 +33,9 @@ def test_wire_error_codes_unique_and_include_bans() -> None:
     assert WireError.INSUFFICIENT_FUNDS == 401
     assert WireError.ITEM_NOT_FOUND == 402
     assert WireError.MAX_QUANTITY == 403
+    assert WireError.REDEEM_CODE_INVALID == 720
+    assert WireError.REDEEM_CODE_USED == 721
+    assert WireError.REDEEM_CODE_EXPIRED == 726
 
 
 def test_error_packet_accepts_wire_error_enum() -> None:

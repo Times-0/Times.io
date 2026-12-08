@@ -1107,6 +1107,76 @@ class LoadPlayerPacket(XtPacket):
         return ("lp", self.room_id, self.player_string, self.penguin_id, *self.zeros)
 
 
+# --- Redemption codes (single-form outbound; inbound is ``red#``) ---
+
+
+class JoinRedeemPacket(XtPacket):
+    """Join-redeem ack: ``%xt%rjs%<room>%<books>%<server>%<member>%``."""
+
+    redeemed_books: str = ""
+    server_name: str = "timesio"
+    is_member: int = 0
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return (
+            "rjs",
+            self.room_id,
+            self.redeemed_books,
+            self.server_name,
+            self.is_member,
+        )
+
+
+class RedeemCodePacket(XtPacket):
+    """Standard redeem reply: ``%xt%rsc%<room>%<type>%<awards>%<coins>%``."""
+
+    code_type: str
+    awards: str = ""
+    coins: int | str = 0
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("rsc", self.room_id, self.code_type, self.awards, self.coins)
+
+
+class RedeemCatalogPreviewPacket(XtPacket):
+    """Catalog / treasure-book preview: ``%xt%rsc%<room>%treasurebook%…%``."""
+
+    unlock_count: int
+    owned_ids: str = ""
+    catalog_redeem_count: int = 0
+    reserved: int = 0
+    has_awards: int = 0
+    awards: str = ""
+    room_id: int = -1
+    wire_type: str = "treasurebook"
+
+    def parts(self) -> tuple[object, ...]:
+        return (
+            "rsc",
+            self.room_id,
+            self.wire_type,
+            self.unlock_count,
+            self.owned_ids,
+            self.catalog_redeem_count,
+            self.reserved,
+            self.has_awards,
+            self.awards,
+        )
+
+
+class RedeemCatalogCartPacket(XtPacket):
+    """Treasure-book cart result: ``%xt%rscrt%<room>%<awards>%<coins>%``."""
+
+    awards: str = ""
+    coins: int | str = ""
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("rscrt", self.room_id, self.awards, self.coins)
+
+
 # --- Dual-form helper for category#handler opcodes ---
 
 

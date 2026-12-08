@@ -122,6 +122,7 @@ class XtCategory(StrEnum):
     TOY = "t"
     MODERATION = "o"
     REFRESH = "r"
+    REDEEM = "red"
     ERROR = "e"
 
 
@@ -198,6 +199,20 @@ class RefreshAction(XtAction):
     """Refresh / client sync category (`r#`)."""
 
     GET_COINS = "gtc"
+
+
+class RedeemAction(XtAction):
+    """Redemption-code category (`red#`) — join, redeem, catalog cart.
+
+    Clean-room: MIT Houdini ``XTPacket(..., ext='red')`` contracts for
+    ``rjs`` / ``rsc`` / ``rscrt`` (not Timeline GPL). Wire category is ``red``
+    (distinct from refresh ``r#gtc``). AS2 covers standard codes; AS3 also
+    covers CATALOG / treasure-book cart selection.
+    """
+
+    JOIN_REDEEM = "rjs"
+    REDEEM_CODE = "rsc"
+    REDEEM_CATALOG_CART = "rscrt"
 
 
 class PuffleAction(XtAction):
@@ -498,6 +513,16 @@ class ModerationToolStatus(StrEnum):
     INVALID_TARGET = "invalid_target"
 
 
+class RedeemCodeType(StrEnum):
+    """Redemption code kind vocabulary (``redemption_codes.type_code``)."""
+
+    STANDARD = "STANDARD"
+    CATALOG = "CATALOG"
+    GOLDEN = "GOLDEN"
+    CARD = "CARD"
+    INNOCENT = "INNOCENT"
+
+
 class CoinLedgerReason(StrEnum):
     """Append-only coin ledger reason vocabulary (no free-form magic strings)."""
 
@@ -510,6 +535,7 @@ class CoinLedgerReason(StrEnum):
     PUFFLE_ADOPT = "puffle_adopt"
     FURNITURE_BUY = "furniture_buy"
     POSTAL_STAMP = "postal_stamp"
+    REDEMPTION = "redemption"
     OTHER = "other"
 
 

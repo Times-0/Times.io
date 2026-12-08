@@ -18,6 +18,12 @@ from timesio.infra.models.penguin import Penguin
 from timesio.infra.models.place import Place
 from timesio.infra.models.profile import PenguinProfile
 from timesio.infra.models.puffle import Puffle, PuffleType
+from timesio.infra.models.redeem import (
+    PenguinRedemptionBook,
+    PenguinRedemptionCode,
+    RedemptionCode,
+    RedemptionCodeItem,
+)
 from timesio.infra.models.stamp import PenguinStamp, Stamp, StampCategory
 from timesio.infra.models.toy import OwnedToy
 from timesio.infra.models.world import World
@@ -48,11 +54,15 @@ __all__ = [
     "Penguin",
     "PenguinMail",
     "PenguinProfile",
+    "PenguinRedemptionBook",
+    "PenguinRedemptionCode",
     "PenguinStamp",
     "Place",
     "PostcardType",
     "Puffle",
     "PuffleType",
+    "RedemptionCode",
+    "RedemptionCodeItem",
     "Stamp",
     "StampCategory",
     "World",
