@@ -3,7 +3,16 @@
 from __future__ import annotations
 
 from timesio.protocol.handlers.join import JoinRoomBody, JoinServerBody, join_router
-from timesio.protocol.handlers.user import HeartbeatBody, user_router
+from timesio.protocol.handlers.user import (
+    HeartbeatBody,
+    SendActionBody,
+    SendEmoteBody,
+    SendFrameBody,
+    SendPositionBody,
+    SendSafeBody,
+    SendSnowballBody,
+    user_router,
+)
 from timesio.protocol.router import PacketRouter
 
 
@@ -19,6 +28,12 @@ __all__ = [
     "HeartbeatBody",
     "JoinRoomBody",
     "JoinServerBody",
+    "SendActionBody",
+    "SendEmoteBody",
+    "SendFrameBody",
+    "SendPositionBody",
+    "SendSafeBody",
+    "SendSnowballBody",
     "build_world_router",
     "join_router",
     "user_router",

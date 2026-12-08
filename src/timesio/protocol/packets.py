@@ -91,6 +91,77 @@ class HeartbeatPacket(XtPacket):
         return ("h", self.room_id)
 
 
+# --- In-room user broadcasts (single-form outbound opcodes) ---
+
+
+class SendPositionPacket(XtPacket):
+    """Move broadcast: ``%xt%sp%<room>%<penguin_id>%<x>%<y>%``."""
+
+    room_id: int
+    penguin_id: int
+    x: int
+    y: int
+
+    def parts(self) -> tuple[object, ...]:
+        return ("sp", self.room_id, self.penguin_id, self.x, self.y)
+
+
+class SendFramePacket(XtPacket):
+    """Frame broadcast: ``%xt%sf%<room>%<penguin_id>%<frame>%``."""
+
+    room_id: int
+    penguin_id: int
+    frame: int
+
+    def parts(self) -> tuple[object, ...]:
+        return ("sf", self.room_id, self.penguin_id, self.frame)
+
+
+class SendActionPacket(XtPacket):
+    """Action broadcast: ``%xt%sa%<room>%<penguin_id>%<action_id>%``."""
+
+    room_id: int
+    penguin_id: int
+    action_id: int
+
+    def parts(self) -> tuple[object, ...]:
+        return ("sa", self.room_id, self.penguin_id, self.action_id)
+
+
+class SendEmotePacket(XtPacket):
+    """Emote broadcast: ``%xt%se%<room>%<penguin_id>%<emote_id>%``."""
+
+    room_id: int
+    penguin_id: int
+    emote_id: int
+
+    def parts(self) -> tuple[object, ...]:
+        return ("se", self.room_id, self.penguin_id, self.emote_id)
+
+
+class SendSafePacket(XtPacket):
+    """Safe-message broadcast: ``%xt%ss%<room>%<penguin_id>%<safe_id>%``."""
+
+    room_id: int
+    penguin_id: int
+    safe_id: int
+
+    def parts(self) -> tuple[object, ...]:
+        return ("ss", self.room_id, self.penguin_id, self.safe_id)
+
+
+class SendSnowballPacket(XtPacket):
+    """Snowball broadcast: ``%xt%sb%<room>%<penguin_id>%<x>%<y>%``."""
+
+    room_id: int
+    penguin_id: int
+    x: int
+    y: int
+
+    def parts(self) -> tuple[object, ...]:
+        return ("sb", self.room_id, self.penguin_id, self.x, self.y)
+
+
 # --- Join-server spine stubs ---
 
 

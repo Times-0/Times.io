@@ -17,6 +17,6 @@ Login XML, protocol validation, presence seams, settings/admin, gateway phases, 
 
 ## Remaining (next slices — not unfinished basics)
 
-- Phase B: `u#sp`/`sf`/`sa`/`se`/`sb` handlers + room broadcast vertical slice
-- Auth confirm-token path (still stubbed)
+- Phase B world+room vertical slice (join/leave/capacity/broadcast + `u#sp`/`sf`/`sa`/`se`/`ss`/`sb`) — this PR
+- Auth confirm-token path + profile-backed `PlayerRuntime` load (still stubbed fabricate on `j#js`)
 - Chat / match / later schema (inventory, igloo, …) per build priority + `docs/deferred-pipeline.md`

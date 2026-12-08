@@ -15,7 +15,14 @@ from timesio.protocol.packets import (
     ErrorPacket,
     JoinRoomPacket,
     RemovePlayerPacket,
+    SendActionPacket,
+    SendEmotePacket,
+    SendFramePacket,
+    SendPositionPacket,
+    SendSafePacket,
+    SendSnowballPacket,
     WireEncodable,
+    XtPacket,
 )
 
 
@@ -260,6 +267,110 @@ class RoomService:
             await other.write(packet)
             delivered.append(other)
         return delivered
+
+    def _require_in_room(self, session: Session) -> tuple[PlayerRuntime, Room] | None:
+        player = session.player
+        if player is None:
+            return None
+        room = self.room_of(player.penguin_id)
+        if room is None:
+            return None
+        return player, room
+
+    async def _broadcast_user_action(
+        self,
+        session: Session,
+        packet: XtPacket,
+        *,
+        exclude_self: bool = False,
+    ) -> list[Session]:
+        bound = self._require_in_room(session)
+        if bound is None:
+            return []
+        _player, room = bound
+        return await self.broadcast(
+            room,
+            packet,
+            exclude=session if exclude_self else None,
+        )
+
+    async def move(self, session: Session, x: int, y: int) -> list[Session]:
+        """Update position and broadcast ``sp`` to the room (including sender)."""
+        bound = self._require_in_room(session)
+        if bound is None:
+            return []
+        player, room = bound
+        player.x = x
+        player.y = y
+        packet = SendPositionPacket(
+            room_id=room.internal_id,
+            penguin_id=player.penguin_id,
+            x=x,
+            y=y,
+        )
+        return await self._broadcast_user_action(session, packet)
+
+    async def set_frame(self, session: Session, frame: int) -> list[Session]:
+        bound = self._require_in_room(session)
+        if bound is None:
+            return []
+        player, room = bound
+        player.frame = frame
+        packet = SendFramePacket(
+            room_id=room.internal_id,
+            penguin_id=player.penguin_id,
+            frame=frame,
+        )
+        return await self._broadcast_user_action(session, packet)
+
+    async def send_action(self, session: Session, action_id: int) -> list[Session]:
+        bound = self._require_in_room(session)
+        if bound is None:
+            return []
+        player, room = bound
+        packet = SendActionPacket(
+            room_id=room.internal_id,
+            penguin_id=player.penguin_id,
+            action_id=action_id,
+        )
+        return await self._broadcast_user_action(session, packet)
+
+    async def send_emote(self, session: Session, emote_id: int) -> list[Session]:
+        bound = self._require_in_room(session)
+        if bound is None:
+            return []
+        player, room = bound
+        packet = SendEmotePacket(
+            room_id=room.internal_id,
+            penguin_id=player.penguin_id,
+            emote_id=emote_id,
+        )
+        return await self._broadcast_user_action(session, packet)
+
+    async def send_safe(self, session: Session, safe_id: int) -> list[Session]:
+        bound = self._require_in_room(session)
+        if bound is None:
+            return []
+        player, room = bound
+        packet = SendSafePacket(
+            room_id=room.internal_id,
+            penguin_id=player.penguin_id,
+            safe_id=safe_id,
+        )
+        return await self._broadcast_user_action(session, packet)
+
+    async def send_snowball(self, session: Session, x: int, y: int) -> list[Session]:
+        bound = self._require_in_room(session)
+        if bound is None:
+            return []
+        player, room = bound
+        packet = SendSnowballPacket(
+            room_id=room.internal_id,
+            penguin_id=player.penguin_id,
+            x=x,
+            y=y,
+        )
+        return await self._broadcast_user_action(session, packet)
 
     async def disconnect(self, session: Session) -> LeaveResult:
         """Single cleanup path: leave room (match leave hooks later)."""

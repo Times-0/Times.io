@@ -79,6 +79,60 @@ async def test_typed_heartbeat_and_invalid_body() -> None:
     assert bad is False
 
 
+@pytest.mark.asyncio
+async def test_typed_movement_and_emote_handlers() -> None:
+    engine = WorldEngine(world_id="1", capacity=50)
+    player = PlayerRuntime(penguin_id=1, nickname="one")
+    session = memory_session("s", player)
+    other = memory_session("o", PlayerRuntime(penguin_id=2, nickname="two"))
+    await engine.attach_session(session, player)
+    await engine.attach_session(other, other.player)  # type: ignore[arg-type]
+    await engine.rooms.join(session, 100)
+    await engine.rooms.join(other, 100)
+    session.phase = ConnectionPhase.WORLD
+    session.outbound.clear()
+    other.outbound.clear()
+
+    router = build_world_router()
+    deps = HandlerDeps().bind(session, engine)
+
+    ok = await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%u%sp%1%15%25%"),
+        deps,
+        session=session,
+    )
+    assert ok is True
+    assert player.x == 15 and player.y == 25
+    assert "%xt%sp%1%1%15%25%" in session.outbound
+    assert "%xt%sp%1%1%15%25%" in other.outbound
+
+    session.outbound.clear()
+    other.outbound.clear()
+    ok_emote = await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%u%se%1%12%"),
+        deps,
+        session=session,
+    )
+    assert ok_emote is True
+    assert "%xt%se%1%1%12%" in other.outbound
+
+    # Movement handlers are WORLD-only; pre-js XT is ignored (not dispatched).
+    player.x = 15
+    player.y = 25
+    session.outbound.clear()
+    pre = await router.dispatch(
+        ConnectionPhase.WORLD_PRE_JS,
+        decode_packet("%xt%u%sp%1%1%1%"),
+        deps,
+        session=session,
+    )
+    assert pre is True  # early XT ignore path
+    assert player.x == 15 and player.y == 25
+    assert not any(p.startswith("%xt%sp%1%1%1%1%") for p in session.outbound)
+
+
 def test_moderator_level_stealth_enum() -> None:
     player = PlayerRuntime(penguin_id=2, nickname="ghost", moderator=ModeratorLevel.STEALTH)
     assert player.stealth is True
