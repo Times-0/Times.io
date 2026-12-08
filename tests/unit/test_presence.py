@@ -39,3 +39,20 @@ async def test_world_users_set_and_reconcile() -> None:
     assert await redis.scard(f"{RedisKeyPrefix.USERS.value}:7") == 2
     await presence.leave_world(1)
     assert await presence.redis_population() == 1
+
+
+@pytest.mark.asyncio
+async def test_get_place_and_member_of_world() -> None:
+    redis = FakeRedis()
+    presence = PresenceService(redis=redis, world_id="w1")
+    assert await presence.get_place(5) is None
+    assert await presence.is_online(5) is False
+
+    await presence.join_world(5)
+    assert await presence.get_place(5) == "w1"
+    assert await presence.member_of_world(5, "w1") is True
+    assert await presence.member_of_world(5, "other") is False
+
+    await presence.set_place(5, "814")
+    assert await presence.get_place(5) == "814"
+    assert await redis.get(f"{RedisKeyPrefix.ONLINE.value}:5") == b"814"

@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from timesio.enums import (
     CoinLedgerReason,
+    FriendshipStatus,
     ModerationAction,
     ModerationToolStatus,
     ModeratorLevel,
@@ -83,11 +84,48 @@ class KickResponse(BaseModel):
     actor_id: int | None = None
 
 
+class FriendPresenceView(BaseModel):
+    """One accepted friend with Redis presence (+ optional world id)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    friend_id: int
+    status: FriendshipStatus
+    online: bool
+    place: str | None = None
+    world_id: str | None = None
+
+
+class FriendListResponse(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    penguin_id: int
+    friends: list[FriendPresenceView]
+
+
+class FriendJumpTargetResponse(BaseModel):
+    """World host a client can jump to for an in-world friend."""
+
+    model_config = ConfigDict(frozen=True)
+
+    penguin_id: int
+    friend_id: int
+    online: bool
+    world_id: str | None = None
+    host: str | None = None
+    port: int | None = None
+    place: str | None = None
+    world_name: str = ""
+
+
 __all__ = [
     "CatalogInvalidateRequest",
     "CatalogInvalidateResponse",
     "CoinMutationRequest",
     "CoinMutationResponse",
+    "FriendJumpTargetResponse",
+    "FriendListResponse",
+    "FriendPresenceView",
     "HealthResponse",
     "KickRequest",
     "KickResponse",

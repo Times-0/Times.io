@@ -22,6 +22,9 @@ from timesio.admin.dto import (
     CatalogInvalidateResponse,
     CoinMutationRequest,
     CoinMutationResponse,
+    FriendJumpTargetResponse,
+    FriendListResponse,
+    FriendPresenceView,
     HealthResponse,
     KickRequest,
     KickResponse,
@@ -30,6 +33,7 @@ from timesio.admin.dto import (
 from timesio.auth.repository import PostgresAuthRepository
 from timesio.content.service import ContentCatalogService
 from timesio.domain.economy import EconomyService
+from timesio.domain.friends import FriendService
 from timesio.domain.moderation_tools import ModerationToolsService
 from timesio.enums import ModeratorLevel, SyncChannel
 from timesio.errors import InsufficientFundsError
@@ -62,14 +66,15 @@ def create_admin_app(
     catalog: ContentCatalogService | None = None,
     sync: SyncDispatcher | None = None,
     mod_tools: ModerationToolsService | None = None,
+    friends: FriendService | None = None,
     redis: RedisPort | None = None,
     rate_limiter: RateLimiter | None = None,
 ) -> FastAPI:
     """Build the admin ASGI app.
 
     Defaults to :class:`StubAdminAuth` + :class:`FakePostgres` for tests / local
-    boot. Inject ``economy``, ``catalog``/``sync``, and ``mod_tools`` when the
-    world process wires the live services.
+    boot. Inject ``economy``, ``catalog``/``sync``, ``mod_tools``, and ``friends``
+    when the world process wires the live services.
 
     Auth attempts are rate-limited (fail-closed by default) when a limiter is
     provided or can be built from ``redis`` / in-memory settings defaults.
@@ -99,6 +104,7 @@ def create_admin_app(
     app.state.catalog = catalog
     app.state.sync = sync_bus
     app.state.mod_tools = mod_tools
+    app.state.friends = friends
     app.state.settings = settings
     app.state.rate_limiter = admin_limiter
 
@@ -266,6 +272,57 @@ def create_admin_app(
             actor_id=result.actor_id,
         )
 
+    @app.get(
+        "/v1/penguins/{penguin_id}/friends",
+        response_model=FriendListResponse,
+    )
+    async def list_friends(
+        penguin_id: int,
+        _admin: AdminPrincipal = admin_dep,
+    ) -> FriendListResponse:
+        service = _require_friends(friends)
+        rows = await service.list_presence(penguin_id)
+        return FriendListResponse(
+            penguin_id=penguin_id,
+            friends=[
+                FriendPresenceView(
+                    friend_id=edge.friend_id,
+                    status=edge.status,
+                    online=presence.online,
+                    place=presence.place,
+                    world_id=presence.world_id,
+                )
+                for edge, presence in rows
+            ],
+        )
+
+    @app.get(
+        "/v1/penguins/{penguin_id}/friends/{friend_id}/jump-target",
+        response_model=FriendJumpTargetResponse,
+    )
+    async def friend_jump_target(
+        penguin_id: int,
+        friend_id: int,
+        _admin: AdminPrincipal = admin_dep,
+    ) -> FriendJumpTargetResponse:
+        service = _require_friends(friends)
+        target = await service.jump_target(penguin_id, friend_id)
+        if target is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="accepted friendship not found",
+            )
+        return FriendJumpTargetResponse(
+            penguin_id=penguin_id,
+            friend_id=target.friend_id,
+            online=target.online,
+            world_id=target.world_id,
+            host=target.host,
+            port=target.port,
+            place=target.place,
+            world_name=target.world_name,
+        )
+
     return app
 
 
@@ -276,6 +333,15 @@ def _require_economy(economy: EconomyService | None) -> EconomyService:
             detail="economy service not configured",
         )
     return economy
+
+
+def _require_friends(friends: FriendService | None) -> FriendService:
+    if friends is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="friends service not configured",
+        )
+    return friends
 
 
 async def _publish_catalog_invalidate(

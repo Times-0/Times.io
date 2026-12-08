@@ -39,6 +39,22 @@ class PresenceService:
     async def clear_online(self, penguin_id: int) -> None:
         await self.redis.delete(self._online_key(penguin_id))
 
+    async def get_place(self, penguin_id: int) -> str | None:
+        """Return the online key value (world id or place), or ``None`` if offline."""
+        raw = await self.redis.get(self._online_key(penguin_id))
+        if raw is None:
+            return None
+        return raw.decode() if isinstance(raw, bytes) else str(raw)
+
+    async def is_online(self, penguin_id: int) -> bool:
+        return await self.get_place(penguin_id) is not None
+
+    async def member_of_world(self, penguin_id: int, world_id: str) -> bool:
+        """True when ``penguin_id`` is in ``users:{worldId}``."""
+        members = await self.redis.smembers(f"{RedisKeyPrefix.USERS.value}:{world_id}")
+        needle = str(penguin_id).encode()
+        return any((m if isinstance(m, bytes) else str(m).encode()) == needle for m in members)
+
     async def mint_confirm(
         self,
         penguin_id: int,

@@ -13,6 +13,14 @@ from timesio.domain.economy import (
     MemoryEconomyStore,
     PostgresEconomyStore,
 )
+from timesio.domain.friends import (
+    FriendJumpTarget,
+    FriendPresence,
+    FriendService,
+    FriendshipEdge,
+    MemoryFriendStore,
+    PostgresFriendStore,
+)
 from timesio.domain.furniture import (
     BuyFurnitureResult,
     FurnitureError,
@@ -58,6 +66,10 @@ __all__ = [
     "ChatService",
     "BuyFurnitureResult",
     "EconomyService",
+    "FriendJumpTarget",
+    "FriendPresence",
+    "FriendService",
+    "FriendshipEdge",
     "FurnitureError",
     "FurniturePlacement",
     "FurnitureService",
@@ -71,6 +83,7 @@ __all__ = [
     "ADOPT_COST",
     "CareOutcome",
     "MemoryEconomyStore",
+    "MemoryFriendStore",
     "MemoryFurnitureStore",
     "MemoryPuffleStore",
     "ModerationToolResult",
@@ -79,6 +92,7 @@ __all__ = [
     "OwnedPuffle",
     "Participant",
     "PostgresEconomyStore",
+    "PostgresFriendStore",
     "PostgresFurnitureStore",
     "PostgresPuffleStore",
     "PuffleCareMeters",
