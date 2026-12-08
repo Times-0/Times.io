@@ -64,6 +64,7 @@ class CatalogSeedService:
                     kind=item.kind,
                     cost=item.cost,
                     member_only=item.member_only,
+                    is_epf=item.is_epf,
                     is_active=item.is_active,
                 )
                 for item in pack.items

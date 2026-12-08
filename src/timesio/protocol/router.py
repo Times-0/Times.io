@@ -13,6 +13,7 @@ from pydantic import BaseModel, ValidationError
 from timesio.enums import (
     Capability,
     ConnectionPhase,
+    EpfAction,
     IglooAction,
     IgnoreAction,
     InventoryAction,
@@ -64,6 +65,7 @@ _CATEGORY_FOR_ACTION: dict[type[XtAction], XtCategory] = {
     MailAction: XtCategory.MAIL,
     IgnoreAction: XtCategory.IGNORE,
     StampAction: XtCategory.STAMP,
+    EpfAction: XtCategory.EPF,
 }
 
 

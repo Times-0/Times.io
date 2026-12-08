@@ -2,6 +2,7 @@
 
 from timesio.infra.models.ban import Ban
 from timesio.infra.models.economy import CoinBalance, CoinLedgerEntry
+from timesio.infra.models.epf import EpfAgent, EpfComMessage
 from timesio.infra.models.floor import Floor, OwnedFloor
 from timesio.infra.models.friendship import Friendship
 from timesio.infra.models.furniture import FurnitureType, OwnedFurniture
@@ -24,6 +25,8 @@ __all__ = [
     "Ban",
     "CoinBalance",
     "CoinLedgerEntry",
+    "EpfAgent",
+    "EpfComMessage",
     "Floor",
     "Friendship",
     "FurnitureType",

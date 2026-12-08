@@ -43,6 +43,7 @@ class PlayerRuntime(BaseModel):
     muted: bool = False
     playing: bool = False
     waddling: bool = False
+    is_agent: bool = False
     inventory: set[int] = Field(default_factory=set)
     friend_ids: set[int] = Field(default_factory=set)
 

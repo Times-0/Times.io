@@ -72,6 +72,7 @@ class ItemCatalogEntry:
     cost: int = 0
     kind: ItemKind = ItemKind.OTHER
     member_only: bool = False
+    is_epf: bool = False
     is_active: bool = True
     name: str = ""
 
@@ -284,6 +285,7 @@ def _as_catalog_entry(row: ItemCatalogRow) -> ItemCatalogEntry:
         cost=int(row.cost),
         kind=kind,
         member_only=bool(row.member_only),
+        is_epf=bool(getattr(row, "is_epf", False)),
         is_active=bool(row.is_active),
         name=str(name) if name is not None else "",
     )

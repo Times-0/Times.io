@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from timesio.enums import (
     Capability,
+    EpfAction,
     IgnoreAction,
     InventoryAction,
     MailAction,
@@ -19,6 +20,7 @@ from timesio.enums import (
 )
 from timesio.protocol.codec import decode_packet
 from timesio.protocol.packets import (
+    AddEpfItemPacket,
     AddIgnorePacket,
     AddItemPacket,
     AddPlayerPacket,
@@ -28,7 +30,11 @@ from timesio.protocol.packets import (
     GameMovePacket,
     GameOverPacket,
     GameStatePacket,
+    GetAgentPointsPacket,
+    GetAgentStatusPacket,
     GetCoinsPacket,
+    GetEpfMessagesPacket,
+    GetFieldOpStatusPacket,
     GetIgnoreListPacket,
     GetInventoryPacket,
     GetMailPacket,
@@ -51,6 +57,9 @@ from timesio.protocol.packets import (
     SendPositionPacket,
     SendSafePacket,
     SendSnowballPacket,
+    SetAgentStatusPacket,
+    SetFieldOpStatusPacket,
+    SpyPhonePacket,
     StartMailPacket,
     StartWaddlePacket,
     UpdatePlayerClothingPacket,
@@ -275,4 +284,28 @@ def test_waddle_and_match_packets() -> None:
     pkt = decode_packet(dual)
     assert pkt.action == "z#jw"
     assert pkt.args == ("7",)
+
+
+def test_epf_spy_phone_packets() -> None:
+    assert GetAgentStatusPacket(is_agent=0).encode() == "%xt%epfga%-1%0%"
+    assert SetAgentStatusPacket(is_agent=1, room_id=2).encode() == "%xt%epfsa%2%1%"
+    assert GetAgentPointsPacket(career_medals=10, agent_medals=4).encode() == (
+        "%xt%epfgr%-1%10%4%"
+    )
+    assert GetFieldOpStatusPacket(status=1).encode() == "%xt%epfgf%-1%1%"
+    assert SetFieldOpStatusPacket(status=2).encode() == "%xt%epfsf%-1%2%"
+    assert AddEpfItemPacket(agent_medals=7).encode() == "%xt%epfai%-1%7%"
+    assert GetEpfMessagesPacket(has_unread=1, messages=("a|1|2", "b|3|4")).encode() == (
+        "%xt%epfgm%-1%1%a|1|2%b|3|4%"
+    )
+    assert SpyPhonePacket(ready=1).encode() == "%xt%spy%-1%1%"
+    dual = DualXtPacket(
+        category=XtCategory.EPF,
+        handler=EpfAction.GET_AGENT_STATUS,
+        room_id=-1,
+        args=(),
+    ).encode()
+    assert dual == "%xt%f%epfga%-1%"
+    pkt = decode_packet(dual)
+    assert pkt.action == "f#epfga"
 

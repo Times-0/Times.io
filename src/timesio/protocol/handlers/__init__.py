@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+from timesio.protocol.handlers.epf import (
+    AddEpfItemBody,
+    SetFieldOpStatusBody,
+    epf_router,
+)
 from timesio.protocol.handlers.igloo import (
     AddFurnitureBody,
     GetIglooDetailsBody,
@@ -82,10 +87,12 @@ def build_world_router() -> PacketRouter:
     world_router.include_router(mail_router)
     world_router.include_router(ignore_router)
     world_router.include_router(stamp_router)
+    world_router.include_router(epf_router)
     return world_router
 
 
 __all__ = [
+    "AddEpfItemBody",
     "AddFurnitureBody",
     "AddIgnoreBody",
     "AddItemBody",
@@ -118,9 +125,11 @@ __all__ = [
     "SendPositionBody",
     "SendSafeBody",
     "SendSnowballBody",
+    "SetFieldOpStatusBody",
     "TreatPuffleBody",
     "WalkPuffleBody",
     "build_world_router",
+    "epf_router",
     "get_coins",
     "get_joined_igloo",
     "get_room_synced",

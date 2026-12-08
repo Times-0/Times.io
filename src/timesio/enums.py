@@ -115,6 +115,7 @@ class XtCategory(StrEnum):
     JUMP = "q"
     MAIL = "l"
     STAMP = "st"
+    EPF = "f"
     MODERATION = "o"
     REFRESH = "r"
     ERROR = "e"
@@ -285,6 +286,32 @@ class StampAction(XtAction):
     GET_PLAYER_STAMPS = "gps"
     SEND_STAMP_EARNED = "sse"
     GET_RECENTLY_EARNED = "gmres"
+
+
+class EpfAction(XtAction):
+    """EPF / PSA spy-phone category (`f#`) — agent, field ops, medals, COM.
+
+    Clean-room: public Club Penguin Protocol wiki Standard Packets + MIT Houdini
+    ``f#epfga`` / ``epfsa`` / ``epfgr`` / ``epfgf`` / ``epfsf`` / ``epfai`` /
+    ``epfgm`` / ``spy`` contracts (not Timeline GPL).
+    """
+
+    GET_AGENT_STATUS = "epfga"
+    SET_AGENT_STATUS = "epfsa"
+    GET_AGENT_POINTS = "epfgr"
+    GET_FIELD_OP_STATUS = "epfgf"
+    SET_FIELD_OP_STATUS = "epfsf"
+    ADD_EPF_ITEM = "epfai"
+    GET_COM_MESSAGES = "epfgm"
+    SPY_PHONE = "spy"
+
+
+class FieldOpStatus(IntEnum):
+    """Weekly field-op progress on the spy phone (0 idle → 1 active → 2 done)."""
+
+    IDLE = 0
+    ACTIVE = 1
+    COMPLETE = 2
 
 
 class ClothingSlot(StrEnum):

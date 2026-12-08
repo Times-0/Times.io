@@ -772,6 +772,88 @@ class GetRecentlyEarnedStampsPacket(XtPacket):
         return ("gmres", self.room_id, stamps)
 
 
+class GetAgentStatusPacket(XtPacket):
+    """EPF agent status: ``%xt%epfga%<room>%<0|1>%``."""
+
+    is_agent: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("epfga", self.room_id, self.is_agent)
+
+
+class SetAgentStatusPacket(XtPacket):
+    """EPF agent activate ack: ``%xt%epfsa%<room>%<1>%``."""
+
+    is_agent: int = 1
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("epfsa", self.room_id, self.is_agent)
+
+
+class GetAgentPointsPacket(XtPacket):
+    """EPF medals: ``%xt%epfgr%<room>%<career>%<agent>%``."""
+
+    career_medals: int
+    agent_medals: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("epfgr", self.room_id, self.career_medals, self.agent_medals)
+
+
+class GetFieldOpStatusPacket(XtPacket):
+    """Field-op status: ``%xt%epfgf%<room>%<status>%``."""
+
+    status: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("epfgf", self.room_id, self.status)
+
+
+class SetFieldOpStatusPacket(XtPacket):
+    """Field-op advance ack: ``%xt%epfsf%<room>%<status>%``."""
+
+    status: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("epfsf", self.room_id, self.status)
+
+
+class AddEpfItemPacket(XtPacket):
+    """EPF medal shop purchase: ``%xt%epfai%<room>%<agent_medals>%``."""
+
+    agent_medals: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("epfai", self.room_id, self.agent_medals)
+
+
+class GetEpfMessagesPacket(XtPacket):
+    """EPF COM messages: ``%xt%epfgm%<room>%<unread>%<msg|…>%…%``."""
+
+    has_unread: int
+    messages: tuple[str, ...] = ()
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("epfgm", self.room_id, self.has_unread, *self.messages)
+
+
+class SpyPhonePacket(XtPacket):
+    """Spy-phone open ack: ``%xt%spy%<room>%<ready>%``."""
+
+    ready: int = 1
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("spy", self.room_id, self.ready)
+
+
 class LoadPlayerPacket(XtPacket):
     """Load-player stub: ``%xt%lp%-1%<player>%<id>%0%0%0%0%0%0%``."""
 

@@ -221,6 +221,7 @@ class PostgresCatalogRepository:
                 "kind_code": row.kind.value,
                 "cost": row.cost,
                 "member_only": row.member_only,
+                "is_epf": row.is_epf,
                 "is_active": row.is_active,
             }
             for row in rows
@@ -229,7 +230,14 @@ class PostgresCatalogRepository:
             Item,
             values,
             index_elements=["id"],
-            set_columns=("name", "kind_code", "cost", "member_only", "is_active"),
+            set_columns=(
+                "name",
+                "kind_code",
+                "cost",
+                "member_only",
+                "is_epf",
+                "is_active",
+            ),
         )
 
     async def upsert_floors(self, rows: list[FloorDefinition]) -> int:
@@ -384,6 +392,7 @@ class PostgresCatalogRepository:
                     kind=ItemKind(row.kind_code),
                     cost=row.cost,
                     member_only=row.member_only,
+                    is_epf=bool(row.is_epf),
                     is_active=row.is_active,
                 )
             )

@@ -63,6 +63,7 @@ class ItemCrumb(BaseModel):
     kind: ItemKind = ItemKind.OTHER
     cost: int = Field(default=0, ge=0)
     member_only: bool = False
+    is_epf: bool = False
     is_active: bool = True
 
 
