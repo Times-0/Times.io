@@ -6,6 +6,8 @@ from typing import Any
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from timesio.infra.config import Settings
 from timesio.infra.postgres import FakePostgres, PostgresPort
@@ -19,7 +21,7 @@ class HealthResponse(BaseModel):
 
 
 class PenguinAdminView(BaseModel):
-    """Admin boundary DTO — not a full profile dump."""
+    """Admin boundary DTO — joins identity + profile + balance (not a wide row)."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -49,18 +51,31 @@ def create_admin_app(
             if session is None:
                 # FakePostgres yields None — stub not-found until SoR wired.
                 raise HTTPException(status_code=404, detail="penguin not found")
-            from timesio.infra.models import Penguin
+            from timesio.infra.models import Membership, Penguin
 
-            row: Any = await session.get(Penguin, penguin_id)
+            result = await session.execute(
+                select(Penguin)
+                .where(Penguin.id == penguin_id)
+                .options(
+                    selectinload(Penguin.profile),
+                    selectinload(Penguin.coin_balance),
+                    selectinload(Penguin.memberships),
+                )
+            )
+            row: Any = result.scalar_one_or_none()
             if row is None:
                 raise HTTPException(status_code=404, detail="penguin not found")
+            profile = row.profile
+            balance = row.coin_balance
+            memberships: list[Membership] = list(row.memberships or [])
+            is_member = any(m.is_active() for m in memberships)
             return PenguinAdminView(
                 id=row.id,
                 username=row.username,
-                nickname=row.nickname,
-                coins_balance=row.coins_balance,
-                moderator=row.moderator,
-                is_member=row.is_member,
+                nickname=profile.nickname if profile is not None else row.username,
+                coins_balance=balance.balance if balance is not None else 0,
+                moderator=profile.moderator if profile is not None else 0,
+                is_member=is_member,
             )
 
     return app

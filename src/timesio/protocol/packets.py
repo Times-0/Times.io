@@ -5,8 +5,9 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import Protocol, runtime_checkable
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from timesio.errors import WireError
 from timesio.protocol.codec import encode_xt_parts
 
 
@@ -69,6 +70,13 @@ class ErrorPacket(XtPacket):
 
     code: int
     room_id: int = -1
+
+    @field_validator("code", mode="before")
+    @classmethod
+    def _coerce_wire_error(cls, value: WireError | int) -> int:
+        if isinstance(value, WireError):
+            return int(value)
+        return int(value)
 
     def parts(self) -> tuple[object, ...]:
         return ("e", self.room_id, self.code)
