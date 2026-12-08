@@ -44,6 +44,39 @@ class MatchKind(StrEnum):
     SOLO_SCORE = "solo_score"
 
 
+class MatchPhase(StrEnum):
+    """Shared match lifecycle phases (lobby → settle → teardown)."""
+
+    LOBBY = "lobby"
+    READY = "ready"
+    ACTIVE = "active"
+    SETTLE = "settle"
+    TEARDOWN = "teardown"
+
+
+class MatchDisconnectPolicy(StrEnum):
+    """What happens when a participant disconnects mid-match."""
+
+    FORFEIT = "forfeit"
+    ABANDON_SEAT = "abandon_seat"
+
+
+class MatchFailureKind(StrEnum):
+    """Why a match/waddle domain operation failed."""
+
+    UNKNOWN_WADDLE = "unknown_waddle"
+    WRONG_ROOM = "wrong_room"
+    SEAT_FULL = "seat_full"
+    ALREADY_SEATED = "already_seated"
+    NOT_SEATED = "not_seated"
+    BUSY = "busy"
+    WRONG_PHASE = "wrong_phase"
+    NOT_IN_MATCH = "not_in_match"
+    INVALID_MOVE = "invalid_move"
+    NOT_YOUR_TURN = "not_your_turn"
+    SCORE_REJECTED = "score_rejected"
+
+
 class PacketKind(StrEnum):
     XML = "xml"
     XT = "xt"
@@ -100,6 +133,17 @@ class MessageAction(XtAction):
     """Messages / chat category (`m#`)."""
 
     SEND_MESSAGE = "sm"
+
+
+class WaddleAction(XtAction):
+    """Waddle / multiplayer category (`z#`)."""
+
+    JOIN_WADDLE = "jw"
+    LEAVE_WADDLE = "lw"
+    GET_WADDLE = "gw"
+    GET_GAME = "gz"
+    SEND_MOVE = "zm"
+    GAME_OVER = "zo"
 
 
 class XmlAction(StrEnum):

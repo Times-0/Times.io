@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from timesio.domain.chat import ChatService
+from timesio.domain.match import MatchService
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.presence import PresenceService
 from timesio.domain.room import JoinResult, RoomDefinition, RoomService
@@ -36,6 +37,8 @@ class WorldEngine:
     seed_builtin_places: bool = True
     chat: ChatService | None = None
     chat_moderation: ChatModerationService | None = None
+    matches: MatchService | None = None
+    seed_builtin_waddles: bool = True
 
     def __post_init__(self) -> None:
         if self.place_definitions is not None:
@@ -48,6 +51,12 @@ class WorldEngine:
             self.chat = ChatService(rooms=self.rooms, moderation=moderation)
         else:
             self.chat.bind_rooms(self.rooms)
+        if self.matches is None:
+            self.matches = MatchService(rooms=self.rooms)
+        else:
+            self.matches.bind_rooms(self.rooms)
+        if self.seed_builtin_waddles:
+            self.matches.seed_default_waddles()
 
     def seed_default_places(self) -> None:
         """Minimal place set so tests and early gateways have a town."""
@@ -108,6 +117,8 @@ class WorldEngine:
             self.rooms = RoomService()
             if self.chat is not None:
                 self.chat.bind_rooms(self.rooms)
+            if self.matches is not None:
+                self.matches.bind_rooms(self.rooms)
         for definition in definitions:
             self.rooms.register(definition)
 
@@ -170,6 +181,8 @@ class WorldEngine:
 
     async def disconnect(self, session: Session) -> None:
         penguin_id = session.player.penguin_id if session.player is not None else None
+        if self.matches is not None:
+            await self.matches.disconnect(session)
         await self.rooms.disconnect(session)
         self.sessions.pop(session.session_id, None)
         if penguin_id is not None:

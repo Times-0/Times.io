@@ -373,7 +373,7 @@ class RoomService:
         return await self._broadcast_user_action(session, packet)
 
     async def disconnect(self, session: Session) -> LeaveResult:
-        """Single cleanup path: leave room (match leave hooks later)."""
+        """Room half of disconnect cleanup (world also leaves match/waddle first)."""
         result = await self.leave(session, notify=True)
         session.closed = True
         return result
