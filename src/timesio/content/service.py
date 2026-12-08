@@ -13,6 +13,28 @@ from timesio.domain.world import WorldEngine
 from timesio.enums import SyncChannel
 from timesio.sync import SyncDispatcher
 
+# Snapshot reload for any catalog slice invalidate.
+_SNAPSHOT_CHANNELS: frozenset[str] = frozenset(
+    {
+        SyncChannel.CATALOG_ALL.value,
+        SyncChannel.CATALOG_PLACES.value,
+        SyncChannel.CATALOG_ITEMS.value,
+        SyncChannel.CATALOG_FLOORS.value,
+        SyncChannel.CATALOG_FURNITURE.value,
+        SyncChannel.CATALOG_IGLOO_TYPES.value,
+        SyncChannel.CATALOG_PUFFLE_TYPES.value,
+        SyncChannel.CATALOG_STAMPS.value,
+    }
+)
+
+# Place remount only when places (or full catalog) changed.
+_PLACE_REMOUNT_CHANNELS: frozenset[str] = frozenset(
+    {
+        SyncChannel.CATALOG_ALL.value,
+        SyncChannel.CATALOG_PLACES.value,
+    }
+)
+
 
 @dataclass
 class ContentCatalogService:
@@ -24,6 +46,7 @@ class ContentCatalogService:
     sync: SyncDispatcher | None = None
     allocator: InternalIdAllocator = field(default_factory=InternalIdAllocator)
     _snapshot: ContentSnapshot | None = field(default=None, init=False, repr=False)
+    _engine: WorldEngine | None = field(default=None, init=False, repr=False)
 
     def __post_init__(self) -> None:
         self.seed = CatalogSeedService(self.repository)
@@ -33,14 +56,30 @@ class ContentCatalogService:
     def snapshot(self) -> ContentSnapshot | None:
         return self._snapshot
 
+    @property
+    def bound_engine(self) -> WorldEngine | None:
+        return self._engine
+
     async def seed_pack(self, pack: ContentPack, *, publish: bool = True) -> SeedReport:
         """Seed catalogs; remember crumb internal_id hints; optionally invalidate."""
         self.allocator.preferred.update(pack.room_catalog().internal_id_map())
         self.hydrate.allocator = self.allocator
         report = await self.seed.seed_pack(pack)
         if publish:
-            await self._publish(SyncChannel.CATALOG_PLACES)
-            await self._publish(SyncChannel.CATALOG_ITEMS)
+            if report.places:
+                await self._publish(SyncChannel.CATALOG_PLACES)
+            if report.items:
+                await self._publish(SyncChannel.CATALOG_ITEMS)
+            if report.floors:
+                await self._publish(SyncChannel.CATALOG_FLOORS)
+            if report.furniture:
+                await self._publish(SyncChannel.CATALOG_FURNITURE)
+            if report.igloo_types:
+                await self._publish(SyncChannel.CATALOG_IGLOO_TYPES)
+            if report.puffle_types:
+                await self._publish(SyncChannel.CATALOG_PUFFLE_TYPES)
+            if report.stamp_categories or report.stamps:
+                await self._publish(SyncChannel.CATALOG_STAMPS)
         return report
 
     async def reload(self, *, active_only: bool = True) -> ContentSnapshot:
@@ -56,22 +95,39 @@ class ContentCatalogService:
         active_only: bool = True,
     ) -> ContentSnapshot:
         """Reload catalogs and apply place rooms onto ``engine``."""
+        self.bind_world(engine)
         snapshot = await self.reload(active_only=active_only)
         self.hydrate.apply_to_world(engine, snapshot, replace=replace)
         return snapshot
+
+    def bind_world(self, engine: WorldEngine) -> None:
+        """Remember the live world so catalog invalidate can remount places."""
+        self._engine = engine
 
     def bind_sync(self, sync: SyncDispatcher) -> None:
         """Subscribe to catalog invalidate channels (events / db_listen — not Refresh)."""
         self.sync = sync
         sync.subscribe(self._on_invalidate)
 
+    def remount_places(self, *, replace: bool = True) -> bool:
+        """Apply the cached place snapshot onto the bound world engine.
+
+        Returns ``True`` when a remount ran. Safe while players are attached:
+        ``WorldEngine.hydrate_places`` merges definitions in place.
+        """
+        engine = self._engine
+        snapshot = self._snapshot
+        if engine is None or snapshot is None or not snapshot.rooms:
+            return False
+        engine.hydrate_places(snapshot.rooms, replace=replace)
+        return True
+
     async def _on_invalidate(self, channel: str, _payload: str) -> None:
-        if channel in {
-            SyncChannel.CATALOG_PLACES.value,
-            SyncChannel.CATALOG_ITEMS.value,
-            SyncChannel.CATALOG_ALL.value,
-        }:
-            await self.reload()
+        if channel not in _SNAPSHOT_CHANNELS:
+            return
+        await self.reload()
+        if channel in _PLACE_REMOUNT_CHANNELS:
+            self.remount_places(replace=True)
 
     async def _publish(self, channel: SyncChannel) -> None:
         if self.sync is None:

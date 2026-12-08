@@ -35,14 +35,15 @@ Login XML, protocol validation, presence seams, settings/admin, gateway phases, 
 - `EconomyService`, `SyncDispatcher` OOP lifecycle, `WorldCatalog` port
 - `JoinServerPacket.moderator: ModeratorLevel`; typed `DualXtPacket` enums
 
-## Closed (Secondary catalogs — seed + hydrate)
+## Closed (Secondary catalogs — seed + hydrate + live remount)
 
 - Crumb `ContentPack` DTOs (rooms/items/floors/furniture/igloo/puffle/stamps)
 - `CatalogSeedService` / `CatalogHydrateService` / `ContentCatalogService`
 - `MemoryCatalogRepository` + `PostgresCatalogRepository` (upsert/list)
 - WorldEngine `hydrate_places` + world gateway boot hydrate when place rows exist
-- Sync invalidate via `SyncChannel.CATALOG_*` (no Refresh polling)
-- Unit coverage: `tests/unit/test_catalog_seed_hydrate.py`
+- Sync invalidate via `SyncChannel.CATALOG_*` (places/items/floors/furniture/igloo/puffle/stamps + ALL)
+- Live invalidate → remount: `ContentCatalogService.bind_world` + merge places while players attached
+- Unit coverage: `tests/unit/test_catalog_seed_hydrate.py`, `tests/unit/test_postgres_catalog_repository.py`
 
 ## Closed (Chat + moderation)
 

@@ -106,21 +106,24 @@ class WorldEngine:
     ) -> None:
         """Register SoR-hydrated place rooms (catalog ``ext_id`` → live rooms).
 
-        ``replace`` swaps the RoomService when the world has no attached players.
+        Empty world + ``replace``: swap ``RoomService`` and register fresh
+        (rebinds chat / match services onto the new room map).
+        Players attached: merge definitions in place (update/add; drop empty
+        missing places only) so occupants are never kicked by catalog invalidate.
         Occupancy never comes from Postgres — only definitions do.
         """
         if not definitions:
             return
-        if replace:
-            if self.players:
-                raise RuntimeError("cannot replace place rooms while players are attached")
+        if replace and not self.players:
             self.rooms = RoomService()
             if self.chat is not None:
                 self.chat.bind_rooms(self.rooms)
             if self.matches is not None:
                 self.matches.bind_rooms(self.rooms)
-        for definition in definitions:
-            self.rooms.register(definition)
+            for definition in definitions:
+                self.rooms.register(definition)
+            return
+        self.rooms.merge_definitions(definitions, drop_missing=replace)
 
     @property
     def population(self) -> int:

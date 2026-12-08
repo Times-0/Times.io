@@ -309,6 +309,11 @@ class SyncChannel(StrEnum):
     CATALOG_ALL = "catalog"
     CATALOG_PLACES = "catalog.places"
     CATALOG_ITEMS = "catalog.items"
+    CATALOG_FLOORS = "catalog.floors"
+    CATALOG_FURNITURE = "catalog.furniture"
+    CATALOG_IGLOO_TYPES = "catalog.igloo_types"
+    CATALOG_PUFFLE_TYPES = "catalog.puffle_types"
+    CATALOG_STAMPS = "catalog.stamps"
 
 
 def xt_action_key(category: XtCategory | str, action: XtAction | str) -> str:
