@@ -21,6 +21,7 @@ class Item(Base):
     kind_code: Mapped[str] = mapped_column(String(32), nullable=False)
     cost: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     member_only: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_epf: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

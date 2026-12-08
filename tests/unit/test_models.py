@@ -7,6 +7,8 @@ from timesio.infra.models import (
     Ban,
     CoinBalance,
     CoinLedgerEntry,
+    EpfAgent,
+    EpfComMessage,
     Floor,
     Friendship,
     FurnitureType,
@@ -66,6 +68,8 @@ EXPECTED_TABLES = frozenset(
         "moderation_notes",
         "postcards",
         "penguin_mail",
+        "epf_agents",
+        "epf_com_messages",
     }
 )
 
@@ -194,6 +198,10 @@ def test_catalog_and_ownership_foreign_keys() -> None:
 
 def test_catalog_primary_keys_are_client_ids() -> None:
     assert list(Item.__table__.primary_key.columns.keys()) == ["id"]
+    assert "is_epf" in Item.__table__.c
+    assert EpfAgent.__tablename__ == "epf_agents"
+    assert EpfComMessage.__tablename__ == "epf_com_messages"
+    assert _fk_targets(EpfAgent.__table__) == {"penguin_id": "penguins"}
     assert list(Place.__table__.primary_key.columns.keys()) == ["ext_id"]
     assert list(Floor.__table__.primary_key.columns.keys()) == ["id"]
     assert list(FurnitureType.__table__.primary_key.columns.keys()) == ["id"]

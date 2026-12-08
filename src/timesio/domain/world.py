@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 
 from timesio.domain.chat import ChatService
 from timesio.domain.economy import EconomyService, MemoryEconomyStore
+from timesio.domain.epf import EpfService
 from timesio.domain.furniture import FurnitureService
 from timesio.domain.igloo import IglooService
 from timesio.domain.ignore import IgnoreService
@@ -61,6 +62,7 @@ class WorldEngine:
     mail: MailService | None = None
     ignore: IgnoreService | None = None
     stamps: StampService | None = None
+    epf: EpfService | None = None
     sync: SyncDispatcher | None = None
 
     def __post_init__(self) -> None:
@@ -138,6 +140,12 @@ class WorldEngine:
 
         if self.stamps is None:
             self.stamps = StampService()
+
+        if self.epf is None:
+            self.epf = EpfService(inventory=self.inventory)
+        else:
+            if self.epf.inventory is None:
+                self.epf.bind_inventory(self.inventory)
 
         if self.sync is not None:
             self.sync.subscribe(self._on_sync_invalidate)
@@ -260,6 +268,8 @@ class WorldEngine:
         self.players[player.penguin_id] = session
         if self.puffles is not None:
             await self.puffles.hydrate_player(player)
+        if self.epf is not None:
+            player.is_agent = await self.epf.is_agent(player.penguin_id)
         if self.registry is not None:
             await self.registry.refresh_population(self.world_id)
         return None
@@ -277,6 +287,7 @@ class WorldEngine:
         messages: list[WireEncodable] = [
             JoinServerPacket(
                 penguin_id=player.penguin_id,
+                agent=int(player.is_agent),
                 moderator=player.moderator,
             ),
             GetPlayerStampsPacket(
