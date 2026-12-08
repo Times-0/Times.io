@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from timesio.domain.player import PlayerRuntime
@@ -30,9 +31,15 @@ class WorldEngine:
     sessions: dict[str, Session] = field(default_factory=dict)
     players: dict[int, Session] = field(default_factory=dict)
     presence: PresenceService | None = None
+    place_definitions: Sequence[RoomDefinition] | None = None
+    seed_builtin_places: bool = True
 
     def __post_init__(self) -> None:
-        if not self.rooms.get_by_ext(self.default_room_ext_id):
+        if self.place_definitions is not None:
+            for definition in self.place_definitions:
+                self.rooms.register(definition)
+            return
+        if self.seed_builtin_places and not self.rooms.get_by_ext(self.default_room_ext_id):
             self.seed_default_places()
 
     def seed_default_places(self) -> None:
@@ -74,6 +81,26 @@ class WorldEngine:
                 max_users=4,
             )
         )
+
+    def hydrate_places(
+        self,
+        definitions: Sequence[RoomDefinition],
+        *,
+        replace: bool = True,
+    ) -> None:
+        """Register SoR-hydrated place rooms (catalog ``ext_id`` → live rooms).
+
+        ``replace`` swaps the RoomService when the world has no attached players.
+        Occupancy never comes from Postgres — only definitions do.
+        """
+        if not definitions:
+            return
+        if replace:
+            if self.players:
+                raise RuntimeError("cannot replace place rooms while players are attached")
+            self.rooms = RoomService()
+        for definition in definitions:
+            self.rooms.register(definition)
 
     @property
     def population(self) -> int:

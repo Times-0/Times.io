@@ -7,10 +7,11 @@ import uuid
 
 from timesio.auth.player_load import PlayerLoader
 from timesio.auth.repository import PostgresAuthRepository
+from timesio.content import ContentCatalogService, PostgresCatalogRepository
 from timesio.domain.presence import PresenceService
 from timesio.domain.session import Session
 from timesio.domain.world import WorldEngine
-from timesio.enums import PacketKind, XmlAction
+from timesio.enums import PacketKind, SyncMode, XmlAction
 from timesio.errors import (
     BackpressureError,
     FeatureNotAvailable,
@@ -24,6 +25,7 @@ from timesio.infra.redis import RedisPort, create_redis
 from timesio.protocol.handlers import build_world_router
 from timesio.protocol.router import HandlerDeps, PacketRouter
 from timesio.protocol.xml_messages import PolicyResponse
+from timesio.sync import SyncDispatcher
 
 
 class WorldGateway(Gateway):
@@ -39,6 +41,8 @@ class WorldGateway(Gateway):
         postgres: PostgresPort | None = None,
         player_loader: PlayerLoader | None = None,
         presence: PresenceService | None = None,
+        catalogs: ContentCatalogService | None = None,
+        sync: SyncDispatcher | None = None,
     ) -> None:
         super().__init__(settings)
         self.redis = redis
@@ -47,6 +51,8 @@ class WorldGateway(Gateway):
         self._owns_postgres = False
         self.presence = presence
         self.player_loader = player_loader
+        self.catalogs = catalogs
+        self.sync = sync or SyncDispatcher(mode=SyncMode(settings.sync_mode))
 
         production = engine is None and player_loader is None and presence is None
         if production:
@@ -68,6 +74,12 @@ class WorldGateway(Gateway):
                 default_room_ext_id=settings.default_room_ext_id,
                 presence=self.presence,
             )
+            if self.catalogs is None:
+                self.catalogs = ContentCatalogService(
+                    repository=PostgresCatalogRepository(self.postgres),
+                    sync=self.sync,
+                )
+                self.catalogs.bind_sync(self.sync)
         else:
             if self.presence is None and self.redis is not None:
                 self.presence = PresenceService(
@@ -88,8 +100,23 @@ class WorldGateway(Gateway):
                 )
             if self.presence is None:
                 self.presence = self.engine.presence
+            if self.catalogs is None and self.postgres is not None:
+                self.catalogs = ContentCatalogService(
+                    repository=PostgresCatalogRepository(self.postgres),
+                    sync=self.sync,
+                )
+                self.catalogs.bind_sync(self.sync)
 
         self.router = router or build_world_router()
+
+    async def hydrate_catalogs(self) -> None:
+        """Load Postgres place catalogs into the room engine when rows exist."""
+        await self.sync.start()
+        if self.catalogs is None:
+            return
+        snapshot = await self.catalogs.reload()
+        if snapshot.rooms:
+            self.engine.hydrate_places(snapshot.rooms, replace=True)
 
     @property
     def host(self) -> str:
@@ -108,6 +135,7 @@ class WorldGateway(Gateway):
         return deps
 
     async def close(self) -> None:
+        await self.sync.stop()
         if self._owns_postgres and isinstance(self.postgres, AsyncPostgres):
             await self.postgres.dispose()
         if self._owns_redis and self.redis is not None:
@@ -203,6 +231,7 @@ async def serve_world(
 ) -> None:
     gateway = WorldGateway(settings, redis=redis, postgres=postgres)
     try:
+        await gateway.hydrate_catalogs()
         await gateway.serve()
     finally:
         await gateway.close()
