@@ -16,11 +16,15 @@ from timesio.auth.passwords import PasswordHasher
 from timesio.auth.repository import MemoryAuthRepository
 from timesio.content import ContentCatalogService, MemoryCatalogRepository
 from timesio.domain.economy import EconomyService, MemoryEconomyStore
+from timesio.domain.friends import FriendService, MemoryFriendStore
 from timesio.domain.moderation_tools import ModerationToolsService
 from timesio.domain.player import PlayerRuntime
+from timesio.domain.presence import PresenceService
+from timesio.domain.registry import RedisWorldRegistry
 from timesio.domain.session import memory_session
 from timesio.enums import (
     CoinLedgerReason,
+    FriendshipStatus,
     ModerationToolStatus,
     ModeratorLevel,
     SyncChannel,
@@ -28,6 +32,7 @@ from timesio.enums import (
 )
 from timesio.infra.config import Settings
 from timesio.infra.rate_limit import MemoryRateLimiter, default_admin_policy
+from timesio.infra.redis import FakeRedis
 from timesio.sync import SyncDispatcher
 
 
@@ -75,6 +80,8 @@ async def test_admin_routes_require_auth() -> None:
             )
         ).status_code == 401
         assert (await client.post("/v1/penguins/1/kick")).status_code == 401
+        assert (await client.get("/v1/penguins/1/friends")).status_code == 401
+        assert (await client.get("/v1/penguins/1/friends/2/jump-target")).status_code == 401
 
 
 @pytest.mark.asyncio
@@ -307,6 +314,81 @@ async def test_kick_unavailable_without_mod_tools() -> None:
             headers=_basic("admin", "admin"),
         )
     assert resp.status_code == 503
+
+
+@pytest.mark.asyncio
+async def test_friends_unavailable_without_service() -> None:
+    app = _app(auth=StubAdminAuth())
+    transport = ASGITransport(app=app)
+    headers = _basic("admin", "admin")
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        listed = await client.get("/v1/penguins/1/friends", headers=headers)
+        jump = await client.get(
+            "/v1/penguins/1/friends/2/jump-target",
+            headers=headers,
+        )
+    assert listed.status_code == 503
+    assert jump.status_code == 503
+
+
+@pytest.mark.asyncio
+async def test_friends_list_and_jump_target() -> None:
+    redis = FakeRedis()
+    presence = PresenceService(redis=redis, world_id="blizzard")
+    registry = RedisWorldRegistry(redis=redis)
+    await registry.register(
+        "blizzard",
+        "10.0.0.2",
+        9875,
+        name="Blizzard",
+        capacity=200,
+    )
+    await presence.join_world(20)
+    await presence.set_place(20, "814")
+
+    store = MemoryFriendStore()
+    await store.upsert_edge(10, 20, FriendshipStatus.ACCEPTED)
+    friends = FriendService(store=store, presence=presence, registry=registry)
+    app = _app(auth=StubAdminAuth(), friends=friends)
+    transport = ASGITransport(app=app)
+    headers = _basic("admin", "admin")
+
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        listed = await client.get("/v1/penguins/10/friends", headers=headers)
+        assert listed.status_code == 200
+        body = listed.json()
+        assert body["penguin_id"] == 10
+        assert body["friends"] == [
+            {
+                "friend_id": 20,
+                "status": "accepted",
+                "online": True,
+                "place": "814",
+                "world_id": "blizzard",
+            }
+        ]
+
+        jump = await client.get(
+            "/v1/penguins/10/friends/20/jump-target",
+            headers=headers,
+        )
+        assert jump.status_code == 200
+        assert jump.json() == {
+            "penguin_id": 10,
+            "friend_id": 20,
+            "online": True,
+            "world_id": "blizzard",
+            "host": "10.0.0.2",
+            "port": 9875,
+            "place": "814",
+            "world_name": "Blizzard",
+        }
+
+        missing = await client.get(
+            "/v1/penguins/10/friends/99/jump-target",
+            headers=headers,
+        )
+        assert missing.status_code == 404
 
 
 @pytest.mark.asyncio
