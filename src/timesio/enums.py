@@ -108,6 +108,7 @@ class XtCategory(StrEnum):
     SETTING = "s"
     TABLE = "a"
     WADDLE = "z"
+    WADDLE_GAME = "w"
     IGLOO = "g"
     PUFFLE = "p"
     BUDDY = "b"
@@ -152,7 +153,7 @@ class MessageAction(XtAction):
 
 
 class WaddleAction(XtAction):
-    """Waddle / multiplayer category (`z#`)."""
+    """Waddle / multiplayer category (`z#`) — lobby seats + active match moves."""
 
     JOIN_WADDLE = "jw"
     LEAVE_WADDLE = "lw"
@@ -160,6 +161,17 @@ class WaddleAction(XtAction):
     GET_GAME = "gz"
     SEND_MOVE = "zm"
     GAME_OVER = "zo"
+
+
+class WaddleGameAction(XtAction):
+    """Match-entry category (`w#`) — join game from a waddle lobby / matchmaking.
+
+    Clean-room: MIT Houdini ``XTPacket('w', 'jx')`` contract (not Timeline GPL).
+    AS2 and AS3 share the same opcode. Seat join / leave / get stay on ``z#``
+    (:class:`WaddleAction`); table seats (``a#``) remain deferred.
+    """
+
+    JOIN_GAME = "jx"
 
 
 class ModerationToolAction(XtAction):
