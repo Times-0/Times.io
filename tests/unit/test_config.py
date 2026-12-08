@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from timesio.enums import ClientMode, SyncMode
+from timesio.enums import ClientMode, ModerationTimeoutPolicy, SyncMode
 from timesio.infra.config import Settings
 
 
@@ -19,6 +19,10 @@ def test_defaults() -> None:
     assert settings.admin_port == 8080
     assert settings.validated_postgres_dsn().startswith("postgresql+asyncpg://")
     assert settings.validated_redis_url().startswith("redis://")
+    assert settings.chat_enabled is True
+    assert settings.chat_moderation_timeout_policy is ModerationTimeoutPolicy.FAIL_OPEN
+    assert settings.chat_llm_url is None
+
 
 
 def test_rejects_bad_dsn_schemes() -> None:

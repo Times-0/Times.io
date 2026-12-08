@@ -32,6 +32,10 @@ class RedisPort(Protocol):
 
     async def smembers(self, key: str) -> builtins.set[bytes]: ...
 
+    async def incr(self, key: str) -> int: ...
+
+    async def expire(self, key: str, seconds: int) -> bool: ...
+
     async def aclose(self) -> None: ...
 
 
@@ -46,6 +50,7 @@ class FakeRedis:
     def __init__(self) -> None:
         self._store: dict[str, bytes] = {}
         self._sets: dict[str, builtins.set[bytes]] = {}
+        self._ttls: dict[str, int] = {}
 
     async def get(self, key: str) -> bytes | None:
         return self._store.get(key)
@@ -104,6 +109,20 @@ class FakeRedis:
     async def smembers(self, key: str) -> builtins.set[bytes]:
         return builtins.set(self._sets.get(key, builtins.set()))
 
+    async def incr(self, key: str) -> int:
+        raw = self._store.get(key)
+        current = int(raw.decode()) if raw is not None else 0
+        current += 1
+        self._store[key] = str(current).encode()
+        return current
+
+    async def expire(self, key: str, seconds: int) -> bool:
+        if key not in self._store and key not in self._sets:
+            return False
+        self._ttls[key] = seconds
+        return True
+
     async def aclose(self) -> None:
         self._store.clear()
         self._sets.clear()
+        self._ttls.clear()

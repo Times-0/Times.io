@@ -58,7 +58,7 @@ Full action key today: `"j#jr"`, `"u#sp"`, …
 |--------|---------|----------|
 | **`j#`** | **Join** (server/room/igloo), not “all room gameplay” | `j#js`, `j#jr`, `j#jp`, `j#grs`, `j#gji` |
 | **`u#`** | **User** actions (often while in a room) | `u#sp` move, `u#h` heartbeat, `u#se` emote, `u#sf`/`sa`/`ss`/`sb` |
-| **`m#`** | Messages / chat | `m#sm` |
+| **`m#`** | Messages / chat | `m#sm` (``message_router`` / ``MessageAction.SEND_MESSAGE``) |
 | **`i#`** | Inventory / items | |
 | **`a#`** | Table games | `a#jt` / `lt` |
 | **`z#`** | Waddle / multiplayer games | `z#jw` / `lw` / `gz` / … |

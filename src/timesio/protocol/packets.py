@@ -163,6 +163,17 @@ class SendSnowballPacket(XtPacket):
         return ("sb", self.room_id, self.penguin_id, self.x, self.y)
 
 
+class SendMessagePacket(XtPacket):
+    """Chat broadcast: ``%xt%sm%<room>%<penguin_id>%<message>%``."""
+
+    room_id: int
+    penguin_id: int
+    message: str
+
+    def parts(self) -> tuple[object, ...]:
+        return ("sm", self.room_id, self.penguin_id, self.message)
+
+
 # --- Login success ---
 
 

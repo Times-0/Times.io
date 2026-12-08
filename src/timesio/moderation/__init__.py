@@ -1,4 +1,4 @@
-"""Moderation types and ban boundary DTOs (rules/LLM port stays stub until chat)."""
+"""Moderation types, ban DTOs, and chat rules + LLM port."""
 
 from __future__ import annotations
 
@@ -6,16 +6,50 @@ from datetime import UTC, datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from timesio.enums import BanDurationKind, BanReasonCode, ModerationAction
+from timesio.enums import (
+    BanDurationKind,
+    BanReasonCode,
+    ChatFilterDecision,
+    ModerationAction,
+    ModerationTimeoutPolicy,
+)
 from timesio.errors import BanActiveError, ban_duration_kind
+from timesio.moderation.llm import (
+    HttpxLlmModerator,
+    LlmChatModeratorPort,
+    LlmScoreResponse,
+    NullLlmModerator,
+    decision_from_score,
+)
+from timesio.moderation.rate_limit import (
+    ChatRateLimiter,
+    MemoryChatRateLimiter,
+    RedisChatRateLimiter,
+)
+from timesio.moderation.rules import RulesChatModerator
+from timesio.moderation.service import ChatModerationService
+from timesio.moderation.types import ChatModerationResult
 
 __all__ = [
     "BanActiveError",
     "BanDurationKind",
     "BanReasonCode",
     "BanRecord",
+    "ChatFilterDecision",
+    "ChatModerationResult",
+    "ChatModerationService",
+    "ChatRateLimiter",
+    "HttpxLlmModerator",
+    "LlmChatModeratorPort",
+    "LlmScoreResponse",
+    "MemoryChatRateLimiter",
     "ModerationAction",
+    "ModerationTimeoutPolicy",
+    "NullLlmModerator",
+    "RedisChatRateLimiter",
+    "RulesChatModerator",
     "ban_duration_kind",
+    "decision_from_score",
 ]
 
 

@@ -47,7 +47,7 @@ src/timesio/
   infra/        # Postgres / Redis / config
     models/     # SQLAlchemy mapped table classes
   content/      # crumbs loaders (stub)
-  moderation/   # rules + LLM port (stub)
+  moderation/   # chat rules + LLM port (timeout fail-open)
 tests/
   golden/       # protocol fixtures
   unit/

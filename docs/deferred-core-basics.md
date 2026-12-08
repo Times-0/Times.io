@@ -44,11 +44,18 @@ Login XML, protocol validation, presence seams, settings/admin, gateway phases, 
 - Sync invalidate via `SyncChannel.CATALOG_*` (no Refresh polling)
 - Unit coverage: `tests/unit/test_catalog_seed_hydrate.py`
 
+## Closed (Chat + moderation)
+
+- Typed ``MessageAction`` / ``m#sm`` handler + ``SendMessagePacket``
+- ``ChatService`` pipeline (escape, ``!`` command fork, mute/stealth/mascot gates)
+- Rules + optional httpx LLM port with **timeout fail-open**
+- Room broadcast + rate limiter (memory / Redis ``rl:chat``)
+- Unit coverage: ``tests/unit/test_chat*.py``
+
 ## Remaining gaps (not primary core basics)
 
 | Gap | Track |
 |-----|-------|
-| Chat handlers + moderation LLM port | After world+room (build priority) |
 | Inventory / friends / igloo / stamps **handlers** | Tables/models present; feature services later |
 | Timeline→Times.io data migration script | Separate, later |
 | Jump-line confirm (`q#sj`) | Later; reuse Redis confirm helpers |

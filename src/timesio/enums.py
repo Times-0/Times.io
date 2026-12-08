@@ -96,6 +96,12 @@ class UserAction(XtAction):
     SEND_SNOWBALL = "sb"
 
 
+class MessageAction(XtAction):
+    """Messages / chat category (`m#`)."""
+
+    SEND_MESSAGE = "sm"
+
+
 class XmlAction(StrEnum):
     """SmartFox XML ``action`` attribute values used by gateways."""
 
@@ -132,6 +138,39 @@ class ModerationAction(StrEnum):
     KICK = "kick"
     BAN = "ban"
     UNBAN = "unban"
+
+
+class ChatFilterDecision(StrEnum):
+    """Outcome of rules / LLM chat scoring for one message."""
+
+    ALLOW = "allow"
+    BLOCK = "block"
+    MUTE = "mute"
+    KICK = "kick"
+    BAN = "ban"
+
+
+class ModerationTimeoutPolicy(StrEnum):
+    """What to do when the optional LLM moderation call times out."""
+
+    FAIL_OPEN = "fail_open"
+    FAIL_CLOSED = "fail_closed"
+
+
+class ChatDropReason(StrEnum):
+    """Why a chat message was not room-broadcast."""
+
+    DISABLED = "disabled"
+    NOT_IN_ROOM = "not_in_room"
+    SENDER_MISMATCH = "sender_mismatch"
+    EMPTY = "empty"
+    MUTED = "muted"
+    STEALTH = "stealth"
+    MASCOT = "mascot"
+    COMMAND = "command"
+    RATE_LIMITED = "rate_limited"
+    BLOCKED = "blocked"
+    ENFORCEMENT = "enforcement"
 
 
 class CoinLedgerReason(StrEnum):
@@ -212,11 +251,12 @@ class LoginArena(StrEnum):
 
 
 class RedisKeyPrefix(StrEnum):
-    """Redis key families (presence / confirm / population)."""
+    """Redis key families (presence / confirm / population / rate limits)."""
 
     CONFIRM = "conf"
     ONLINE = "online"
     USERS = "users"
+    CHAT_RATE = "rl:chat"
 
 
 class SyncChannel(StrEnum):
