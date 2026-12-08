@@ -1,56 +1,118 @@
-"""Minimal FastAPI admin surface for health + penguin lookup stubs."""
+"""FastAPI Admin API: auth gate, catalog invalidate, coins, player lookup, kick."""
 
 from __future__ import annotations
 
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, ConfigDict
+from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
-from timesio.enums import ModeratorLevel
+from timesio.admin.auth import (
+    AdminAuth,
+    AdminAuthError,
+    AdminAuthMode,
+    AdminPrincipal,
+    StaffAdminAuth,
+    StubAdminAuth,
+)
+from timesio.admin.dto import (
+    CatalogInvalidateRequest,
+    CatalogInvalidateResponse,
+    CoinMutationRequest,
+    CoinMutationResponse,
+    HealthResponse,
+    KickRequest,
+    KickResponse,
+    PenguinAdminView,
+)
+from timesio.auth.repository import PostgresAuthRepository
+from timesio.content.service import ContentCatalogService
+from timesio.domain.economy import EconomyService
+from timesio.domain.moderation_tools import ModerationToolsService
+from timesio.enums import ModeratorLevel, SyncChannel
+from timesio.errors import InsufficientFundsError
 from timesio.infra.config import Settings
 from timesio.infra.postgres import FakePostgres, PostgresPort
+from timesio.sync import SyncDispatcher
+
+_basic = HTTPBasic(auto_error=False)
 
 
-class HealthResponse(BaseModel):
-    model_config = ConfigDict(frozen=True)
-
-    status: str = "ok"
-    world_id: str
-
-
-class PenguinAdminView(BaseModel):
-    """Admin boundary DTO — joins identity + profile + balance (not a wide row)."""
-
-    model_config = ConfigDict(frozen=True)
-
-    id: int
-    username: str
-    nickname: str
-    coins_balance: int
-    moderator: ModeratorLevel
-    is_member: bool
+def _default_auth(settings: Settings, postgres: PostgresPort | FakePostgres) -> AdminAuth:
+    if settings.admin_auth_mode == AdminAuthMode.STAFF.value:
+        if isinstance(postgres, FakePostgres):
+            raise TypeError("admin_auth_mode=staff requires a real PostgresPort")
+        return StaffAdminAuth(repo=PostgresAuthRepository(postgres=postgres))
+    return StubAdminAuth(
+        username=settings.admin_username,
+        password=settings.admin_password,
+    )
 
 
 def create_admin_app(
     settings: Settings,
     postgres: PostgresPort | None = None,
+    *,
+    auth: AdminAuth | None = None,
+    economy: EconomyService | None = None,
+    catalog: ContentCatalogService | None = None,
+    sync: SyncDispatcher | None = None,
+    mod_tools: ModerationToolsService | None = None,
 ) -> FastAPI:
-    """Build the admin ASGI app. Uses FakePostgres when none provided (tests)."""
+    """Build the admin ASGI app.
+
+    Defaults to :class:`StubAdminAuth` + :class:`FakePostgres` for tests / local
+    boot. Inject ``economy``, ``catalog``/``sync``, and ``mod_tools`` when the
+    world process wires the live services.
+    """
     db: PostgresPort | FakePostgres = postgres if postgres is not None else FakePostgres()
+    gate: AdminAuth = auth if auth is not None else _default_auth(settings, db)
+    sync_bus = sync
+    if sync_bus is None and catalog is not None and catalog.sync is not None:
+        sync_bus = catalog.sync
+
     app = FastAPI(title="Times.io Admin", version="0.1.0")
+    app.state.admin_auth = gate
+    app.state.postgres = db
+    app.state.economy = economy
+    app.state.catalog = catalog
+    app.state.sync = sync_bus
+    app.state.mod_tools = mod_tools
+    app.state.settings = settings
+
+    async def require_admin(
+        credentials: HTTPBasicCredentials | None = Depends(_basic),  # noqa: B008
+    ) -> AdminPrincipal:
+        if credentials is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="admin authentication required",
+                headers={"WWW-Authenticate": "Basic"},
+            )
+        try:
+            return await gate.authenticate(credentials.username, credentials.password)
+        except AdminAuthError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail=exc.detail,
+                headers={"WWW-Authenticate": "Basic"},
+            ) from exc
+
+    admin_dep = Depends(require_admin)
 
     @app.get("/health", response_model=HealthResponse)
     async def health() -> HealthResponse:
         return HealthResponse(world_id=settings.world_id)
 
     @app.get("/v1/penguins/{penguin_id}", response_model=PenguinAdminView)
-    async def get_penguin(penguin_id: int) -> PenguinAdminView:
+    async def get_penguin(
+        penguin_id: int,
+        _admin: AdminPrincipal = admin_dep,
+    ) -> PenguinAdminView:
         async with db.session() as session:
             if session is None:
-                # FakePostgres yields None — stub not-found until SoR wired.
                 raise HTTPException(status_code=404, detail="penguin not found")
             from timesio.infra.models import Membership, Penguin
 
@@ -84,4 +146,132 @@ def create_admin_app(
                 is_member=is_member,
             )
 
+    @app.post("/v1/catalog/invalidate", response_model=CatalogInvalidateResponse)
+    async def invalidate_catalog(
+        _admin: AdminPrincipal = admin_dep,
+        body: CatalogInvalidateRequest | None = None,
+    ) -> CatalogInvalidateResponse:
+        channel = body.channel if body is not None else SyncChannel.CATALOG_ALL
+        await _publish_catalog_invalidate(
+            channel,
+            catalog=catalog,
+            sync=sync_bus,
+        )
+        return CatalogInvalidateResponse(channel=channel)
+
+    @app.post(
+        "/v1/penguins/{penguin_id}/coins/credit",
+        response_model=CoinMutationResponse,
+    )
+    async def credit_coins(
+        penguin_id: int,
+        body: CoinMutationRequest,
+        _admin: AdminPrincipal = admin_dep,
+    ) -> CoinMutationResponse:
+        service = _require_economy(economy)
+        try:
+            entry = await service.credit(
+                penguin_id,
+                body.amount,
+                reason=body.reason,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return CoinMutationResponse(
+            penguin_id=entry.penguin_id,
+            delta=entry.delta,
+            balance_after=entry.balance_after,
+            reason=entry.reason,
+        )
+
+    @app.post(
+        "/v1/penguins/{penguin_id}/coins/debit",
+        response_model=CoinMutationResponse,
+    )
+    async def debit_coins(
+        penguin_id: int,
+        body: CoinMutationRequest,
+        _admin: AdminPrincipal = admin_dep,
+    ) -> CoinMutationResponse:
+        service = _require_economy(economy)
+        try:
+            entry = await service.debit(
+                penguin_id,
+                body.amount,
+                reason=body.reason,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except InsufficientFundsError as exc:
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "error": "insufficient_funds",
+                    "balance": exc.balance,
+                    "required": exc.required,
+                },
+            ) from exc
+        return CoinMutationResponse(
+            penguin_id=entry.penguin_id,
+            delta=entry.delta,
+            balance_after=entry.balance_after,
+            reason=entry.reason,
+        )
+
+    @app.post("/v1/penguins/{penguin_id}/kick", response_model=KickResponse)
+    async def kick_penguin(
+        penguin_id: int,
+        principal: AdminPrincipal = admin_dep,
+        body: KickRequest | None = None,
+    ) -> KickResponse:
+        del body  # reserved for future audit notes
+        tools = mod_tools
+        if tools is None:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="moderation tools not configured",
+            )
+        result = await tools.admin_kick(penguin_id, actor_id=principal.penguin_id)
+        return KickResponse(
+            status=result.status,
+            action=result.action,
+            target_id=result.target_id if result.target_id is not None else penguin_id,
+            actor_id=result.actor_id,
+        )
+
     return app
+
+
+def _require_economy(economy: EconomyService | None) -> EconomyService:
+    if economy is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="economy service not configured",
+        )
+    return economy
+
+
+async def _publish_catalog_invalidate(
+    channel: SyncChannel,
+    *,
+    catalog: ContentCatalogService | None,
+    sync: SyncDispatcher | None,
+) -> None:
+    """Push SyncChannel invalidate via ContentCatalogService or SyncDispatcher."""
+    if catalog is not None:
+        await catalog.request_invalidate(channel)
+        return
+    if sync is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="catalog sync not configured",
+        )
+    if not sync.running:
+        await sync.start()
+    if sync.uses_events:
+        await sync.publish_invalidate(channel.value)
+    if sync.uses_db_listen:
+        await sync.notify_db_change(channel.value)
+
+
+__all__ = ["create_admin_app"]

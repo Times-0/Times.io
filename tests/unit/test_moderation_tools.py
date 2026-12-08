@@ -61,6 +61,25 @@ async def test_kick_and_mute_domain_service() -> None:
 
 
 @pytest.mark.asyncio
+async def test_admin_kick_without_actor_session() -> None:
+    engine = WorldEngine(world_id="1", capacity=20)
+    target = memory_session("t", PlayerRuntime(penguin_id=2, nickname="target"))
+    await engine.attach_session(target, target.player)  # type: ignore[arg-type]
+    assert engine.mod_tools is not None
+
+    missing = await engine.mod_tools.admin_kick(99, actor_id=1)
+    assert missing.status is ModerationToolStatus.TARGET_MISSING
+
+    invalid = await engine.mod_tools.admin_kick(0, actor_id=1)
+    assert invalid.status is ModerationToolStatus.INVALID_TARGET
+
+    ok = await engine.mod_tools.admin_kick(2, actor_id=1)
+    assert ok.status is ModerationToolStatus.OK
+    assert ok.actor_id == 1
+    assert target.closed is True
+
+
+@pytest.mark.asyncio
 async def test_mod_tools_denied_for_non_staff() -> None:
     engine = WorldEngine(world_id="1", capacity=20)
     civilian = memory_session("c", PlayerRuntime(penguin_id=1, nickname="civ"))

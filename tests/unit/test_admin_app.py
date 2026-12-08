@@ -1,17 +1,49 @@
-"""Admin FastAPI health + penguin stub."""
+"""Admin FastAPI routes: auth gate, catalog invalidate, coins, lookup, kick."""
 
 from __future__ import annotations
+
+import base64
 
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from timesio.admin import create_admin_app
+from timesio.admin import (
+    StaffAdminAuth,
+    StubAdminAuth,
+    create_admin_app,
+)
+from timesio.auth.passwords import PasswordHasher
+from timesio.auth.repository import MemoryAuthRepository
+from timesio.content import ContentCatalogService, MemoryCatalogRepository
+from timesio.domain.economy import EconomyService, MemoryEconomyStore
+from timesio.domain.moderation_tools import ModerationToolsService
+from timesio.domain.player import PlayerRuntime
+from timesio.domain.session import memory_session
+from timesio.enums import (
+    CoinLedgerReason,
+    ModerationToolStatus,
+    ModeratorLevel,
+    SyncChannel,
+    SyncMode,
+)
 from timesio.infra.config import Settings
+from timesio.sync import SyncDispatcher
+
+
+def _basic(user: str, password: str) -> dict[str, str]:
+    token = base64.b64encode(f"{user}:{password}".encode()).decode()
+    return {"Authorization": f"Basic {token}"}
+
+
+def _app(**kwargs: object):
+    settings = kwargs.pop("settings", Settings(world_id="42"))
+    assert isinstance(settings, Settings)
+    return create_admin_app(settings, **kwargs)  # type: ignore[arg-type]
 
 
 @pytest.mark.asyncio
-async def test_admin_health() -> None:
-    app = create_admin_app(Settings(world_id="42"))
+async def test_admin_health_open() -> None:
+    app = _app()
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         resp = await client.get("/health")
@@ -20,9 +52,260 @@ async def test_admin_health() -> None:
 
 
 @pytest.mark.asyncio
-async def test_admin_penguin_not_found_on_fake_db() -> None:
-    app = create_admin_app(Settings())
+async def test_admin_routes_require_auth() -> None:
+    economy = EconomyService(store=MemoryEconomyStore())
+    sync = SyncDispatcher(mode=SyncMode.EVENTS)
+    await sync.start()
+    app = _app(economy=economy, sync=sync)
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
-        resp = await client.get("/v1/penguins/1")
+        assert (await client.get("/v1/penguins/1")).status_code == 401
+        assert (await client.post("/v1/catalog/invalidate")).status_code == 401
+        assert (
+            await client.post(
+                "/v1/penguins/1/coins/credit",
+                json={"amount": 10},
+            )
+        ).status_code == 401
+        assert (
+            await client.post(
+                "/v1/penguins/1/coins/debit",
+                json={"amount": 1},
+            )
+        ).status_code == 401
+        assert (await client.post("/v1/penguins/1/kick")).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_stub_auth_rejects_bad_password() -> None:
+    app = _app(auth=StubAdminAuth(username="admin", password="secret"))
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        resp = await client.get("/v1/penguins/1", headers=_basic("admin", "wrong"))
+    assert resp.status_code == 401
+    assert resp.json()["detail"] == "invalid admin credentials"
+
+
+@pytest.mark.asyncio
+async def test_admin_penguin_not_found_on_fake_db() -> None:
+    app = _app(auth=StubAdminAuth())
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        resp = await client.get("/v1/penguins/1", headers=_basic("admin", "admin"))
     assert resp.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_staff_auth_requires_argon2_and_staff_role() -> None:
+    hasher = PasswordHasher()
+    repo = MemoryAuthRepository()
+    repo.put(
+        penguin_id=1,
+        username="mod",
+        password_hash=hasher.hash("pass"),
+        swid="{mod}",
+        nickname="Mod",
+        moderator=ModeratorLevel.MODERATOR,
+    )
+    repo.put(
+        penguin_id=2,
+        username="civ",
+        password_hash=hasher.hash("pass"),
+        swid="{civ}",
+        nickname="Civ",
+        moderator=ModeratorLevel.NONE,
+    )
+    auth = StaffAdminAuth(repo=repo, passwords=hasher)
+    app = _app(auth=auth)
+    transport = ASGITransport(app=app)
+    headers_ok = _basic("mod", "pass")
+    headers_civ = _basic("civ", "pass")
+    headers_bad = _basic("mod", "nope")
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        assert (await client.get("/v1/penguins/9", headers=headers_bad)).status_code == 401
+        assert (await client.get("/v1/penguins/9", headers=headers_civ)).status_code == 401
+        assert (await client.get("/v1/penguins/9", headers=headers_civ)).json()[
+            "detail"
+        ] == "admin staff role required"
+        # Authenticated staff still 404s on FakePostgres — gate passed.
+        assert (await client.get("/v1/penguins/9", headers=headers_ok)).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_catalog_invalidate_via_content_catalog_service() -> None:
+    sync = SyncDispatcher(mode=SyncMode.BOTH)
+    await sync.start()
+    catalog = ContentCatalogService(repository=MemoryCatalogRepository(), sync=sync)
+    catalog.bind_sync(sync)
+    seen: list[str] = []
+
+    async def on_invalidate(channel: str, _payload: str) -> None:
+        seen.append(channel)
+
+    sync.subscribe(on_invalidate)
+
+    app = _app(auth=StubAdminAuth(), catalog=catalog, sync=sync)
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        resp = await client.post(
+            "/v1/catalog/invalidate",
+            headers=_basic("admin", "admin"),
+            json={"channel": SyncChannel.CATALOG_ITEMS.value},
+        )
+    assert resp.status_code == 200
+    assert resp.json() == {
+        "status": "ok",
+        "channel": SyncChannel.CATALOG_ITEMS.value,
+    }
+    assert SyncChannel.CATALOG_ITEMS.value in seen
+    assert any(e.channel == SyncChannel.CATALOG_ITEMS.value for e in sync.events())
+
+
+@pytest.mark.asyncio
+async def test_catalog_invalidate_defaults_to_catalog_all() -> None:
+    sync = SyncDispatcher(mode=SyncMode.EVENTS)
+    await sync.start()
+    app = _app(auth=StubAdminAuth(), sync=sync)
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        resp = await client.post(
+            "/v1/catalog/invalidate",
+            headers=_basic("admin", "admin"),
+        )
+    assert resp.status_code == 200
+    assert resp.json()["channel"] == SyncChannel.CATALOG_ALL.value
+    assert sync.events()[-1].channel == SyncChannel.CATALOG_ALL.value
+
+
+@pytest.mark.asyncio
+async def test_catalog_invalidate_unavailable_without_sync() -> None:
+    app = _app(auth=StubAdminAuth())
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        resp = await client.post(
+            "/v1/catalog/invalidate",
+            headers=_basic("admin", "admin"),
+        )
+    assert resp.status_code == 503
+
+
+@pytest.mark.asyncio
+async def test_coins_credit_and_debit() -> None:
+    store = MemoryEconomyStore()
+    economy = EconomyService(store=store)
+    app = _app(auth=StubAdminAuth(), economy=economy)
+    transport = ASGITransport(app=app)
+    headers = _basic("admin", "admin")
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        credit = await client.post(
+            "/v1/penguins/7/coins/credit",
+            headers=headers,
+            json={"amount": 50, "reason": CoinLedgerReason.ADMIN_ADJUST.value},
+        )
+        assert credit.status_code == 200
+        assert credit.json() == {
+            "penguin_id": 7,
+            "delta": 50,
+            "balance_after": 50,
+            "reason": CoinLedgerReason.ADMIN_ADJUST.value,
+        }
+
+        debit = await client.post(
+            "/v1/penguins/7/coins/debit",
+            headers=headers,
+            json={"amount": 20},
+        )
+        assert debit.status_code == 200
+        assert debit.json()["balance_after"] == 30
+        assert debit.json()["delta"] == -20
+
+        broke = await client.post(
+            "/v1/penguins/7/coins/debit",
+            headers=headers,
+            json={"amount": 999},
+        )
+        assert broke.status_code == 409
+        assert broke.json()["detail"]["error"] == "insufficient_funds"
+        assert await economy.balance(7) == 30
+
+
+@pytest.mark.asyncio
+async def test_coins_unavailable_without_economy() -> None:
+    app = _app(auth=StubAdminAuth())
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        resp = await client.post(
+            "/v1/penguins/1/coins/credit",
+            headers=_basic("admin", "admin"),
+            json={"amount": 1},
+        )
+    assert resp.status_code == 503
+
+
+@pytest.mark.asyncio
+async def test_admin_kick_hook() -> None:
+    sessions: dict[int, object] = {}
+    target = memory_session("t", PlayerRuntime(penguin_id=5, nickname="target"))
+    sessions[5] = target
+
+    async def disconnect(session: object) -> None:
+        close = getattr(session, "close", None)
+        if close is not None:
+            await close()
+
+    tools = ModerationToolsService(
+        find_session=lambda pid: sessions.get(pid),  # type: ignore[arg-type,return-value]
+        disconnect=disconnect,  # type: ignore[arg-type]
+        sessions=sessions,  # type: ignore[arg-type]
+    )
+    auth = StubAdminAuth(penguin_id=99)
+    app = _app(auth=auth, mod_tools=tools)
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        missing = await client.post(
+            "/v1/penguins/404/kick",
+            headers=_basic("admin", "admin"),
+        )
+        assert missing.status_code == 200
+        assert missing.json()["status"] == ModerationToolStatus.TARGET_MISSING.value
+
+        ok = await client.post(
+            "/v1/penguins/5/kick",
+            headers=_basic("admin", "admin"),
+            json={"reason": "admin"},
+        )
+    assert ok.status_code == 200
+    body = ok.json()
+    assert body["status"] == ModerationToolStatus.OK.value
+    assert body["target_id"] == 5
+    assert body["actor_id"] == 99
+    assert target.closed is True
+
+
+@pytest.mark.asyncio
+async def test_kick_unavailable_without_mod_tools() -> None:
+    app = _app(auth=StubAdminAuth())
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        resp = await client.post(
+            "/v1/penguins/1/kick",
+            headers=_basic("admin", "admin"),
+        )
+    assert resp.status_code == 503
+
+
+@pytest.mark.asyncio
+async def test_settings_stub_credentials_used_by_default() -> None:
+    settings = Settings(
+        world_id="9",
+        admin_username="ops",
+        admin_password="s3cret",
+        admin_auth_mode="stub",
+    )
+    app = create_admin_app(settings)
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        bad = await client.get("/v1/penguins/1", headers=_basic("admin", "admin"))
+        good = await client.get("/v1/penguins/1", headers=_basic("ops", "s3cret"))
+    assert bad.status_code == 401
+    assert good.status_code == 404

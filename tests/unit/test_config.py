@@ -17,12 +17,14 @@ def test_defaults() -> None:
     assert "postgresql+asyncpg://" in settings.postgres_dsn
     assert settings.redis_url.startswith("redis://")
     assert settings.admin_port == 8080
+    assert settings.admin_auth_mode == "stub"
+    assert settings.admin_username == "admin"
+    assert settings.admin_password == "admin"
     assert settings.validated_postgres_dsn().startswith("postgresql+asyncpg://")
     assert settings.validated_redis_url().startswith("redis://")
     assert settings.chat_enabled is True
     assert settings.chat_moderation_timeout_policy is ModerationTimeoutPolicy.FAIL_OPEN
     assert settings.chat_llm_url is None
-
 
 
 def test_rejects_bad_dsn_schemes() -> None:
