@@ -17,6 +17,7 @@ from timesio.domain.mail import MailService
 from timesio.domain.match import MatchService, MatchSettler
 from timesio.domain.moderation_tools import ModerationToolsService
 from timesio.domain.ninja import NinjaService
+from timesio.domain.party import PartyService
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.presence import PresenceService
 from timesio.domain.puffle import PuffleService
@@ -74,6 +75,7 @@ class WorldEngine:
     toys: ToyService | None = None
     ninja: NinjaService | None = None
     redeem: RedeemService | None = None
+    party: PartyService | None = None
     sync: SyncDispatcher | None = None
 
     def __post_init__(self) -> None:
@@ -192,6 +194,12 @@ class WorldEngine:
                 self.redeem.bind_inventory(self.inventory)
             if self.redeem.economy is None:
                 self.redeem.bind_economy(self.economy)
+
+        if self.party is None:
+            self.party = PartyService(economy=self.economy)
+        else:
+            if self.party.economy is None:
+                self.party.bind_economy(self.economy)
 
         if self.sync is not None:
             self.sync.subscribe(self._on_sync_invalidate)

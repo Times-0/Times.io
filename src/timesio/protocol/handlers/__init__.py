@@ -43,6 +43,13 @@ from timesio.protocol.handlers.mail import (
 from timesio.protocol.handlers.message import SendMessageBody, message_router, send_message
 from timesio.protocol.handlers.moderation import KickBody, MuteBody, moderation_router
 from timesio.protocol.handlers.ninja import GetNinjaRanksBody, ninja_router
+from timesio.protocol.handlers.party import (
+    CommunicatorMessageViewedBody,
+    MessageViewedBody,
+    QuestTaskCompleteBody,
+    QuestTaskUpdateBody,
+    party_router,
+)
 from timesio.protocol.handlers.puffle import (
     AdoptPuffleBody,
     GetPlayerPufflesBody,
@@ -110,6 +117,7 @@ def build_world_router() -> PacketRouter:
     world_router.include_router(epf_router)
     world_router.include_router(toy_router)
     world_router.include_router(ninja_router)
+    world_router.include_router(party_router)
     return world_router
 
 
@@ -124,6 +132,7 @@ __all__ = [
     "BuddyFindBody",
     "BuddyRemoveBody",
     "BuddyRequestBody",
+    "CommunicatorMessageViewedBody",
     "DeleteMailBody",
     "DeleteMailFromPlayerBody",
     "EarnStampBody",
@@ -141,10 +150,13 @@ __all__ = [
     "JoinTableBody",
     "JoinWaddleBody",
     "KickBody",
+    "MessageViewedBody",
     "MovePuffleBody",
     "MuteBody",
     "PuffleFrameBody",
     "PuffleIdBody",
+    "QuestTaskCompleteBody",
+    "QuestTaskUpdateBody",
     "RedeemCatalogCartBody",
     "RedeemCodeBody",
     "RemoveIgnoreBody",
@@ -175,6 +187,7 @@ __all__ = [
     "message_router",
     "moderation_router",
     "ninja_router",
+    "party_router",
     "puffle_router",
     "redeem_router",
     "refresh_router",
