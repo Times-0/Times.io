@@ -9,6 +9,7 @@ from timesio.domain.chat import ChatService
 from timesio.domain.economy import EconomyService, MemoryEconomyStore
 from timesio.domain.furniture import FurnitureService
 from timesio.domain.igloo import IglooService
+from timesio.domain.inventory import InventoryService
 from timesio.domain.match import MatchService, MatchSettler
 from timesio.domain.moderation_tools import ModerationToolsService
 from timesio.domain.player import PlayerRuntime
@@ -52,6 +53,7 @@ class WorldEngine:
     igloos: IglooService | None = None
     puffles: PuffleService | None = None
     furniture: FurnitureService | None = None
+    inventory: InventoryService | None = None
     sync: SyncDispatcher | None = None
 
     def __post_init__(self) -> None:
@@ -117,6 +119,9 @@ class WorldEngine:
 
         if self.furniture is None:
             self.furniture = FurnitureService()
+
+        if self.inventory is None:
+            self.inventory = InventoryService()
 
         if self.sync is not None:
             self.sync.subscribe(self._on_sync_invalidate)

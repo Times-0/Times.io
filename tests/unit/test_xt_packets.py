@@ -4,16 +4,19 @@ from __future__ import annotations
 
 from timesio.enums import (
     Capability,
+    InventoryAction,
     MessageAction,
     ModerationToolAction,
     ModeratorLevel,
     RefreshAction,
+    SettingAction,
     UserAction,
     WaddleAction,
     XtCategory,
 )
 from timesio.protocol.codec import decode_packet
 from timesio.protocol.packets import (
+    AddItemPacket,
     AddPlayerPacket,
     DualXtPacket,
     ErrorPacket,
@@ -21,6 +24,7 @@ from timesio.protocol.packets import (
     GameOverPacket,
     GameStatePacket,
     GetCoinsPacket,
+    GetInventoryPacket,
     GetPlayerStampsPacket,
     HeartbeatPacket,
     JoinRoomPacket,
@@ -38,6 +42,7 @@ from timesio.protocol.packets import (
     SendSafePacket,
     SendSnowballPacket,
     StartWaddlePacket,
+    UpdatePlayerClothingPacket,
     UpdateWaddlePacket,
 )
 
@@ -144,6 +149,37 @@ def test_get_coins_and_moderation_dual_packets() -> None:
     pkt = decode_packet(dual_kick)
     assert pkt.action == "o#k"
     assert pkt.args == ("42",)
+
+
+def test_inventory_and_clothing_packets() -> None:
+    assert GetInventoryPacket(item_ids=(1, 413), room_id=2).encode() == "%xt%gi%2%1%413%"
+    assert AddItemPacket(item_id=413, coins=50, room_id=2).encode() == "%xt%ai%2%413%50%"
+    assert (
+        UpdatePlayerClothingPacket(
+            action=SettingAction.UPDATE_COLOR,
+            penguin_id=9,
+            item_id=1,
+            room_id=2,
+        ).encode()
+        == "%xt%upc%2%9%1%"
+    )
+    dual_gi = DualXtPacket(
+        category=XtCategory.INVENTORY,
+        handler=InventoryAction.GET_INVENTORY,
+        room_id=-1,
+        args=(),
+    ).encode()
+    assert dual_gi == "%xt%i%gi%-1%"
+    dual_upc = DualXtPacket(
+        category=XtCategory.SETTING,
+        handler=SettingAction.UPDATE_HEAD,
+        room_id=1,
+        args=(413,),
+    ).encode()
+    assert dual_upc == "%xt%s%uph%1%413%"
+    pkt = decode_packet(dual_upc)
+    assert pkt.action == "s#uph"
+    assert pkt.args == ("413",)
 
 
 def test_waddle_and_match_packets() -> None:

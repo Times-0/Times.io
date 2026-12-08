@@ -29,6 +29,7 @@ def test_wire_error_codes_unique_and_include_bans() -> None:
     assert len(values) == len(set(values))
     assert WireError.BAN_HOURS == 601
     assert WireError.BAN_MINUTES == 602
+    assert WireError.ALREADY_OWNED == 400
     assert WireError.INSUFFICIENT_FUNDS == 401
     assert WireError.ITEM_NOT_FOUND == 402
     assert WireError.MAX_QUANTITY == 403

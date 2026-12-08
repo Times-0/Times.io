@@ -11,6 +11,7 @@ from timesio.enums import (
     Capability,
     IglooPlaceType,
     ModeratorLevel,
+    SettingAction,
     XtAction,
     XtCategory,
 )
@@ -529,6 +530,45 @@ class GetIglooDetailsPacket(XtPacket):
 
     def parts(self) -> tuple[object, ...]:
         return ("gm", self.room_id, self.owner_id, self.details)
+
+
+# --- Clothing inventory / outfit (single-form outbound; inbound is ``i#`` / ``s#``) ---
+
+
+class GetInventoryPacket(XtPacket):
+    """Owned clothing list: ``%xt%gi%<room>%<id>%<id>…%``."""
+
+    item_ids: tuple[int, ...] = ()
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("gi", self.room_id, *self.item_ids)
+
+
+class AddItemPacket(XtPacket):
+    """Buy clothing ack: ``%xt%ai%<room>%<item_id>%<coins>%``."""
+
+    item_id: int
+    coins: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("ai", self.room_id, self.item_id, self.coins)
+
+
+class UpdatePlayerClothingPacket(XtPacket):
+    """Outfit equip/remove broadcast: ``%xt%<upc|uph|…>%<room>%<penguin_id>%<item_id>%``.
+
+    ``item_id=0`` unequips (color cannot unequip on the wire).
+    """
+
+    action: SettingAction
+    penguin_id: int
+    item_id: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return (self.action.value, self.room_id, self.penguin_id, self.item_id)
 
 
 # --- Login success ---

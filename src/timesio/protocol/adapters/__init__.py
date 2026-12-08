@@ -21,6 +21,7 @@ from timesio.protocol.adapters.igloo import (
     ext_id_for_place,
     igloo_ext_id,
 )
+from timesio.protocol.adapters.inventory import inventory_item_ids, parse_item_id
 from timesio.protocol.adapters.puffle import (
     WALK_ACK_EMPTY_SLOTS,
     care_puffle_string,
@@ -45,10 +46,12 @@ __all__ = [
     "ext_id_for_place",
     "furniture_layout_string",
     "igloo_ext_id",
+    "inventory_item_ids",
     "legacy_igloo_details_string",
     "my_puffles_string",
     "owned_furniture_string",
     "parse_furniture_args",
+    "parse_item_id",
     "parse_placement_token",
     "placement_token",
     "player_puffles_string",

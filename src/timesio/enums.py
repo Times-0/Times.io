@@ -105,6 +105,7 @@ class XtCategory(StrEnum):
     USER = "u"
     MESSAGE = "m"
     INVENTORY = "i"
+    SETTING = "s"
     TABLE = "a"
     WADDLE = "z"
     IGLOO = "g"
@@ -202,6 +203,49 @@ class IglooAction(XtAction):
     ADD_FURNITURE = "af"
     UPDATE_FURNITURE = "ur"
     GET_IGLOO_DETAILS = "gm"
+
+
+class InventoryAction(XtAction):
+    """Inventory / item category (`i#`) — list + buy clothing catalog items.
+
+    Clean-room: public Club Penguin Protocol wiki Standard Packets + MIT Houdini
+    ``i#gi`` / ``i#ai`` contracts (not Timeline GPL).
+    """
+
+    GET_INVENTORY = "gi"
+    ADD_ITEM = "ai"
+
+
+class SettingAction(XtAction):
+    """Setting / outfit category (`s#`) — equip or remove clothing slots.
+
+    Clean-room: MIT Houdini ``s#upc``…``s#upp`` contracts. Unequip is ``item_id=0``
+    (color cannot unequip). AS2 and AS3 share the same opcodes.
+    """
+
+    UPDATE_COLOR = "upc"
+    UPDATE_HEAD = "uph"
+    UPDATE_FACE = "upf"
+    UPDATE_NECK = "upn"
+    UPDATE_BODY = "upb"
+    UPDATE_HAND = "upa"
+    UPDATE_FEET = "upe"
+    UPDATE_FLAG = "upl"
+    UPDATE_PHOTO = "upp"
+
+
+class ClothingSlot(StrEnum):
+    """Outfit slot on ``penguin_profiles`` / ``PlayerRuntime`` (maps to ``ItemKind``)."""
+
+    COLOR = "color"
+    HEAD = "head"
+    FACE = "face"
+    NECK = "neck"
+    BODY = "body"
+    HAND = "hand"
+    FEET = "feet"
+    FLAG = "flag"
+    PHOTO = "photo"
 
 
 class XmlAction(StrEnum):
