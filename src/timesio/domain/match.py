@@ -1,18 +1,819 @@
-"""Match / waddle engine stub — after world/room + chat."""
+"""Match / waddle engine: lobby seats → start → active → settle → teardown."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping, MutableMapping, Sequence
+from dataclasses import dataclass, field
+from typing import Protocol
 
-from timesio.enums import MatchKind
+from pydantic import BaseModel, ConfigDict, Field
+
+from timesio.domain.economy import EconomyService, LedgerEntry, MemoryEconomyStore
+from timesio.domain.room import RoomService
+from timesio.domain.session import Session
+from timesio.enums import (
+    CoinLedgerReason,
+    MatchDisconnectPolicy,
+    MatchFailureKind,
+    MatchKind,
+    MatchPhase,
+)
+from timesio.errors import MatchError, WireError
+from timesio.protocol.packets import (
+    GameMovePacket,
+    GameOverPacket,
+    GameStatePacket,
+    JoinWaddlePacket,
+    LeaveWaddlePacket,
+    StartWaddlePacket,
+    UpdateWaddlePacket,
+    WireEncodable,
+)
+
+# Behavior oracle: coin settle ≈ score/10 with anti-cheat cap.
+DEFAULT_SCORE_COIN_DIVISOR = 10
+DEFAULT_MAX_SETTLE_COINS = 10_000
+VACANT_SEAT_TOKEN = "0"
+
+
+class WaddleDefinition(BaseModel):
+    """Immutable waddle / table mat definition at the content boundary."""
+
+    model_config = ConfigDict(frozen=True)
+
+    waddle_id: int
+    room_ext_id: int
+    seat_count: int = Field(default=2, ge=1)
+    kind: MatchKind = MatchKind.WADDLE
+    arena_ext_id: int | None = None
+    rules_key: str = "stub"
+    disconnect_policy: MatchDisconnectPolicy = MatchDisconnectPolicy.FORFEIT
+
+
+@dataclass(slots=True)
+class Participant:
+    """Match participant — a live player **or** NPC/bot (Sensei-shaped)."""
+
+    penguin_id: int | None
+    nickname: str
+    is_npc: bool = False
+    session: Session | None = None
+
+    @classmethod
+    def from_session(cls, session: Session) -> Participant:
+        player = session.player
+        if player is None:
+            raise RuntimeError("participant requires a bound player")
+        return cls(
+            penguin_id=player.penguin_id,
+            nickname=player.nickname,
+            is_npc=False,
+            session=session,
+        )
+
+    @classmethod
+    def npc(cls, *, penguin_id: int, nickname: str) -> Participant:
+        return cls(penguin_id=penguin_id, nickname=nickname, is_npc=True, session=None)
+
+
+@dataclass(slots=True)
+class MatchSeat:
+    index: int
+    occupant: Participant | None = None
+
+    @property
+    def occupied(self) -> bool:
+        return self.occupant is not None
+
+    def seat_token(self) -> str:
+        if self.occupant is None or self.occupant.penguin_id is None:
+            return VACANT_SEAT_TOKEN
+        return str(self.occupant.penguin_id)
+
+
+@dataclass(slots=True)
+class MatchInputResult:
+    """Outcome of one authoritative match input."""
+
+    accepted: bool
+    finished: bool = False
+    state_payload: tuple[object, ...] = ()
+    move_args: tuple[object, ...] = ()
+    scores: Mapping[int, int] = field(default_factory=dict)
+    reason: MatchFailureKind | None = None
+
+
+class MatchRules(Protocol):
+    """Pluggable game rules — real minigames land later; MVP ships a stub."""
+
+    def initial_state(self, seat_count: int) -> MutableMapping[str, object]: ...
+
+    def apply_input(
+        self,
+        state: MutableMapping[str, object],
+        *,
+        seat_index: int,
+        penguin_id: int,
+        move: str,
+    ) -> MatchInputResult: ...
+
+    def forfeit(
+        self,
+        state: MutableMapping[str, object],
+        *,
+        seat_index: int,
+        penguin_id: int,
+    ) -> MatchInputResult: ...
+
+    def wire_state(self, state: Mapping[str, object]) -> tuple[object, ...]: ...
+
+
+def _as_int(value: object) -> int:
+    if isinstance(value, bool):
+        raise TypeError("bool is not a seat/score int")
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str) and value.lstrip("+-").isdigit():
+        return int(value)
+    raise TypeError(f"expected int-like, got {type(value)!r}")
 
 
 @dataclass
+class StubMatchRules:
+    """Deterministic stub: alternate turns, points 1–3, first to ``target`` wins."""
+
+    target: int = 5
+    max_points_per_move: int = 3
+
+    def initial_state(self, seat_count: int) -> MutableMapping[str, object]:
+        return {
+            "scores": {i: 0 for i in range(seat_count)},
+            "turn": 0,
+            "finished": False,
+            "winner_seat": None,
+        }
+
+    def apply_input(
+        self,
+        state: MutableMapping[str, object],
+        *,
+        seat_index: int,
+        penguin_id: int,
+        move: str,
+    ) -> MatchInputResult:
+        del penguin_id
+        if bool(state.get("finished")):
+            return MatchInputResult(
+                accepted=False,
+                reason=MatchFailureKind.WRONG_PHASE,
+            )
+        if _as_int(state["turn"]) != seat_index:
+            return MatchInputResult(
+                accepted=False,
+                reason=MatchFailureKind.NOT_YOUR_TURN,
+            )
+        try:
+            points = int(move)
+        except ValueError:
+            return MatchInputResult(
+                accepted=False,
+                reason=MatchFailureKind.INVALID_MOVE,
+            )
+        if points < 1 or points > self.max_points_per_move:
+            return MatchInputResult(
+                accepted=False,
+                reason=MatchFailureKind.INVALID_MOVE,
+            )
+
+        scores_raw = state["scores"]
+        if not isinstance(scores_raw, dict):
+            raise TypeError("stub scores must be a dict")
+        scores: dict[object, object] = scores_raw
+        scores[seat_index] = _as_int(scores[seat_index]) + points
+        finished = _as_int(scores[seat_index]) >= self.target
+        if finished:
+            state["finished"] = True
+            state["winner_seat"] = seat_index
+        else:
+            seat_count = len(scores)
+            state["turn"] = (seat_index + 1) % seat_count
+
+        payload = self.wire_state(state)
+        return MatchInputResult(
+            accepted=True,
+            finished=finished,
+            state_payload=payload,
+            move_args=(seat_index, points),
+            scores={_as_int(i): _as_int(v) for i, v in scores.items()},
+        )
+
+    def forfeit(
+        self,
+        state: MutableMapping[str, object],
+        *,
+        seat_index: int,
+        penguin_id: int,
+    ) -> MatchInputResult:
+        del penguin_id
+        scores_raw = state["scores"]
+        if not isinstance(scores_raw, dict):
+            raise TypeError("stub scores must be a dict")
+        scores: dict[object, object] = scores_raw
+        state["finished"] = True
+        # Opponent (or first other seat) wins; forfeiting seat scores 0.
+        winner: int | None = None
+        for index in scores:
+            if _as_int(index) != seat_index:
+                winner = _as_int(index)
+                break
+        state["winner_seat"] = winner
+        scores[seat_index] = 0
+        return MatchInputResult(
+            accepted=True,
+            finished=True,
+            state_payload=self.wire_state(state),
+            move_args=(seat_index, 0),
+            scores={_as_int(i): _as_int(v) for i, v in scores.items()},
+        )
+
+    def wire_state(self, state: Mapping[str, object]) -> tuple[object, ...]:
+        scores_raw = state["scores"]
+        if not isinstance(scores_raw, dict):
+            raise TypeError("stub scores must be a dict")
+        ordered = [_as_int(scores_raw[i]) for i in sorted(scores_raw, key=_as_int)]
+        turn = state["turn"]
+        winner = state.get("winner_seat")
+        turn_token: object = _as_int(turn) if turn is not None else -1
+        winner_token: object = _as_int(winner) if winner is not None else -1
+        return (turn_token, winner_token, *ordered)
+
+
+_RULES_REGISTRY: dict[str, MatchRules] = {
+    "stub": StubMatchRules(),
+}
+
+
+def get_match_rules(key: str) -> MatchRules:
+    rules = _RULES_REGISTRY.get(key)
+    if rules is None:
+        return StubMatchRules()
+    return rules
+
+
+@dataclass(slots=True)
+class MatchSettleResult:
+    penguin_id: int
+    score: int
+    coins: int
+    entry: LedgerEntry | None
+
+
+@dataclass
+class MatchSettler:
+    """Bounded coin settle from match scores (ledger write)."""
+
+    economy: EconomyService
+    divisor: int = DEFAULT_SCORE_COIN_DIVISOR
+    max_coins: int = DEFAULT_MAX_SETTLE_COINS
+
+    def coins_for_score(self, score: int) -> int:
+        if score < 0:
+            raise MatchError(MatchFailureKind.SCORE_REJECTED)
+        coins = int(round(score / self.divisor))
+        if coins > self.max_coins:
+            raise MatchError(MatchFailureKind.SCORE_REJECTED)
+        return coins
+
+    async def settle_scores(
+        self,
+        seat_scores: Mapping[int, int],
+        participants: Sequence[Participant],
+    ) -> list[MatchSettleResult]:
+        results: list[MatchSettleResult] = []
+        for seat_index, score in seat_scores.items():
+            if seat_index < 0 or seat_index >= len(participants):
+                continue
+            participant = participants[seat_index]
+            if participant.is_npc or participant.penguin_id is None:
+                continue
+            coins = self.coins_for_score(int(score))
+            entry: LedgerEntry | None = None
+            if coins > 0:
+                entry = await self.economy.credit(
+                    participant.penguin_id,
+                    coins,
+                    reason=CoinLedgerReason.GAME_SETTLE,
+                )
+            results.append(
+                MatchSettleResult(
+                    penguin_id=participant.penguin_id,
+                    score=int(score),
+                    coins=coins,
+                    entry=entry,
+                )
+            )
+        return results
+
+
+@dataclass
+class Match:
+    """One authoritative match instance (waddle lobby or active game)."""
+
+    match_id: str
+    definition: WaddleDefinition
+    seats: list[MatchSeat]
+    phase: MatchPhase = MatchPhase.LOBBY
+    rules: MatchRules = field(default_factory=StubMatchRules)
+    state: MutableMapping[str, object] = field(default_factory=dict)
+    host_room_internal_id: int | None = None
+
+    @classmethod
+    def from_definition(
+        cls,
+        definition: WaddleDefinition,
+        *,
+        rules: MatchRules | None = None,
+    ) -> Match:
+        seats = [MatchSeat(index=i) for i in range(definition.seat_count)]
+        return cls(
+            match_id=f"{definition.kind.value}:{definition.waddle_id}",
+            definition=definition,
+            seats=seats,
+            rules=rules or get_match_rules(definition.rules_key),
+        )
+
+    def is_full(self) -> bool:
+        return all(seat.occupied for seat in self.seats)
+
+    def first_open_seat(self) -> MatchSeat | None:
+        for seat in self.seats:
+            if not seat.occupied:
+                return seat
+        return None
+
+    def seat_of_penguin(self, penguin_id: int) -> MatchSeat | None:
+        for seat in self.seats:
+            if seat.occupant is not None and seat.occupant.penguin_id == penguin_id:
+                return seat
+        return None
+
+    def seat_tokens(self) -> tuple[str, ...]:
+        return tuple(seat.seat_token() for seat in self.seats)
+
+    def participants(self) -> list[Participant]:
+        return [seat.occupant for seat in self.seats if seat.occupant is not None]
+
+
+@dataclass(slots=True)
+class WaddleJoinResult:
+    match: Match
+    seat_index: int
+    started: bool
+    joiner_messages: list[WireEncodable]
+    room_messages: list[WireEncodable]
+    start_messages: list[WireEncodable] = field(default_factory=list)
+
+
+@dataclass(slots=True)
+class WaddleLeaveResult:
+    match: Match | None
+    seat_index: int | None
+    messages_to_leaver: list[WireEncodable]
+    room_messages: list[WireEncodable]
+
+
+@dataclass(slots=True)
+class MatchMoveResult:
+    match: Match
+    input: MatchInputResult
+    settled: list[MatchSettleResult] = field(default_factory=list)
+    messages: list[WireEncodable] = field(default_factory=list)
+
+
 class MatchService:
-    """Placeholder shared match lifecycle; stub MatchRules later."""
+    """First-class waddle/table match lifecycle (stub rules for MVP tests)."""
 
-    enabled: bool = False
-    kind: MatchKind = MatchKind.WADDLE
+    def __init__(
+        self,
+        rooms: RoomService,
+        *,
+        economy: EconomyService | None = None,
+        settler: MatchSettler | None = None,
+    ) -> None:
+        self.rooms = rooms
+        self.economy = economy or EconomyService(store=MemoryEconomyStore())
+        self.settler = settler or MatchSettler(economy=self.economy)
+        self._definitions: dict[int, WaddleDefinition] = {}
+        self._matches: dict[int, Match] = {}  # waddle_id -> Match
+        self._by_penguin: dict[int, int] = {}  # penguin_id -> waddle_id
 
-    async def join_lobby(self, match_id: str, penguin_id: int) -> None:
-        raise NotImplementedError("match/waddle deferred until after chat")
+    def bind_rooms(self, rooms: RoomService) -> None:
+        """Re-bind after ``WorldEngine.hydrate_places(replace=True)``."""
+        self.rooms = rooms
+
+    def register(self, definition: WaddleDefinition) -> Match:
+        self._definitions[definition.waddle_id] = definition
+        match = Match.from_definition(definition)
+        self._matches[definition.waddle_id] = match
+        return match
+
+    def get(self, waddle_id: int) -> Match | None:
+        return self._matches.get(waddle_id)
+
+    def match_of(self, penguin_id: int) -> Match | None:
+        waddle_id = self._by_penguin.get(penguin_id)
+        if waddle_id is None:
+            return None
+        return self._matches.get(waddle_id)
+
+    def seed_default_waddles(self) -> None:
+        """Town 2-seat stub waddle → match arena 900 (tests / early gateways)."""
+        if 1 not in self._definitions:
+            self.register(
+                WaddleDefinition(
+                    waddle_id=1,
+                    room_ext_id=100,
+                    seat_count=2,
+                    kind=MatchKind.WADDLE,
+                    arena_ext_id=900,
+                    rules_key="stub",
+                )
+            )
+
+    def update_waddle_packet(self, match: Match, room_id: int) -> UpdateWaddlePacket:
+        return UpdateWaddlePacket(
+            room_id=room_id,
+            waddle_id=match.definition.waddle_id,
+            seats=match.seat_tokens(),
+        )
+
+    async def join_waddle(self, session: Session, waddle_id: int) -> WaddleJoinResult | MatchError:
+        player = session.player
+        if player is None:
+            raise RuntimeError("join_waddle requires a bound player")
+
+        match = self._matches.get(waddle_id)
+        if match is None:
+            return MatchError(MatchFailureKind.UNKNOWN_WADDLE)
+
+        if player.playing or player.waddling or player.penguin_id in self._by_penguin:
+            return MatchError(MatchFailureKind.BUSY, wire=WireError.BUSY)
+
+        if match.phase is not MatchPhase.LOBBY:
+            return MatchError(MatchFailureKind.WRONG_PHASE, wire=WireError.BUSY)
+
+        room = self.rooms.room_of(player.penguin_id)
+        if room is None:
+            return MatchError(MatchFailureKind.WRONG_ROOM)
+        if room.ext_id != match.definition.room_ext_id:
+            return MatchError(MatchFailureKind.WRONG_ROOM)
+
+        seat = match.first_open_seat()
+        if seat is None:
+            return MatchError(MatchFailureKind.SEAT_FULL, wire=WireError.FULL)
+
+        participant = Participant.from_session(session)
+        seat.occupant = participant
+        player.waddling = True
+        self._by_penguin[player.penguin_id] = waddle_id
+        match.host_room_internal_id = room.internal_id
+
+        join_pkt = JoinWaddlePacket(
+            room_id=room.internal_id,
+            waddle_id=waddle_id,
+        )
+        update_pkt = self.update_waddle_packet(match, room.internal_id)
+        await session.write(join_pkt)
+        await self.rooms.broadcast(room, update_pkt)
+
+        started = False
+        start_messages: list[WireEncodable] = []
+        if match.is_full():
+            start_messages = await self._start_match(match)
+            started = True
+
+        return WaddleJoinResult(
+            match=match,
+            seat_index=seat.index,
+            started=started,
+            joiner_messages=[join_pkt],
+            room_messages=[update_pkt],
+            start_messages=start_messages,
+        )
+
+    async def leave_waddle(
+        self,
+        session: Session,
+        *,
+        notify: bool = True,
+    ) -> WaddleLeaveResult | MatchError:
+        player = session.player
+        if player is None:
+            return WaddleLeaveResult(
+                match=None,
+                seat_index=None,
+                messages_to_leaver=[],
+                room_messages=[],
+            )
+
+        match = self.match_of(player.penguin_id)
+        if match is None:
+            return MatchError(MatchFailureKind.NOT_SEATED)
+
+        if match.phase is MatchPhase.ACTIVE:
+            # Active leave goes through forfeit / disconnect policy.
+            await self._forfeit_participant(match, session)
+            return WaddleLeaveResult(
+                match=match,
+                seat_index=None,
+                messages_to_leaver=[],
+                room_messages=[],
+            )
+
+        if match.phase not in {MatchPhase.LOBBY, MatchPhase.READY}:
+            return MatchError(MatchFailureKind.WRONG_PHASE)
+
+        seat = match.seat_of_penguin(player.penguin_id)
+        if seat is None:
+            return MatchError(MatchFailureKind.NOT_SEATED)
+
+        seat_index = seat.index
+        seat.occupant = None
+        player.waddling = False
+        self._by_penguin.pop(player.penguin_id, None)
+
+        room_id = match.host_room_internal_id or (player.room_id or -1)
+        leave_pkt = LeaveWaddlePacket(room_id=room_id, waddle_id=match.definition.waddle_id)
+        update_pkt = self.update_waddle_packet(match, room_id)
+        messages_to_leaver: list[WireEncodable] = []
+        room_messages: list[WireEncodable] = []
+        if notify:
+            await session.write(leave_pkt)
+            messages_to_leaver.append(leave_pkt)
+            room = self.rooms.get_by_internal(room_id)
+            if room is not None:
+                await self.rooms.broadcast(room, update_pkt)
+                room_messages.append(update_pkt)
+
+        return WaddleLeaveResult(
+            match=match,
+            seat_index=seat_index,
+            messages_to_leaver=messages_to_leaver,
+            room_messages=room_messages,
+        )
+
+    async def get_waddle(self, session: Session, waddle_id: int) -> UpdateWaddlePacket | MatchError:
+        match = self._matches.get(waddle_id)
+        if match is None:
+            return MatchError(MatchFailureKind.UNKNOWN_WADDLE)
+        player = session.player
+        room_id = player.room_id if player is not None and player.room_id is not None else -1
+        if match.host_room_internal_id is not None:
+            room_id = match.host_room_internal_id
+        packet = self.update_waddle_packet(match, room_id)
+        await session.write(packet)
+        return packet
+
+    async def get_game_state(self, session: Session) -> GameStatePacket | MatchError:
+        player = session.player
+        if player is None:
+            return MatchError(MatchFailureKind.NOT_IN_MATCH)
+        match = self.match_of(player.penguin_id)
+        if match is None or match.phase is not MatchPhase.ACTIVE:
+            return MatchError(MatchFailureKind.NOT_IN_MATCH)
+        room_id = player.room_id if player.room_id is not None else -1
+        cached = match.state.get("_payload")
+        payload: tuple[object, ...] = (
+            cached if isinstance(cached, tuple) else match.rules.wire_state(match.state)
+        )
+        packet = GameStatePacket(room_id=room_id, state=payload)
+        await session.write(packet)
+        return packet
+
+    async def apply_move(self, session: Session, move: str) -> MatchMoveResult | MatchError:
+        player = session.player
+        if player is None:
+            return MatchError(MatchFailureKind.NOT_IN_MATCH)
+        match = self.match_of(player.penguin_id)
+        if match is None or match.phase is not MatchPhase.ACTIVE:
+            return MatchError(MatchFailureKind.WRONG_PHASE)
+        seat = match.seat_of_penguin(player.penguin_id)
+        if seat is None:
+            return MatchError(MatchFailureKind.NOT_IN_MATCH)
+
+        result = match.rules.apply_input(
+            match.state,
+            seat_index=seat.index,
+            penguin_id=player.penguin_id,
+            move=move,
+        )
+        if not result.accepted:
+            return MatchError(result.reason or MatchFailureKind.INVALID_MOVE)
+
+        match.state["_payload"] = result.state_payload
+        room_id = player.room_id if player.room_id is not None else -1
+        if result.move_args:
+            seat_token = _as_int(result.move_args[0])
+            move_token: str | int
+            raw_move = result.move_args[1] if len(result.move_args) > 1 else move
+            if isinstance(raw_move, (str, int)) and not isinstance(raw_move, bool):
+                move_token = raw_move
+            else:
+                move_token = move
+        else:
+            seat_token = seat.index
+            move_token = move
+        move_pkt = GameMovePacket(
+            room_id=room_id,
+            seat_index=seat_token,
+            move=move_token,
+        )
+        messages: list[WireEncodable] = [move_pkt]
+        await self._broadcast_match(match, move_pkt)
+
+        settled: list[MatchSettleResult] = []
+        if result.finished:
+            settled, settle_messages = await self._settle_and_teardown(match, result.scores)
+            messages.extend(settle_messages)
+
+        return MatchMoveResult(
+            match=match,
+            input=result,
+            settled=settled,
+            messages=messages,
+        )
+
+    async def disconnect(self, session: Session) -> None:
+        """Leave lobby seat or forfeit active match; part of world disconnect path."""
+        player = session.player
+        if player is None:
+            return
+        match = self.match_of(player.penguin_id)
+        if match is None:
+            player.waddling = False
+            player.playing = False
+            return
+
+        if match.phase in {MatchPhase.LOBBY, MatchPhase.READY}:
+            await self.leave_waddle(session, notify=True)
+            return
+
+        if match.phase is MatchPhase.ACTIVE:
+            policy = match.definition.disconnect_policy
+            if policy is MatchDisconnectPolicy.FORFEIT:
+                await self._forfeit_participant(match, session)
+            else:
+                await self.leave_waddle(session, notify=True)
+            return
+
+        self._clear_participant(match, player.penguin_id)
+
+    async def _start_match(self, match: Match) -> list[WireEncodable]:
+        match.phase = MatchPhase.READY
+        messages: list[WireEncodable] = []
+
+        for seat in match.seats:
+            occupant = seat.occupant
+            if occupant is None or occupant.session is None or occupant.session.player is None:
+                continue
+            occupant.session.player.waddling = False
+
+        arena_ext = match.definition.arena_ext_id
+        if arena_ext is not None:
+            for seat in match.seats:
+                occupant = seat.occupant
+                if occupant is None or occupant.session is None:
+                    continue
+                join_result = await self.rooms.join(
+                    occupant.session,
+                    arena_ext,
+                    allow_match_arena=True,
+                )
+                if isinstance(join_result, WireError):
+                    # Roll back to lobby on arena failure.
+                    match.phase = MatchPhase.LOBBY
+                    raise MatchError(MatchFailureKind.WRONG_ROOM, wire=join_result)
+
+        host_room_id = match.host_room_internal_id or -1
+        start_pkt = StartWaddlePacket(
+            room_id=host_room_id,
+            waddle_id=match.definition.waddle_id,
+        )
+        messages.append(start_pkt)
+
+        match.state = match.rules.initial_state(match.definition.seat_count)
+        match.state["_payload"] = match.rules.wire_state(match.state)
+        match.phase = MatchPhase.ACTIVE
+
+        for seat in match.seats:
+            occupant = seat.occupant
+            if occupant is None or occupant.session is None or occupant.session.player is None:
+                continue
+            occupant.session.player.playing = True
+            await occupant.session.write(start_pkt)
+
+        return messages
+
+    async def _forfeit_participant(self, match: Match, session: Session) -> None:
+        player = session.player
+        if player is None:
+            return
+        seat = match.seat_of_penguin(player.penguin_id)
+        if seat is None:
+            return
+        result = match.rules.forfeit(
+            match.state,
+            seat_index=seat.index,
+            penguin_id=player.penguin_id,
+        )
+        match.state["_payload"] = result.state_payload
+        await self._settle_and_teardown(match, result.scores)
+
+    async def _settle_and_teardown(
+        self,
+        match: Match,
+        seat_scores: Mapping[int, int],
+    ) -> tuple[list[MatchSettleResult], list[WireEncodable]]:
+        match.phase = MatchPhase.SETTLE
+        # Map seat index → participant including empty gaps for settler indexing.
+        by_index: list[Participant] = []
+        for seat in match.seats:
+            if seat.occupant is None:
+                by_index.append(Participant(penguin_id=None, nickname="", is_npc=True))
+            else:
+                by_index.append(seat.occupant)
+
+        settled = await self.settler.settle_scores(seat_scores, by_index)
+        messages: list[WireEncodable] = []
+        coins_by_penguin = {row.penguin_id: row.coins for row in settled}
+
+        for seat in match.seats:
+            occupant = seat.occupant
+            if occupant is None or occupant.session is None or occupant.penguin_id is None:
+                continue
+            player = occupant.session.player
+            room_id = player.room_id if player is not None and player.room_id is not None else -1
+            coins = coins_by_penguin.get(occupant.penguin_id, 0)
+            over = GameOverPacket(room_id=room_id, coins=coins)
+            messages.append(over)
+            await occupant.session.write(over)
+
+        await self._teardown(match)
+        return settled, messages
+
+    async def _teardown(self, match: Match) -> None:
+        match.phase = MatchPhase.TEARDOWN
+        host_ext = match.definition.room_ext_id
+        for seat in match.seats:
+            occupant = seat.occupant
+            if occupant is None:
+                continue
+            if occupant.penguin_id is not None:
+                self._by_penguin.pop(occupant.penguin_id, None)
+            if occupant.session is not None and occupant.session.player is not None:
+                player = occupant.session.player
+                player.playing = False
+                player.waddling = False
+                # Restore to host place when still in a match arena.
+                current = self.rooms.room_of(player.penguin_id)
+                if (
+                    current is not None
+                    and match.definition.arena_ext_id is not None
+                    and current.ext_id == match.definition.arena_ext_id
+                ):
+                    await self.rooms.join(occupant.session, host_ext)
+            seat.occupant = None
+
+        # Reset lobby for the next fill.
+        fresh = Match.from_definition(match.definition, rules=match.rules)
+        fresh.host_room_internal_id = match.host_room_internal_id
+        self._matches[match.definition.waddle_id] = fresh
+
+    def _clear_participant(self, match: Match, penguin_id: int) -> None:
+        seat = match.seat_of_penguin(penguin_id)
+        if seat is not None and seat.occupant is not None:
+            if seat.occupant.session is not None and seat.occupant.session.player is not None:
+                seat.occupant.session.player.waddling = False
+                seat.occupant.session.player.playing = False
+            seat.occupant = None
+        self._by_penguin.pop(penguin_id, None)
+
+    async def _broadcast_match(self, match: Match, packet: WireEncodable) -> None:
+        for seat in match.seats:
+            occupant = seat.occupant
+            if occupant is None or occupant.session is None:
+                continue
+            await occupant.session.write(packet)
+
+    def seat_npc(self, waddle_id: int, *, penguin_id: int, nickname: str) -> MatchSeat:
+        """Test / Sensei helper: seat an NPC without a Session."""
+        match = self._matches.get(waddle_id)
+        if match is None:
+            raise MatchError(MatchFailureKind.UNKNOWN_WADDLE)
+        seat = match.first_open_seat()
+        if seat is None:
+            raise MatchError(MatchFailureKind.SEAT_FULL, wire=WireError.FULL)
+        seat.occupant = Participant.npc(penguin_id=penguin_id, nickname=nickname)
+        if penguin_id is not None:
+            self._by_penguin[penguin_id] = waddle_id
+        return seat

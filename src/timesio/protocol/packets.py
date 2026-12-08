@@ -174,6 +174,81 @@ class SendMessagePacket(XtPacket):
         return ("sm", self.room_id, self.penguin_id, self.message)
 
 
+# --- Waddle / multiplayer (single-form outbound; inbound is ``z#…``) ---
+
+
+class JoinWaddlePacket(XtPacket):
+    """Join-waddle ack: ``%xt%jw%<room>%<waddle_id>%``."""
+
+    room_id: int
+    waddle_id: int
+
+    def parts(self) -> tuple[object, ...]:
+        return ("jw", self.room_id, self.waddle_id)
+
+
+class LeaveWaddlePacket(XtPacket):
+    """Leave-waddle ack: ``%xt%lw%<room>%<waddle_id>%``."""
+
+    room_id: int
+    waddle_id: int
+
+    def parts(self) -> tuple[object, ...]:
+        return ("lw", self.room_id, self.waddle_id)
+
+
+class UpdateWaddlePacket(XtPacket):
+    """Seat occupancy update: ``%xt%uw%<room>%<waddle_id>%<seat…>%``."""
+
+    room_id: int
+    waddle_id: int
+    seats: tuple[str, ...] = ()
+
+    def parts(self) -> tuple[object, ...]:
+        return ("uw", self.room_id, self.waddle_id, *self.seats)
+
+
+class StartWaddlePacket(XtPacket):
+    """Waddle start: ``%xt%sw%<room>%<waddle_id>%``."""
+
+    room_id: int
+    waddle_id: int
+
+    def parts(self) -> tuple[object, ...]:
+        return ("sw", self.room_id, self.waddle_id)
+
+
+class GameStatePacket(XtPacket):
+    """Get-game-state: ``%xt%gz%<room>%<state…>%``."""
+
+    room_id: int
+    state: tuple[object, ...] = ()
+
+    def parts(self) -> tuple[object, ...]:
+        return ("gz", self.room_id, *self.state)
+
+
+class GameMovePacket(XtPacket):
+    """Authoritative move broadcast: ``%xt%zm%<room>%<seat>%<move>%``."""
+
+    room_id: int
+    seat_index: int
+    move: str | int
+
+    def parts(self) -> tuple[object, ...]:
+        return ("zm", self.room_id, self.seat_index, self.move)
+
+
+class GameOverPacket(XtPacket):
+    """Game-over settle: ``%xt%zo%<room>%<coins>%``."""
+
+    room_id: int
+    coins: int
+
+    def parts(self) -> tuple[object, ...]:
+        return ("zo", self.room_id, self.coins)
+
+
 # --- Login success ---
 
 

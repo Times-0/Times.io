@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from enum import IntEnum, StrEnum
 from typing import TYPE_CHECKING
 
-from timesio.enums import AuthFailureKind, BanDurationKind, BanReasonCode
+from timesio.enums import AuthFailureKind, BanDurationKind, BanReasonCode, MatchFailureKind
 
 if TYPE_CHECKING:
     from timesio.protocol.packets import ErrorPacket
@@ -112,6 +112,20 @@ class AuthError(DomainError):
     def __init__(self, kind: AuthFailureKind) -> None:
         self.kind = kind
         self.wire = WireError.LOGIN_FAIL
+        super().__init__(kind.value)
+
+
+class MatchError(DomainError):
+    """Match / waddle lifecycle failure with optional wire mapping."""
+
+    def __init__(
+        self,
+        kind: MatchFailureKind,
+        *,
+        wire: WireError | None = None,
+    ) -> None:
+        self.kind = kind
+        self.wire = wire
         super().__init__(kind.value)
 
 

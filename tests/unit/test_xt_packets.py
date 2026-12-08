@@ -2,16 +2,28 @@
 
 from __future__ import annotations
 
-from timesio.enums import Capability, MessageAction, ModeratorLevel, UserAction, XtCategory
+from timesio.enums import (
+    Capability,
+    MessageAction,
+    ModeratorLevel,
+    UserAction,
+    WaddleAction,
+    XtCategory,
+)
 from timesio.protocol.codec import decode_packet
 from timesio.protocol.packets import (
     AddPlayerPacket,
     DualXtPacket,
     ErrorPacket,
+    GameMovePacket,
+    GameOverPacket,
+    GameStatePacket,
     GetPlayerStampsPacket,
     HeartbeatPacket,
     JoinRoomPacket,
     JoinServerPacket,
+    JoinWaddlePacket,
+    LeaveWaddlePacket,
     LoadPlayerPacket,
     LoginSuccessPacket,
     RemovePlayerPacket,
@@ -22,6 +34,8 @@ from timesio.protocol.packets import (
     SendPositionPacket,
     SendSafePacket,
     SendSnowballPacket,
+    StartWaddlePacket,
+    UpdateWaddlePacket,
 )
 
 
@@ -105,4 +119,28 @@ def test_user_action_broadcast_packets() -> None:
         args=(7, "yo"),
     ).encode()
     assert dual_chat == "%xt%m%sm%1%7%yo%"
+
+
+def test_waddle_and_match_packets() -> None:
+    assert JoinWaddlePacket(room_id=1, waddle_id=7).encode() == "%xt%jw%1%7%"
+    assert LeaveWaddlePacket(room_id=1, waddle_id=7).encode() == "%xt%lw%1%7%"
+    assert (
+        UpdateWaddlePacket(room_id=1, waddle_id=7, seats=("1", "0")).encode()
+        == "%xt%uw%1%7%1%0%"
+    )
+    assert StartWaddlePacket(room_id=1, waddle_id=7).encode() == "%xt%sw%1%7%"
+    assert GameStatePacket(room_id=900, state=(0, -1, 3, 2)).encode() == "%xt%gz%900%0%-1%3%2%"
+    assert GameMovePacket(room_id=900, seat_index=0, move=3).encode() == "%xt%zm%900%0%3%"
+    assert GameOverPacket(room_id=900, coins=12).encode() == "%xt%zo%900%12%"
+
+    dual = DualXtPacket(
+        category=XtCategory.WADDLE,
+        handler=WaddleAction.JOIN_WADDLE,
+        room_id=1,
+        args=(7,),
+    ).encode()
+    assert dual == "%xt%z%jw%1%7%"
+    pkt = decode_packet(dual)
+    assert pkt.action == "z#jw"
+    assert pkt.args == ("7",)
 

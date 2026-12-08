@@ -6,7 +6,7 @@ This repository does **not** copy Timeline (GPL-3.0) source. Timeline is treated
 
 ## Status
 
-Pre-alpha. Primary **core + basics** include world/room foundations, OOP XT packets, typed handler routing, clarity-bar errors/3NF schema, and **Argon2id login + Redis confirm + profile-backed `PlayerRuntime`**. Chat and match/waddle are stubs for later; Postgres content catalogs are secondary core.
+Pre-alpha. Primary **core + basics** include world/room foundations, OOP XT packets, typed handler routing, clarity-bar errors/3NF schema, **Argon2id login + Redis confirm + profile-backed `PlayerRuntime`**, chat (`m#sm` + moderation), and **match/waddle plumbing** (`z#` + stub `MatchRules`). Individual minigames stay deferred; Postgres content catalogs are secondary core.
 
 ## Stack
 
