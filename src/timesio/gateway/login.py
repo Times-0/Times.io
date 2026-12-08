@@ -57,7 +57,7 @@ async def handle_login_connection(
                 await framer.write(build_rndk(rndk))
                 continue
             if pkt.action == "login" or (pkt.kind is PacketKind.XML and "login" in pkt.raw):
-                await framer.write(WireError.LOGIN_FAIL.packet())
+                await framer.write(WireError.LOGIN_FAIL.as_packet())
                 return
             if pkt.kind is PacketKind.POLICY:
                 await framer.write(build_policy_response(settings.login_port))

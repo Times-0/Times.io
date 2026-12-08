@@ -1,8 +1,8 @@
-"""Centralized enumerations for Times.io (StrEnum / phase tags)."""
+"""Centralized enumerations for Times.io (StrEnum / IntEnum / phase tags)."""
 
 from __future__ import annotations
 
-from enum import StrEnum
+from enum import IntEnum, StrEnum
 
 
 class ClientMode(StrEnum):
@@ -20,6 +20,15 @@ class SyncMode(StrEnum):
 class Capability(StrEnum):
     AS2 = "as2"
     AS3 = "as3"
+
+
+class ModeratorLevel(IntEnum):
+    """Wire moderator field; stealth/mascot are special levels."""
+
+    NONE = 0
+    MODERATOR = 1
+    STEALTH = 2
+    MASCOT = 3
 
 
 class RoomKind(StrEnum):

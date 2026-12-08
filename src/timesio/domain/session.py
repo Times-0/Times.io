@@ -6,8 +6,11 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 
 from timesio.domain.player import PlayerRuntime
+from timesio.enums import ConnectionPhase
+from timesio.protocol.packets import WireEncodable
 
 SendFn = Callable[[str], Awaitable[None]]
+Outbound = str | WireEncodable
 
 
 @dataclass(slots=True)
@@ -17,14 +20,16 @@ class Session:
     session_id: str
     send: SendFn
     player: PlayerRuntime | None = None
+    phase: ConnectionPhase = ConnectionPhase.WORLD_PRE_JS
     closed: bool = False
     outbound: list[str] = field(default_factory=list)
 
-    async def write(self, packet: str) -> None:
+    async def write(self, packet: Outbound) -> None:
         if self.closed:
             return
-        self.outbound.append(packet)
-        await self.send(packet)
+        wire = packet if isinstance(packet, str) else packet.encode()
+        self.outbound.append(wire)
+        await self.send(wire)
 
     async def close(self) -> None:
         self.closed = True

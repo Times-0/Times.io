@@ -7,8 +7,9 @@ from dataclasses import dataclass, field
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.room import JoinResult, RoomDefinition, RoomService
 from timesio.domain.session import Session
-from timesio.enums import RoomKind
+from timesio.enums import ConnectionPhase, RoomKind
 from timesio.errors import WireError
+from timesio.protocol.packets import GpsPacket, JsPacket, LpPacket, WireEncodable
 
 
 @dataclass
@@ -73,12 +74,12 @@ class WorldEngine:
     def is_full(self) -> bool:
         return self.population >= self.capacity
 
-    def attach_session(self, session: Session, player: PlayerRuntime) -> str | None:
+    def attach_session(self, session: Session, player: PlayerRuntime) -> WireEncodable | None:
         """Bind player to session; reject when world at capacity (wire ``e`` 211)."""
         if self.is_full() and player.penguin_id not in self.players:
-            return WireError.WORLD_FULL.packet()
+            return WireError.WORLD_FULL.as_packet()
         if player.penguin_id in self.players:
-            return WireError.ALREADY_ONLINE.packet()
+            return WireError.ALREADY_ONLINE.as_packet()
         session.player = player
         self.sessions[session.session_id] = session
         self.players[player.penguin_id] = session
@@ -90,17 +91,19 @@ class WorldEngine:
         if player is None:
             raise RuntimeError("join_server requires a bound player")
 
-        packets = [
-            f"%xt%js%-1%{player.penguin_id}%0%1%",
-            "%xt%gps%-1%",
-            f"%xt%lp%-1%{player.player_string()}%{player.penguin_id}%0%0%0%0%0%0%",
+        messages: list[WireEncodable] = [
+            JsPacket(penguin_id=player.penguin_id),
+            GpsPacket(),
+            LpPacket(player_string=player.player_string(), penguin_id=player.penguin_id),
         ]
-        for packet in packets:
-            await session.write(packet)
+        packets = [m.encode() for m in messages]
+        for message in messages:
+            await session.write(message)
 
         result = await self.rooms.join(session, self.default_room_ext_id, x=0, y=0)
         if isinstance(result, JoinResult):
             packets.extend(result.packets_to_joiner)
+        session.phase = ConnectionPhase.WORLD
         return packets
 
     async def disconnect(self, session: Session) -> None:
