@@ -14,6 +14,7 @@ from timesio.enums import (
     ModerationToolAction,
     ModeratorLevel,
     NinjaAction,
+    RedeemAction,
     RefreshAction,
     SettingAction,
     TableAction,
@@ -58,6 +59,7 @@ from timesio.protocol.packets import (
     GetWaterLevelPacket,
     HeartbeatPacket,
     JoinGamePacket,
+    JoinRedeemPacket,
     JoinRoomPacket,
     JoinServerPacket,
     JoinTablePacket,
@@ -67,6 +69,9 @@ from timesio.protocol.packets import (
     LoadPlayerPacket,
     LoginSuccessPacket,
     MailReceivedPacket,
+    RedeemCatalogCartPacket,
+    RedeemCatalogPreviewPacket,
+    RedeemCodePacket,
     RemoveBuddyPacket,
     RemoveIgnorePacket,
     RemovePlayerPacket,
@@ -410,6 +415,34 @@ def test_toy_bag_packets() -> None:
     pkt = decode_packet(dual)
     assert pkt.action == "t#at"
     assert pkt.args == ("15007",)
+
+
+def test_redeem_code_packets() -> None:
+    assert JoinRedeemPacket(redeemed_books="7,23", is_member=1).encode() == (
+        "%xt%rjs%-1%7,23%timesio%1%"
+    )
+    assert RedeemCodePacket(code_type="STANDARD", awards="100", coins=50).encode() == (
+        "%xt%rsc%-1%STANDARD%100%50%"
+    )
+    assert RedeemCatalogPreviewPacket(
+        unlock_count=3,
+        owned_ids="100",
+        has_awards=1,
+        awards="item100,1",
+    ).encode() == ("%xt%rsc%-1%treasurebook%3%100%0%0%1%item100,1%")
+    assert RedeemCatalogCartPacket(awards="300", coins=500).encode() == (
+        "%xt%rscrt%-1%300%500%"
+    )
+    dual = DualXtPacket(
+        category=XtCategory.REDEEM,
+        handler=RedeemAction.REDEEM_CODE,
+        room_id=-1,
+        args=("FREEHAT",),
+    ).encode()
+    assert dual == "%xt%red%rsc%-1%FREEHAT%"
+    pkt = decode_packet(dual)
+    assert pkt.action == "red#rsc"
+    assert pkt.args == ("FREEHAT",)
 
 
 def test_ninja_sensei_entry_packets() -> None:

@@ -29,6 +29,11 @@ class WireError(IntEnum):
     INSUFFICIENT_MEDALS = 405
     BAN_HOURS = 601
     BAN_MINUTES = 602
+    BOOK_ANSWER_WRONG = 712
+    BOOK_ATTEMPTS_EXCEEDED = 713
+    REDEEM_CODE_INVALID = 720
+    REDEEM_CODE_USED = 721
+    REDEEM_CODE_EXPIRED = 726
     MEMBER_ONLY = 999
 
     def packet(self, room_id: int = -1) -> str:
