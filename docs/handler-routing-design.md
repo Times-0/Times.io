@@ -64,7 +64,8 @@ Full action key today: `"j#jr"`, `"u#sp"`, …
 | **`z#`** | Waddle / multiplayer games | `z#jw` / `lw` / `gz` / … |
 | **`g#`** | Igloo furniture/etc. | |
 | **`p#`** | Puffles | |
-| **`n#`** | Ninja / Card-Jitsu | |
+| **`n#`** | Ignore / block list | `n#gn` / `an` / `rn` |
+| **`ni#`** | Ninja / Card-Jitsu Sensei entry | `ni#gnr` / `gnl` / `gcd` / `gfl` / `gwl` / `gsl` |
 | **`q#`** | Server jump / related | `q#sj` |
 | **`e`** | Error (often bare `e`, not always `#`) | |
 

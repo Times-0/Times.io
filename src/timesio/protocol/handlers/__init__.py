@@ -35,6 +35,7 @@ from timesio.protocol.handlers.mail import (
 )
 from timesio.protocol.handlers.message import SendMessageBody, message_router, send_message
 from timesio.protocol.handlers.moderation import KickBody, MuteBody, moderation_router
+from timesio.protocol.handlers.ninja import GetNinjaRanksBody, ninja_router
 from timesio.protocol.handlers.puffle import (
     AdoptPuffleBody,
     GetPlayerPufflesBody,
@@ -90,6 +91,7 @@ def build_world_router() -> PacketRouter:
     world_router.include_router(stamp_router)
     world_router.include_router(epf_router)
     world_router.include_router(toy_router)
+    world_router.include_router(ninja_router)
     return world_router
 
 
@@ -105,6 +107,7 @@ __all__ = [
     "EarnStampBody",
     "EquipItemBody",
     "GetIglooDetailsBody",
+    "GetNinjaRanksBody",
     "GetPlayerPufflesBody",
     "GetPlayerStampsBody",
     "GetWaddleBody",
@@ -144,6 +147,7 @@ __all__ = [
     "mail_router",
     "message_router",
     "moderation_router",
+    "ninja_router",
     "puffle_router",
     "refresh_router",
     "send_message",

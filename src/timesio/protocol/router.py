@@ -21,6 +21,7 @@ from timesio.enums import (
     MailAction,
     MessageAction,
     ModerationToolAction,
+    NinjaAction,
     PuffleAction,
     RefreshAction,
     SettingAction,
@@ -68,6 +69,7 @@ _CATEGORY_FOR_ACTION: dict[type[XtAction], XtCategory] = {
     StampAction: XtCategory.STAMP,
     EpfAction: XtCategory.EPF,
     ToyAction: XtCategory.TOY,
+    NinjaAction: XtCategory.NINJA,
 }
 
 

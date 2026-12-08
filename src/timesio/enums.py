@@ -319,6 +319,23 @@ class ToyAction(XtAction):
     REMOVE_TOY = "rt"
 
 
+class NinjaAction(XtAction):
+    """Ninja / Card-Jitsu Sensei entry category (`ni#`) — ranks, levels, cards.
+
+    Clean-room: public Club Penguin Protocol wiki Standard Packets + MIT Houdini
+    ``ni#gnr`` / ``ni#gnl`` / ``ni#gcd`` / ``ni#gfl`` / ``ni#gwl`` / ``ni#gsl``
+    contracts (not Timeline GPL). Wire category ``ni`` is ninja; ignore/block
+    list owns ``n#`` (:class:`XtCategory.IGNORE`).
+    """
+
+    GET_NINJA_RANKS = "gnr"
+    GET_NINJA_LEVEL = "gnl"
+    GET_CARDS = "gcd"
+    GET_FIRE_LEVEL = "gfl"
+    GET_WATER_LEVEL = "gwl"
+    GET_SNOW_LEVEL = "gsl"
+
+
 class FieldOpStatus(IntEnum):
     """Weekly field-op progress on the spy phone (0 idle → 1 active → 2 done)."""
 

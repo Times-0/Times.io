@@ -20,10 +20,12 @@ from timesio.infra.models import (
     Item,
     Membership,
     ModerationNote,
+    NinjaCardOwnership,
     NinjaProgress,
     OwnedFloor,
     OwnedFurniture,
     OwnedIglooType,
+    OwnedToy,
     Penguin,
     PenguinMail,
     PenguinProfile,
@@ -65,11 +67,13 @@ EXPECTED_TABLES = frozenset(
         "igloo_placements",
         "puffles",
         "ninja_progress",
+        "ninja_cards",
         "moderation_notes",
         "postcards",
         "penguin_mail",
         "epf_agents",
         "epf_com_messages",
+        "owned_toys",
     }
 )
 
@@ -182,6 +186,16 @@ def test_catalog_and_ownership_foreign_keys() -> None:
 
     ninja_fk = next(iter(NinjaProgress.__table__.foreign_keys))
     assert ninja_fk.column.table.name == "penguins"
+    assert {
+        "fire_rank",
+        "fire_progress",
+        "water_rank",
+        "water_progress",
+        "snow_rank",
+        "snow_progress",
+    }.issubset(NinjaProgress.__table__.c.keys())
+    assert _fk_targets(NinjaCardOwnership.__table__) == {"penguin_id": "penguins"}
+    assert _fk_targets(OwnedToy.__table__) == {"penguin_id": "penguins"}
 
     assert _fk_targets(ModerationNote.__table__) == {
         "penguin_id": "penguins",

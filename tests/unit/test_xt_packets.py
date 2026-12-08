@@ -12,6 +12,7 @@ from timesio.enums import (
     MessageAction,
     ModerationToolAction,
     ModeratorLevel,
+    NinjaAction,
     RefreshAction,
     SettingAction,
     ToyAction,
@@ -37,10 +38,16 @@ from timesio.protocol.packets import (
     GetCoinsPacket,
     GetEpfMessagesPacket,
     GetFieldOpStatusPacket,
+    GetFireLevelPacket,
     GetIgnoreListPacket,
     GetInventoryPacket,
     GetMailPacket,
+    GetNinjaCardsPacket,
+    GetNinjaLevelPacket,
+    GetNinjaRanksPacket,
     GetPlayerStampsPacket,
+    GetSnowLevelPacket,
+    GetWaterLevelPacket,
     HeartbeatPacket,
     JoinRoomPacket,
     JoinServerPacket,
@@ -328,4 +335,36 @@ def test_toy_bag_packets() -> None:
     pkt = decode_packet(dual)
     assert pkt.action == "t#at"
     assert pkt.args == ("15007",)
+
+
+def test_ninja_sensei_entry_packets() -> None:
+    assert GetNinjaRanksPacket(penguin_id=7, belt_rank=4, fire_rank=1).encode() == (
+        "%xt%gnr%-1%7%4%1%0%0%"
+    )
+    assert GetNinjaLevelPacket(belt_rank=4, progress_percent=55).encode() == (
+        "%xt%gnl%-1%4%55%10%"
+    )
+    assert GetNinjaCardsPacket(cards="15,2|23,1").encode() == "%xt%gcd%-1%15,2|23,1%"
+    assert GetFireLevelPacket(fire_rank=2, progress_percent=40).encode() == (
+        "%xt%gfl%-1%2%40%5%"
+    )
+    assert GetWaterLevelPacket(water_rank=1, progress_percent=10).encode() == (
+        "%xt%gwl%-1%1%10%5%"
+    )
+    assert GetSnowLevelPacket(snow_rank=3, snow_progress=7).encode() == (
+        "%xt%gsl%-1%3%7%24%"
+    )
+    dual = DualXtPacket(
+        category=XtCategory.NINJA,
+        handler=NinjaAction.GET_NINJA_RANKS,
+        room_id=-1,
+        args=(7,),
+    ).encode()
+    assert dual == "%xt%ni%gnr%-1%7%"
+    pkt = decode_packet(dual)
+    assert pkt.action == "ni#gnr"
+    assert pkt.args == ("7",)
+    # Category token is two letters — must not decode as ignore ``n#``.
+    ignoreish = decode_packet("%xt%n%gn%-1%")
+    assert ignoreish.action == "n#gn"
 
