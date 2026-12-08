@@ -130,6 +130,8 @@ class ContentCatalogService:
             engine.furniture.bind_catalog(snapshot.furniture)
         if engine.inventory is not None:
             engine.inventory.bind_catalog(snapshot.items)
+        if engine.stamps is not None:
+            engine.stamps.bind_catalog(snapshot.stamps)
         if not snapshot.rooms:
             return False
         engine.hydrate_places(snapshot.rooms, replace=replace)
@@ -146,6 +148,8 @@ class ContentCatalogService:
                 engine.furniture.bind_catalog(snapshot.furniture)
             if engine.inventory is not None:
                 engine.inventory.bind_catalog(snapshot.items)
+            if engine.stamps is not None:
+                engine.stamps.bind_catalog(snapshot.stamps)
         if channel in _PLACE_REMOUNT_CHANNELS:
             self.remount_places(replace=True)
 

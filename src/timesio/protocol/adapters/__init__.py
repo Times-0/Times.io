@@ -37,6 +37,12 @@ from timesio.protocol.adapters.puffle import (
     walk_ack_string,
 )
 from timesio.protocol.adapters.sniff import sniff_capability
+from timesio.protocol.adapters.stamp import (
+    parse_penguin_id,
+    parse_stamp_id,
+    stamp_id_tuple,
+    stamps_pipe_string,
+)
 
 __all__ = [
     "AS3_INVENTORY_TIMESTAMP",
@@ -63,10 +69,14 @@ __all__ = [
     "parse_furniture_args",
     "parse_item_id",
     "parse_non_negative_id",
+    "parse_penguin_id",
     "parse_placement_token",
     "parse_positive_id",
+    "parse_stamp_id",
     "placement_token",
     "player_puffles_string",
     "sniff_capability",
+    "stamp_id_tuple",
+    "stamps_pipe_string",
     "walk_ack_string",
 ]

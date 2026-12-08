@@ -76,6 +76,7 @@ class PenguinStamp(Base):
     earned_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    is_recent: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
     penguin: Mapped[Penguin] = relationship()
     stamp: Mapped[Stamp] = relationship()

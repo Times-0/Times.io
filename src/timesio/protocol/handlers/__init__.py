@@ -42,6 +42,11 @@ from timesio.protocol.handlers.puffle import (
 )
 from timesio.protocol.handlers.refresh import get_coins, refresh_router
 from timesio.protocol.handlers.setting import EquipItemBody, setting_router
+from timesio.protocol.handlers.stamp import (
+    EarnStampBody,
+    GetPlayerStampsBody,
+    stamp_router,
+)
 from timesio.protocol.handlers.user import (
     HeartbeatBody,
     SendActionBody,
@@ -76,6 +81,7 @@ def build_world_router() -> PacketRouter:
     world_router.include_router(setting_router)
     world_router.include_router(mail_router)
     world_router.include_router(ignore_router)
+    world_router.include_router(stamp_router)
     return world_router
 
 
@@ -86,9 +92,11 @@ __all__ = [
     "AdoptPuffleBody",
     "DeleteMailBody",
     "DeleteMailFromPlayerBody",
+    "EarnStampBody",
     "EquipItemBody",
     "GetIglooDetailsBody",
     "GetPlayerPufflesBody",
+    "GetPlayerStampsBody",
     "GetWaddleBody",
     "HeartbeatBody",
     "JoinPlayerBody",
@@ -128,6 +136,7 @@ __all__ = [
     "refresh_router",
     "send_message",
     "setting_router",
+    "stamp_router",
     "user_router",
     "waddle_router",
 ]

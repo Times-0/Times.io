@@ -20,9 +20,11 @@ from timesio.domain.puffle import PuffleService
 from timesio.domain.registry import WorldRegistry
 from timesio.domain.room import JoinResult, RoomDefinition, RoomService
 from timesio.domain.session import Session
+from timesio.domain.stamp import StampService
 from timesio.enums import RoomKind, SyncChannel
 from timesio.errors import WireError
 from timesio.moderation import BanRecord, ChatModerationService
+from timesio.protocol.adapters.stamp import stamp_id_tuple
 from timesio.protocol.packets import (
     GetPlayerStampsPacket,
     JoinServerPacket,
@@ -58,6 +60,7 @@ class WorldEngine:
     inventory: InventoryService | None = None
     mail: MailService | None = None
     ignore: IgnoreService | None = None
+    stamps: StampService | None = None
     sync: SyncDispatcher | None = None
 
     def __post_init__(self) -> None:
@@ -132,6 +135,9 @@ class WorldEngine:
 
         if self.ignore is None:
             self.ignore = IgnoreService()
+
+        if self.stamps is None:
+            self.stamps = StampService()
 
         if self.sync is not None:
             self.sync.subscribe(self._on_sync_invalidate)
@@ -264,12 +270,19 @@ class WorldEngine:
         if player is None:
             raise RuntimeError("join_server requires a bound player")
 
+        stamp_ids: tuple[int, ...] = ()
+        if self.stamps is not None:
+            stamp_ids = stamp_id_tuple(await self.stamps.list_stamp_ids(player.penguin_id))
+
         messages: list[WireEncodable] = [
             JoinServerPacket(
                 penguin_id=player.penguin_id,
                 moderator=player.moderator,
             ),
-            GetPlayerStampsPacket(),
+            GetPlayerStampsPacket(
+                penguin_id=player.penguin_id,
+                stamp_ids=stamp_ids,
+            ),
             LoadPlayerPacket(
                 player_string=player.player_string(),
                 penguin_id=player.penguin_id,

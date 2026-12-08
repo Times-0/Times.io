@@ -208,6 +208,7 @@ def test_enum_backed_code_columns_present() -> None:
     assert "kind_code" in Item.__table__.c
     assert "kind_code" in Place.__table__.c
     assert "difficulty_code" in Stamp.__table__.c
+    assert "is_recent" in PenguinStamp.__table__.c
     assert "status_code" in Friendship.__table__.c
     assert "privacy_code" in IglooHome.__table__.c
     assert "kind_code" in ModerationNote.__table__.c

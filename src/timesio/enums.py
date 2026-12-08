@@ -114,6 +114,7 @@ class XtCategory(StrEnum):
     NINJA = "ni"
     JUMP = "q"
     MAIL = "l"
+    STAMP = "st"
     MODERATION = "o"
     REFRESH = "r"
     ERROR = "e"
@@ -271,6 +272,19 @@ class IgnoreAction(XtAction):
     GET_IGNORE = "gn"
     ADD_IGNORE = "an"
     REMOVE_IGNORE = "rn"
+
+
+class StampAction(XtAction):
+    """Stamp book category (`st#`) — list, earn, recent sync.
+
+    Clean-room: public Club Penguin Protocol wiki Standard Packets + MIT Houdini
+    ``st#gps`` / ``st#sse`` / ``st#gmres`` contracts (not Timeline GPL).
+    Outbound earn notify uses single-form ``aabs`` (not an inbound handler here).
+    """
+
+    GET_PLAYER_STAMPS = "gps"
+    SEND_STAMP_EARNED = "sse"
+    GET_RECENTLY_EARNED = "gmres"
 
 
 class ClothingSlot(StrEnum):
