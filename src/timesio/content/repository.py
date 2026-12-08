@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Protocol
+from typing import Any, Protocol, TypeVar
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, Select, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.orm import InstrumentedAttribute
 
 from timesio.content.definitions import (
     FloorDefinition,
@@ -19,6 +20,7 @@ from timesio.content.definitions import (
     StampDefinition,
 )
 from timesio.enums import ItemKind, RoomKind, StampDifficulty
+from timesio.infra.base import Base
 from timesio.infra.models.floor import Floor
 from timesio.infra.models.furniture import FurnitureType
 from timesio.infra.models.igloo import IglooType
@@ -27,6 +29,10 @@ from timesio.infra.models.place import Place
 from timesio.infra.models.puffle import PuffleType
 from timesio.infra.models.stamp import Stamp, StampCategory
 from timesio.infra.postgres import PostgresPort
+
+_ModelT = TypeVar("_ModelT", bound=Base)
+_OrderExpr = ColumnElement[Any] | InstrumentedAttribute[Any]
+_OrderBy = _OrderExpr | tuple[_OrderExpr, ...]
 
 
 class CatalogRepository(Protocol):
@@ -483,8 +489,8 @@ class PostgresCatalogRepository:
 
     async def _upsert(
         self,
-        model: type,
-        values: list[dict],
+        model: type[_ModelT],
+        values: list[dict[str, Any]],
         *,
         index_elements: list[str],
         set_columns: tuple[str, ...],
@@ -501,10 +507,11 @@ class PostgresCatalogRepository:
             await session.commit()
             return len(values)
 
-    async def _scalars(self, model: type, *, order_by: object) -> list:
+    async def _scalars(self, model: type[_ModelT], *, order_by: _OrderBy) -> list[_ModelT]:
         async with self.postgres.session() as session:
             if session is None:
                 return []
+            stmt: Select[_ModelT]
             if isinstance(order_by, tuple):
                 stmt = select(model).order_by(*order_by)
             else:
