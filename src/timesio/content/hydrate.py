@@ -73,9 +73,11 @@ class CatalogHydrateService:
         *,
         replace: bool = True,
     ) -> WorldEngine:
-        """Wire hydrated place rooms + furniture catalog into a WorldEngine."""
+        """Wire hydrated place rooms + furniture/item catalogs into a WorldEngine."""
         if engine.furniture is not None:
             engine.furniture.bind_catalog(snapshot.furniture)
+        if engine.inventory is not None:
+            engine.inventory.bind_catalog(snapshot.items)
         if not snapshot.rooms:
             return engine
         engine.hydrate_places(snapshot.rooms, replace=replace)

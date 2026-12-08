@@ -14,11 +14,13 @@ from timesio.enums import (
     Capability,
     ConnectionPhase,
     IglooAction,
+    InventoryAction,
     JoinAction,
     MessageAction,
     ModerationToolAction,
     PuffleAction,
     RefreshAction,
+    SettingAction,
     UserAction,
     WaddleAction,
     XtAction,
@@ -54,6 +56,8 @@ _CATEGORY_FOR_ACTION: dict[type[XtAction], XtCategory] = {
     RefreshAction: XtCategory.REFRESH,
     PuffleAction: XtCategory.PUFFLE,
     IglooAction: XtCategory.IGLOO,
+    InventoryAction: XtCategory.INVENTORY,
+    SettingAction: XtCategory.SETTING,
 }
 
 

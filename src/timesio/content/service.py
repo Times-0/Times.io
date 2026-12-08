@@ -128,6 +128,8 @@ class ContentCatalogService:
             return False
         if engine.furniture is not None:
             engine.furniture.bind_catalog(snapshot.furniture)
+        if engine.inventory is not None:
+            engine.inventory.bind_catalog(snapshot.items)
         if not snapshot.rooms:
             return False
         engine.hydrate_places(snapshot.rooms, replace=replace)
@@ -139,8 +141,11 @@ class ContentCatalogService:
         await self.reload()
         engine = self._engine
         snapshot = self._snapshot
-        if engine is not None and snapshot is not None and engine.furniture is not None:
-            engine.furniture.bind_catalog(snapshot.furniture)
+        if engine is not None and snapshot is not None:
+            if engine.furniture is not None:
+                engine.furniture.bind_catalog(snapshot.furniture)
+            if engine.inventory is not None:
+                engine.inventory.bind_catalog(snapshot.items)
         if channel in _PLACE_REMOUNT_CHANNELS:
             self.remount_places(replace=True)
 
