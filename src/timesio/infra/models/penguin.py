@@ -13,8 +13,14 @@ from timesio.infra.base import Base
 if TYPE_CHECKING:
     from timesio.infra.models.ban import Ban
     from timesio.infra.models.economy import CoinBalance, CoinLedgerEntry
+    from timesio.infra.models.friendship import Friendship
+    from timesio.infra.models.igloo import IglooHome
+    from timesio.infra.models.inventory import InventoryEntry
     from timesio.infra.models.membership import Membership
+    from timesio.infra.models.moderation_note import ModerationNote
+    from timesio.infra.models.ninja import NinjaProgress
     from timesio.infra.models.profile import PenguinProfile
+    from timesio.infra.models.puffle import Puffle
 
 
 class Penguin(Base):
@@ -54,6 +60,34 @@ class Penguin(Base):
         back_populates="penguin",
         cascade="all, delete-orphan",
         foreign_keys="Ban.penguin_id",
+    )
+    inventory: Mapped[list[InventoryEntry]] = relationship(
+        back_populates="penguin",
+        cascade="all, delete-orphan",
+    )
+    friendships: Mapped[list[Friendship]] = relationship(
+        back_populates="penguin",
+        cascade="all, delete-orphan",
+        foreign_keys="Friendship.penguin_id",
+    )
+    igloo_home: Mapped[IglooHome | None] = relationship(
+        back_populates="penguin",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
+    puffles: Mapped[list[Puffle]] = relationship(
+        back_populates="penguin",
+        cascade="all, delete-orphan",
+    )
+    ninja_progress: Mapped[NinjaProgress | None] = relationship(
+        back_populates="penguin",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
+    moderation_notes: Mapped[list[ModerationNote]] = relationship(
+        back_populates="penguin",
+        cascade="all, delete-orphan",
+        foreign_keys="ModerationNote.penguin_id",
     )
 
     def __repr__(self) -> str:

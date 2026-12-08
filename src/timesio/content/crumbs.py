@@ -1,7 +1,8 @@
 """Content-pack crumbs validated with Pydantic at the file/API boundary.
 
-Catalogs stay files (or admin payloads), not the DB. Domain engines consume
-these DTOs rather than raw dicts.
+Crumbs seed/import into Postgres catalog tables (secondary SoR). Domain engines
+consume these DTOs (or rows hydrated into the same shapes) rather than raw dicts.
+Occupancy never lives in crumbs or Postgres — see ``docs/schema-architecture.md``.
 """
 
 from __future__ import annotations

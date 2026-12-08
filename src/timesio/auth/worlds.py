@@ -3,15 +3,21 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
+
+from sqlalchemy import select
 
 from timesio.auth.dto import WorldEndpoint
 from timesio.domain.presence import PresenceService
 from timesio.infra.config import Settings
+from timesio.infra.models.world import World
+
+if TYPE_CHECKING:
+    from timesio.infra.postgres import PostgresPort
 
 
 class WorldCatalog(Protocol):
-    """Durable or configured world registry (settings today; Postgres later)."""
+    """Durable or configured world registry (settings / Postgres / memory)."""
 
     async def list_worlds(self) -> list[WorldEndpoint]: ...
 
@@ -46,6 +52,37 @@ class MemoryWorldCatalog:
 
 
 @dataclass
+class PostgresWorldCatalog:
+    """Read durable ``worlds`` rows; fall back to settings when empty / no session."""
+
+    postgres: PostgresPort
+    settings: Settings
+
+    async def list_worlds(self) -> list[WorldEndpoint]:
+        rows = await self._load_world_rows()
+        if not rows:
+            return await SettingsWorldCatalog(self.settings).list_worlds()
+        return [
+            WorldEndpoint(
+                world_id=row.id,
+                name=row.name,
+                host=row.host,
+                port=row.port,
+                population=0,
+                capacity=row.capacity,
+            )
+            for row in rows
+        ]
+
+    async def _load_world_rows(self) -> list[World]:
+        async with self.postgres.session() as session:
+            if session is None:
+                return []
+            result = await session.execute(select(World).order_by(World.id))
+            return list(result.scalars().all())
+
+
+@dataclass
 class WorldDirectory:
     """Advertise worlds for login success bars; enrich population via Redis."""
 
@@ -62,14 +99,33 @@ class WorldDirectory:
         """Convenience: settings catalog + optional presence population."""
         return cls(catalog=SettingsWorldCatalog(settings), presence=presence)
 
+    @classmethod
+    def from_postgres(
+        cls,
+        postgres: PostgresPort,
+        settings: Settings,
+        *,
+        presence: PresenceService | None = None,
+    ) -> WorldDirectory:
+        """Postgres ``worlds`` registry with settings fallback when empty."""
+        return cls(
+            catalog=PostgresWorldCatalog(postgres=postgres, settings=settings),
+            presence=presence,
+        )
+
     async def list_endpoints(self) -> list[WorldEndpoint]:
         endpoints = await self.catalog.list_worlds()
         if self.presence is None or not endpoints:
             return endpoints
         population = await self.presence.redis_population()
-        # MVP: one Redis users set per process world; stamp onto first endpoint.
-        enriched = [endpoints[0].model_copy(update={"population": population})]
-        enriched.extend(endpoints[1:])
+        # Stamp Redis pop onto the endpoint matching this process world_id;
+        # other registry rows stay at 0 until multi-world pop queries land.
+        enriched: list[WorldEndpoint] = []
+        for endpoint in endpoints:
+            if endpoint.world_id == self.presence.world_id:
+                enriched.append(endpoint.model_copy(update={"population": population}))
+            else:
+                enriched.append(endpoint)
         return enriched
 
     @staticmethod

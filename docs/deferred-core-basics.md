@@ -39,9 +39,9 @@ Login XML, protocol validation, presence seams, settings/admin, gateway phases, 
 
 | Gap | Track |
 |-----|-------|
-| **Postgres SoR content catalogs** (room crumbs, items, floors, …) | **Secondary core** after primary (pref locked) |
+| **Postgres SoR content catalogs** (room crumbs, items, floors, …) | Schema/ORM/Alembic laid out in `docs/schema-architecture.md` + `20261208_0004`; **seed/loaders + runtime hydrate** still secondary |
 | Chat handlers + moderation LLM port | After world+room (build priority) |
-| Inventory / friends / igloo / stamps tables | Later schema slices (related to catalogs) |
+| Inventory / friends / igloo / stamps **handlers** | Tables/models present; feature services later |
 | Timeline→Times.io data migration script | Separate, later |
 | Jump-line confirm (`q#sj`) | Later; reuse Redis confirm helpers |
 | Postgres-backed economy/world catalog + LISTEN/NOTIFY | Infra polish after catalogs schema |
