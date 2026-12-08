@@ -8,6 +8,7 @@ import secrets
 from timesio.auth.service import AuthService
 from timesio.auth.worlds import WorldDirectory
 from timesio.domain.presence import PresenceService
+from timesio.domain.registry import RedisWorldRegistry
 from timesio.enums import LoginArena, PacketKind, XmlAction
 from timesio.errors import AuthError, BanActiveError, ProtocolError, ProtocolFault
 from timesio.gateway.base import Gateway
@@ -69,10 +70,15 @@ class LoginGateway(Gateway):
 
         from timesio.auth.repository import PostgresAuthRepository
 
+        registry = RedisWorldRegistry(
+            redis=self.redis,  # type: ignore[arg-type]
+            ttl_seconds=settings.world_registry_ttl_seconds,
+        )
         worlds = WorldDirectory.from_postgres(
             self.postgres,
             settings,
             presence=presence,
+            registry=registry,
         )
         arenas: set[LoginArena] = set()
         for raw in settings.allowed_login_arenas():

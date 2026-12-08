@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import uuid
 
 from timesio.auth.player_load import PlayerLoader
@@ -10,6 +11,7 @@ from timesio.auth.repository import PostgresAuthRepository
 from timesio.content import ContentCatalogService, PostgresCatalogRepository
 from timesio.domain.chat_factory import build_chat_service
 from timesio.domain.presence import PresenceService
+from timesio.domain.registry import RedisWorldRegistry, WorldRegistry
 from timesio.domain.session import Session
 from timesio.domain.world import WorldEngine
 from timesio.enums import PacketKind, SyncMode, XmlAction
@@ -42,6 +44,7 @@ class WorldGateway(Gateway):
         postgres: PostgresPort | None = None,
         player_loader: PlayerLoader | None = None,
         presence: PresenceService | None = None,
+        registry: WorldRegistry | None = None,
         catalogs: ContentCatalogService | None = None,
         sync: SyncDispatcher | None = None,
     ) -> None:
@@ -51,6 +54,7 @@ class WorldGateway(Gateway):
         self._owns_redis = False
         self._owns_postgres = False
         self.presence = presence
+        self.registry = registry
         self.player_loader = player_loader
         self.catalogs = catalogs
         self.sync = sync or SyncDispatcher(mode=SyncMode(settings.sync_mode))
@@ -68,12 +72,18 @@ class WorldGateway(Gateway):
                 world_id=settings.world_id,
                 confirm_ttl_seconds=settings.confirm_ttl_seconds,
             )
+            if self.registry is None:
+                self.registry = RedisWorldRegistry(
+                    redis=self.redis,  # type: ignore[arg-type]
+                    ttl_seconds=settings.world_registry_ttl_seconds,
+                )
             self.player_loader = PlayerLoader(repo=PostgresAuthRepository(self.postgres))
             self.engine = WorldEngine(
                 world_id=settings.world_id,
                 capacity=settings.world_capacity,
                 default_room_ext_id=settings.default_room_ext_id,
                 presence=self.presence,
+                registry=self.registry,
             )
             if self.catalogs is None:
                 self.catalogs = ContentCatalogService(
@@ -89,6 +99,11 @@ class WorldGateway(Gateway):
                     world_id=settings.world_id,
                     confirm_ttl_seconds=settings.confirm_ttl_seconds,
                 )
+            if self.registry is None and self.redis is not None:
+                self.registry = RedisWorldRegistry(
+                    redis=self.redis,
+                    ttl_seconds=settings.world_registry_ttl_seconds,
+                )
             if self.player_loader is None and self.postgres is not None:
                 self.player_loader = PlayerLoader(repo=PostgresAuthRepository(self.postgres))
             if engine is not None:
@@ -99,9 +114,14 @@ class WorldGateway(Gateway):
                     capacity=settings.world_capacity,
                     default_room_ext_id=settings.default_room_ext_id,
                     presence=self.presence,
+                    registry=self.registry,
                 )
             if self.presence is None:
                 self.presence = self.engine.presence
+            if self.registry is None:
+                self.registry = self.engine.registry
+            elif self.engine.registry is None:
+                self.engine.registry = self.registry
             if self.catalogs is None and self.postgres is not None:
                 self.catalogs = ContentCatalogService(
                     repository=PostgresCatalogRepository(self.postgres),
@@ -117,6 +137,31 @@ class WorldGateway(Gateway):
             redis=self.redis,
         )
         self.router = router or build_world_router()
+
+    async def register_in_registry(self) -> None:
+        """Advertise this world process in the Redis host:port registry."""
+        if self.registry is None:
+            return
+        await self.registry.register(
+            self.settings.world_id,
+            self.settings.world_advertise_host,
+            self.settings.world_port,
+            name=self.settings.world_name,
+            capacity=self.settings.world_capacity,
+        )
+
+    async def deregister_from_registry(self) -> None:
+        if self.registry is None:
+            return
+        await self.registry.deregister(self.settings.world_id)
+
+    async def _registry_heartbeat_loop(self) -> None:
+        interval = self.settings.world_registry_heartbeat_seconds
+        while True:
+            await asyncio.sleep(interval)
+            if self.registry is None:
+                return
+            await self.registry.refresh_population(self.settings.world_id)
 
     async def hydrate_catalogs(self) -> None:
         """Load Postgres place catalogs into the room engine when rows exist."""
@@ -238,8 +283,19 @@ async def serve_world(
     postgres: PostgresPort | None = None,
 ) -> None:
     gateway = WorldGateway(settings, redis=redis, postgres=postgres)
+    heartbeat: asyncio.Task[None] | None = None
     try:
         await gateway.hydrate_catalogs()
+        await gateway.register_in_registry()
+        heartbeat = asyncio.create_task(
+            gateway._registry_heartbeat_loop(),
+            name=f"timesio:world-registry:{settings.world_id}",
+        )
         await gateway.serve()
     finally:
+        if heartbeat is not None:
+            heartbeat.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await heartbeat
+        await gateway.deregister_from_registry()
         await gateway.close()

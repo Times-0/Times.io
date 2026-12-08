@@ -13,6 +13,7 @@ from timesio.domain.moderation_tools import ModerationToolsService
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.presence import PresenceService
 from timesio.domain.puffle import PuffleService
+from timesio.domain.registry import WorldRegistry
 from timesio.domain.room import JoinResult, RoomDefinition, RoomService
 from timesio.domain.session import Session
 from timesio.enums import RoomKind, SyncChannel
@@ -38,6 +39,7 @@ class WorldEngine:
     sessions: dict[str, Session] = field(default_factory=dict)
     players: dict[int, Session] = field(default_factory=dict)
     presence: PresenceService | None = None
+    registry: WorldRegistry | None = None
     place_definitions: Sequence[RoomDefinition] | None = None
     seed_builtin_places: bool = True
     chat: ChatService | None = None
@@ -232,6 +234,8 @@ class WorldEngine:
         self.players[player.penguin_id] = session
         if self.puffles is not None:
             await self.puffles.hydrate_player(player)
+        if self.registry is not None:
+            await self.registry.refresh_population(self.world_id)
         return None
 
     async def join_server(self, session: Session) -> list[str]:
@@ -273,10 +277,15 @@ class WorldEngine:
             self.players.pop(penguin_id, None)
             if self.presence is not None:
                 await self.presence.leave_world(penguin_id)
+            if self.registry is not None:
+                await self.registry.refresh_population(self.world_id)
         session.closed = True
 
     async def reconcile_presence(self) -> int | None:
         """Reconcile Redis population with local players; ``None`` if no presence."""
         if self.presence is None:
             return None
-        return await self.presence.reconcile_population(set(self.players))
+        pop = await self.presence.reconcile_population(set(self.players))
+        if self.registry is not None:
+            await self.registry.heartbeat(self.world_id, population=pop)
+        return pop
