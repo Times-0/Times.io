@@ -12,6 +12,7 @@ from timesio.protocol.packets import (
     XtPacket,
 )
 from timesio.protocol.router import FromPacket, HandlerDeps, PacketRouter
+from timesio.protocol.validation import validate_inbound
 
 __all__ = [
     "AddPlayerPacket",
@@ -29,4 +30,5 @@ __all__ = [
     "encode_error",
     "encode_xt",
     "encode_xt_parts",
+    "validate_inbound",
 ]

@@ -28,6 +28,8 @@ dependencies = [
   "argon2-cffi>=23.1",
   "structlog>=24.4",
   "httpx>=0.28",
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.32",
 ]
 
 [project.optional-dependencies]

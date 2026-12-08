@@ -7,8 +7,9 @@ from pydantic import BaseModel, ConfigDict
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.session import Session
 from timesio.domain.world import WorldEngine
-from timesio.enums import Capability, ConnectionPhase
+from timesio.enums import ConnectionPhase
 from timesio.errors import WireError
+from timesio.protocol.adapters.sniff import sniff_capability
 from timesio.protocol.packets import HeartbeatPacket
 from timesio.protocol.router import PacketRouter
 
@@ -50,12 +51,13 @@ def build_world_router() -> PacketRouter:
         engine: WorldEngine,
     ) -> None:
         if session.player is None:
+            nickname = f"p{body.penguin_id}"
             player = PlayerRuntime(
                 penguin_id=body.penguin_id,
-                nickname=f"p{body.penguin_id}",
-                capability=Capability.AS3,
+                nickname=nickname,
+                capability=sniff_capability(nickname),
             )
-            err = engine.attach_session(session, player)
+            err = await engine.attach_session(session, player)
             if err is not None:
                 await session.write(err)
                 return

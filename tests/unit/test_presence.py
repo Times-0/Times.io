@@ -1,4 +1,4 @@
-"""Presence façade over FakeRedis."""
+"""Presence façade over FakeRedis (locks, confirm, users set)."""
 
 from __future__ import annotations
 
@@ -23,3 +23,17 @@ async def test_online_lock_and_confirm_consume() -> None:
 
     await presence.clear_online(10)
     assert await presence.set_online(10) is True
+
+
+@pytest.mark.asyncio
+async def test_world_users_set_and_reconcile() -> None:
+    redis = FakeRedis()
+    presence = PresenceService(redis=redis, world_id="7")
+    assert await presence.join_world(1) is True
+    assert await presence.join_world(1) is False
+    assert await presence.join_world(2) is True
+    assert await presence.redis_population() == 2
+    assert await presence.reconcile_population({1, 3}) == 2
+    assert await redis.scard("users:7") == 2
+    await presence.leave_world(1)
+    assert await presence.redis_population() == 1

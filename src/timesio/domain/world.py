@@ -1,13 +1,14 @@
-"""World engine: capacity, join-server spine, routes into RoomService."""
+"""World engine: capacity, join-server spine, presence, routes into RoomService."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 
 from timesio.domain.player import PlayerRuntime
+from timesio.domain.presence import PresenceService
 from timesio.domain.room import JoinResult, RoomDefinition, RoomService
 from timesio.domain.session import Session
-from timesio.enums import ConnectionPhase, RoomKind
+from timesio.enums import RoomKind
 from timesio.errors import WireError
 from timesio.protocol.packets import (
     GetPlayerStampsPacket,
@@ -27,6 +28,7 @@ class WorldEngine:
     default_room_ext_id: int = 100
     sessions: dict[str, Session] = field(default_factory=dict)
     players: dict[int, Session] = field(default_factory=dict)
+    presence: PresenceService | None = None
 
     def __post_init__(self) -> None:
         if not self.rooms.get_by_ext(self.default_room_ext_id):
@@ -79,11 +81,13 @@ class WorldEngine:
     def is_full(self) -> bool:
         return self.population >= self.capacity
 
-    def attach_session(self, session: Session, player: PlayerRuntime) -> WireEncodable | None:
+    async def attach_session(self, session: Session, player: PlayerRuntime) -> WireEncodable | None:
         """Bind player to session; reject when world at capacity (wire ``e`` 211)."""
         if self.is_full() and player.penguin_id not in self.players:
             return WireError.WORLD_FULL.as_packet()
         if player.penguin_id in self.players:
+            return WireError.ALREADY_ONLINE.as_packet()
+        if self.presence is not None and not await self.presence.join_world(player.penguin_id):
             return WireError.ALREADY_ONLINE.as_packet()
         session.player = player
         self.sessions[session.session_id] = session
@@ -111,12 +115,23 @@ class WorldEngine:
         result = await self.rooms.join(session, self.default_room_ext_id, x=0, y=0)
         if isinstance(result, JoinResult):
             packets.extend(result.packets_to_joiner)
-        session.phase = ConnectionPhase.WORLD
+            if self.presence is not None:
+                await self.presence.set_place(player.penguin_id, str(self.default_room_ext_id))
+        session.enable_xt()
         return packets
 
     async def disconnect(self, session: Session) -> None:
+        penguin_id = session.player.penguin_id if session.player is not None else None
         await self.rooms.disconnect(session)
         self.sessions.pop(session.session_id, None)
-        if session.player is not None:
-            self.players.pop(session.player.penguin_id, None)
+        if penguin_id is not None:
+            self.players.pop(penguin_id, None)
+            if self.presence is not None:
+                await self.presence.leave_world(penguin_id)
         session.closed = True
+
+    async def reconcile_presence(self) -> int | None:
+        """Reconcile Redis population with local players; ``None`` if no presence."""
+        if self.presence is None:
+            return None
+        return await self.presence.reconcile_population(set(self.players))

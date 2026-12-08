@@ -27,7 +27,7 @@ async def test_typed_join_room_handler_path() -> None:
     engine = WorldEngine(world_id="1", capacity=50)
     player = PlayerRuntime(penguin_id=1, nickname="one")
     session = memory_session("s", player)
-    engine.attach_session(session, player)
+    await engine.attach_session(session, player)
     session.phase = ConnectionPhase.WORLD
 
     router = build_world_router()

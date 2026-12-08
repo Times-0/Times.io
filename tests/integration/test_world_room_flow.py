@@ -26,9 +26,9 @@ async def test_two_clients_room_and_disconnect_with_fakes() -> None:
     s1 = memory_session("s1")
     s2 = memory_session("s2")
     s3 = memory_session("s3")
-    engine.attach_session(s1, PlayerRuntime(penguin_id=1, nickname="one"))
-    engine.attach_session(s2, PlayerRuntime(penguin_id=2, nickname="two"))
-    engine.attach_session(s3, PlayerRuntime(penguin_id=3, nickname="three"))
+    await engine.attach_session(s1, PlayerRuntime(penguin_id=1, nickname="one"))
+    await engine.attach_session(s2, PlayerRuntime(penguin_id=2, nickname="two"))
+    await engine.attach_session(s3, PlayerRuntime(penguin_id=3, nickname="three"))
 
     await engine.join_server(s1)  # town
     r1 = await engine.rooms.join(s1, 150, x=0, y=0)

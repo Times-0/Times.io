@@ -3,16 +3,26 @@
 from __future__ import annotations
 
 import inspect
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Collection, Mapping
 from dataclasses import dataclass, field
 from typing import Annotated, Any, get_args, get_origin, get_type_hints
 
 from pydantic import BaseModel, ValidationError
 
-from timesio.enums import ConnectionPhase
+from timesio.enums import Capability, ConnectionPhase
+from timesio.errors import FeatureNotAvailable
 from timesio.protocol.codec import DecodedPacket
 
 HandlerFn = Callable[..., Awaitable[Any]]
+
+# XT actions accepted (handled or silently ignored) before j#js enables full XT.
+PRE_JS_HANDLED: frozenset[str] = frozenset({"j#js", "u#h"})
+PRE_JS_IGNORABLE: frozenset[str] = frozenset(
+    {
+        "r#cdu",  # dig cooldown early fire
+        "t#ou",  # ignore-until-ready stubs clients may send
+    }
+)
 
 
 class FromPacket:
@@ -50,6 +60,7 @@ class _RegisteredHandler:
     fn: HandlerFn
     params: list[_ParamPlan]
     body_model: type[BaseModel] | None
+    capabilities: frozenset[Capability] | None
 
 
 def _unwrap_annotated(annotation: Any) -> tuple[Any, tuple[Any, ...]]:
@@ -71,7 +82,11 @@ def _is_packet_body(name: str, annotation: Any, markers: tuple[Any, ...]) -> boo
     return any(m is FromPacket or isinstance(m, FromPacket) for m in markers)
 
 
-def _plan_handler(fn: HandlerFn) -> _RegisteredHandler:
+def _plan_handler(
+    fn: HandlerFn,
+    *,
+    capabilities: Collection[Capability] | None,
+) -> _RegisteredHandler:
     hints = get_type_hints(fn, include_extras=True)
     signature = inspect.signature(fn)
     params: list[_ParamPlan] = []
@@ -96,7 +111,8 @@ def _plan_handler(fn: HandlerFn) -> _RegisteredHandler:
 
         params.append(_ParamPlan(name=name, kind="inject", annotation=annotation))
 
-    return _RegisteredHandler(fn=fn, params=params, body_model=body_model)
+    caps = frozenset(capabilities) if capabilities is not None else None
+    return _RegisteredHandler(fn=fn, params=params, body_model=body_model, capabilities=caps)
 
 
 def body_from_packet(model: type[BaseModel], packet: DecodedPacket) -> BaseModel:
@@ -114,20 +130,40 @@ def body_from_packet(model: type[BaseModel], packet: DecodedPacket) -> BaseModel
     return model.model_validate(data)
 
 
+def session_capability(session: Any) -> Capability | None:
+    player = getattr(session, "player", None)
+    if player is None:
+        return None
+    return getattr(player, "capability", None)
+
+
 @dataclass
 class PacketRouter:
     """Maps ``(phase, action)`` → typed async handler with DI by annotations."""
 
     _handlers: dict[tuple[ConnectionPhase, str], _RegisteredHandler] = field(default_factory=dict)
 
-    def register(self, phase: ConnectionPhase, action: str, handler: HandlerFn) -> None:
-        self._handlers[(phase, action)] = _plan_handler(handler)
+    def register(
+        self,
+        phase: ConnectionPhase,
+        action: str,
+        handler: HandlerFn,
+        *,
+        capabilities: Collection[Capability] | None = None,
+    ) -> None:
+        self._handlers[(phase, action)] = _plan_handler(handler, capabilities=capabilities)
 
-    def on(self, phase: ConnectionPhase, action: str) -> Callable[[HandlerFn], HandlerFn]:
+    def on(
+        self,
+        phase: ConnectionPhase,
+        action: str,
+        *,
+        capabilities: Collection[Capability] | None = None,
+    ) -> Callable[[HandlerFn], HandlerFn]:
         """Decorator: ``@router.on(ConnectionPhase.WORLD, "j#jr")``."""
 
         def decorator(fn: HandlerFn) -> HandlerFn:
-            self.register(phase, action, fn)
+            self.register(phase, action, fn, capabilities=capabilities)
             return fn
 
         return decorator
@@ -135,6 +171,10 @@ class PacketRouter:
     def get(self, phase: ConnectionPhase, action: str) -> HandlerFn | None:
         registered = self._handlers.get((phase, action))
         return registered.fn if registered is not None else None
+
+    def allow_pre_js(self, action: str) -> bool:
+        """True when the action is handled or intentionally ignored before XT enable."""
+        return action in PRE_JS_HANDLED or action in PRE_JS_IGNORABLE
 
     async def dispatch(
         self,
@@ -147,9 +187,23 @@ class PacketRouter:
         action = packet.action
         if action is None:
             return False
+
+        # Phase machine: before j#js, only whitelist / ignorable XT is accepted.
+        if phase is ConnectionPhase.WORLD_PRE_JS:
+            if action in PRE_JS_IGNORABLE and (phase, action) not in self._handlers:
+                return True  # consumed (ignored)
+            if action not in PRE_JS_HANDLED and (phase, action) not in self._handlers:
+                return True  # ignore unknown early XT (do not disconnect)
+
         registered = self._handlers.get((phase, action))
         if registered is None:
             return False
+
+        if registered.capabilities is not None and session is not None:
+            cap = session_capability(session)
+            if cap is None or cap not in registered.capabilities:
+                required = ",".join(sorted(c.value for c in registered.capabilities))
+                raise FeatureNotAvailable(action, required)
 
         bag = deps if isinstance(deps, HandlerDeps) else HandlerDeps()
         if isinstance(deps, Mapping) and not isinstance(deps, HandlerDeps):

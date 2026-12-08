@@ -1,7 +1,8 @@
-"""Redis hot-plane interfaces (presence, confirm tokens, pub/sub)."""
+"""Redis hot-plane interfaces (presence, confirm tokens, pub/sub, population)."""
 
 from __future__ import annotations
 
+import builtins
 from typing import Protocol
 
 from redis.asyncio import Redis
@@ -23,6 +24,14 @@ class RedisPort(Protocol):
 
     async def delete(self, *keys: str) -> int: ...
 
+    async def sadd(self, key: str, *members: str) -> int: ...
+
+    async def srem(self, key: str, *members: str) -> int: ...
+
+    async def scard(self, key: str) -> int: ...
+
+    async def smembers(self, key: str) -> builtins.set[bytes]: ...
+
     async def aclose(self) -> None: ...
 
 
@@ -36,6 +45,7 @@ class FakeRedis:
 
     def __init__(self) -> None:
         self._store: dict[str, bytes] = {}
+        self._sets: dict[str, builtins.set[bytes]] = {}
 
     async def get(self, key: str) -> bytes | None:
         return self._store.get(key)
@@ -48,7 +58,7 @@ class FakeRedis:
         ex: int | None = None,
         nx: bool = False,
     ) -> bool | None:
-        del ex  # TTL ignored in fake; presence TTL is a later concern
+        del ex  # TTL ignored in fake; presence TTL is enforced by callers in prod
         raw = value.encode() if isinstance(value, str) else value
         if nx and key in self._store:
             return False
@@ -60,7 +70,40 @@ class FakeRedis:
         for key in keys:
             if self._store.pop(key, None) is not None:
                 removed += 1
+            if self._sets.pop(key, None) is not None:
+                removed += 1
         return removed
+
+    async def sadd(self, key: str, *members: str) -> int:
+        bucket = self._sets.setdefault(key, set())
+        added = 0
+        for member in members:
+            raw = member.encode() if isinstance(member, str) else member
+            if raw not in bucket:
+                bucket.add(raw)
+                added += 1
+        return added
+
+    async def srem(self, key: str, *members: str) -> int:
+        bucket = self._sets.get(key)
+        if not bucket:
+            return 0
+        removed = 0
+        for member in members:
+            raw = member.encode() if isinstance(member, str) else member
+            if raw in bucket:
+                bucket.remove(raw)
+                removed += 1
+        if not bucket:
+            self._sets.pop(key, None)
+        return removed
+
+    async def scard(self, key: str) -> int:
+        return len(self._sets.get(key, set()))
+
+    async def smembers(self, key: str) -> builtins.set[bytes]:
+        return builtins.set(self._sets.get(key, builtins.set()))
 
     async def aclose(self) -> None:
         self._store.clear()
+        self._sets.clear()
