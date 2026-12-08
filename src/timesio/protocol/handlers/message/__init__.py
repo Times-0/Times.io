@@ -1,42 +1,12 @@
-"""Message-category handlers (`m#`) — room chat."""
+"""Message-category handlers (`m#`) — room chat.
+
+Shared category types/helpers live here; per-opcode handlers stay in sibling modules.
+"""
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict
-
-from timesio.domain.session import Session
-from timesio.domain.world import WorldEngine
-from timesio.enums import ConnectionPhase, MessageAction, XtCategory
-from timesio.protocol.codec import DecodedPacket
-from timesio.protocol.router import PacketRouter
-
-message_router = PacketRouter(
-    prefix=XtCategory.MESSAGE,
-    phases=(ConnectionPhase.WORLD,),
-)
-
-
-class SendMessageBody(BaseModel):
-    """``m#sm`` args: claiming penguin id + message text."""
-
-    model_config = ConfigDict(frozen=True)
-
-    penguin_id: int
-    text: str = ""
-
-
-@message_router.on(MessageAction.SEND_MESSAGE)
-async def send_message(
-    body: SendMessageBody,
-    packet: DecodedPacket,
-    session: Session,
-    engine: WorldEngine,
-) -> None:
-    del packet
-    if engine.chat is None:
-        return
-    await engine.chat.say(session, body.penguin_id, body.text)
-
+from timesio.protocol.handlers.message.chat import SendMessageBody, send_message
+from timesio.protocol.handlers.message.router import message_router
 
 __all__ = [
     "SendMessageBody",
