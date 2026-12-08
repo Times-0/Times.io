@@ -69,9 +69,10 @@ class MatchDisconnectPolicy(StrEnum):
 
 
 class MatchFailureKind(StrEnum):
-    """Why a match/waddle domain operation failed."""
+    """Why a match/waddle/table domain operation failed."""
 
     UNKNOWN_WADDLE = "unknown_waddle"
+    UNKNOWN_TABLE = "unknown_table"
     WRONG_ROOM = "wrong_room"
     SEAT_FULL = "seat_full"
     ALREADY_SEATED = "already_seated"
@@ -168,10 +169,22 @@ class WaddleGameAction(XtAction):
 
     Clean-room: MIT Houdini ``XTPacket('w', 'jx')`` contract (not Timeline GPL).
     AS2 and AS3 share the same opcode. Seat join / leave / get stay on ``z#``
-    (:class:`WaddleAction`); table seats (``a#``) remain deferred.
+    (:class:`WaddleAction`); table seats use ``a#`` (:class:`TableAction`).
     """
 
     JOIN_GAME = "jx"
+
+
+class TableAction(XtAction):
+    """Table-seat category (`a#`) — join / leave / get room game tables.
+
+    Clean-room: MIT Houdini ``XTPacket('a', 'jt'|'lt'|'gt')`` (not Timeline GPL).
+    AS2 and AS3 share the opcodes. Game rules stay deferred; this surface is seats only.
+    """
+
+    JOIN_TABLE = "jt"
+    LEAVE_TABLE = "lt"
+    GET_TABLES = "gt"
 
 
 class ModerationToolAction(XtAction):

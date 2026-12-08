@@ -98,6 +98,11 @@ from timesio.domain.stamp import (
     StampError,
     StampService,
 )
+from timesio.domain.table import (
+    GameTable,
+    TableDefinition,
+    TableService,
+)
 from timesio.domain.toy import (
     MemoryToyStore,
     OwnedToyRow,
@@ -194,6 +199,9 @@ __all__ = [
     "StampError",
     "StampService",
     "StubMatchRules",
+    "GameTable",
+    "TableDefinition",
+    "TableService",
     "ToyError",
     "ToyService",
     "WaddleDefinition",

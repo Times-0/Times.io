@@ -5,7 +5,7 @@ Per-opcode handlers register from sibling modules.
 
 Opcode discovery (clean-room; no GPL Timeline copy):
 MIT Houdini ``XTPacket('w', 'jx')`` — AS2 and AS3 share the opcode.
-Seat join / leave / get remain ``z#jw`` / ``lw`` / ``gw``; table ``a#`` deferred.
+Seat join / leave / get remain ``z#jw`` / ``lw`` / ``gw``; tables use ``a#``.
 """
 
 from __future__ import annotations

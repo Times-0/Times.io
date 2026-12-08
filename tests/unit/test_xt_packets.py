@@ -16,6 +16,7 @@ from timesio.enums import (
     NinjaAction,
     RefreshAction,
     SettingAction,
+    TableAction,
     ToyAction,
     UserAction,
     WaddleAction,
@@ -53,12 +54,15 @@ from timesio.protocol.packets import (
     GetNinjaRanksPacket,
     GetPlayerStampsPacket,
     GetSnowLevelPacket,
+    GetTablesPacket,
     GetWaterLevelPacket,
     HeartbeatPacket,
     JoinGamePacket,
     JoinRoomPacket,
     JoinServerPacket,
+    JoinTablePacket,
     JoinWaddlePacket,
+    LeaveTablePacket,
     LeaveWaddlePacket,
     LoadPlayerPacket,
     LoginSuccessPacket,
@@ -81,6 +85,7 @@ from timesio.protocol.packets import (
     StartMailPacket,
     StartWaddlePacket,
     UpdatePlayerClothingPacket,
+    UpdateTablePacket,
     UpdateWaddlePacket,
 )
 
@@ -341,6 +346,29 @@ def test_waddle_and_match_packets() -> None:
     jx_pkt = decode_packet(join_game)
     assert jx_pkt.action == "w#jx"
     assert jx_pkt.args == ("100", "1")
+
+
+def test_table_seat_packets() -> None:
+    assert JoinTablePacket(room_id=2, table_id=1, seat=1).encode() == "%xt%jt%2%1%1%"
+    assert LeaveTablePacket(room_id=2).encode() == "%xt%lt%2%"
+    assert UpdateTablePacket(room_id=2, table_id=1, player_count=2).encode() == (
+        "%xt%ut%2%1%2%"
+    )
+    assert GetTablesPacket(room_id=2, entries=("1|one,two", "2|")).encode() == (
+        "%xt%gt%2%1|one,two%2|%"
+    )
+    assert GetTablesPacket(room_id=2, entries=()).encode() == "%xt%gt%2%"
+
+    dual = DualXtPacket(
+        category=XtCategory.TABLE,
+        handler=TableAction.JOIN_TABLE,
+        room_id=2,
+        args=(1,),
+    ).encode()
+    assert dual == "%xt%a%jt%2%1%"
+    pkt = decode_packet(dual)
+    assert pkt.action == "a#jt"
+    assert pkt.args == ("1",)
 
 
 def test_epf_spy_phone_packets() -> None:
