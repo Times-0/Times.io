@@ -740,12 +740,36 @@ class JoinServerPacket(XtPacket):
 
 
 class GetPlayerStampsPacket(XtPacket):
-    """Get-player-stamps stub: ``%xt%gps%-1%``."""
+    """Player stamp book: ``%xt%gps%<room>%<penguin_id>%<id|id|…>%``."""
 
+    penguin_id: int
+    stamp_ids: tuple[int, ...] = ()
     room_id: int = -1
 
     def parts(self) -> tuple[object, ...]:
-        return ("gps", self.room_id)
+        stamps = "|".join(str(stamp_id) for stamp_id in self.stamp_ids)
+        return ("gps", self.room_id, self.penguin_id, stamps)
+
+
+class StampEarnedPacket(XtPacket):
+    """Stamp-earned notify: ``%xt%aabs%<room>%<stamp_id>%``."""
+
+    stamp_id: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("aabs", self.room_id, self.stamp_id)
+
+
+class GetRecentlyEarnedStampsPacket(XtPacket):
+    """Recently earned stamps: ``%xt%gmres%<room>%<id|id|…>%``."""
+
+    stamp_ids: tuple[int, ...] = ()
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        stamps = "|".join(str(stamp_id) for stamp_id in self.stamp_ids)
+        return ("gmres", self.room_id, stamps)
 
 
 class LoadPlayerPacket(XtPacket):

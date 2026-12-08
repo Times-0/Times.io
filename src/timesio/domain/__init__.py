@@ -74,6 +74,14 @@ from timesio.domain.puffle import (
 )
 from timesio.domain.registry import RedisWorldRegistry, WorldInstance, WorldRegistry
 from timesio.domain.room import RoomService
+from timesio.domain.stamp import (
+    EarnedStamp,
+    MemoryStampStore,
+    PostgresStampStore,
+    StampCatalogEntry,
+    StampError,
+    StampService,
+)
 from timesio.domain.world import WorldEngine
 from timesio.enums import RoomKind
 from timesio.errors import RoomError, WireError
@@ -89,6 +97,7 @@ __all__ = [
     "BuyItemResult",
     "DEFAULT_POSTCARD_COST",
     "EconomyService",
+    "EarnedStamp",
     "EquipResult",
     "FriendJumpTarget",
     "FriendPresence",
@@ -119,6 +128,7 @@ __all__ = [
     "MemoryInventoryStore",
     "MemoryMailStore",
     "MemoryPuffleStore",
+    "MemoryStampStore",
     "ModerationToolResult",
     "ModerationToolsService",
     "OutfitState",
@@ -132,6 +142,7 @@ __all__ = [
     "PostgresInventoryStore",
     "PostgresMailStore",
     "PostgresPuffleStore",
+    "PostgresStampStore",
     "PuffleCareMeters",
     "PuffleService",
     "RoomError",
@@ -139,6 +150,9 @@ __all__ = [
     "RedisWorldRegistry",
     "RoomService",
     "SendMailResult",
+    "StampCatalogEntry",
+    "StampError",
+    "StampService",
     "StubMatchRules",
     "WaddleDefinition",
     "WireError",

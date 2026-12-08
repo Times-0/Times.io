@@ -82,7 +82,11 @@ def test_join_server_spine_packets() -> None:
         ).encode()
         == "%xt%js%-1%7%0%1%"
     )
-    assert GetPlayerStampsPacket().encode() == "%xt%gps%-1%"
+    assert GetPlayerStampsPacket(penguin_id=7).encode() == "%xt%gps%-1%7%%"
+    assert (
+        GetPlayerStampsPacket(penguin_id=7, stamp_ids=(14, 22)).encode()
+        == "%xt%gps%-1%7%14|22%"
+    )
     load_player = LoadPlayerPacket(player_string="7|seven", penguin_id=7)
     assert load_player.encode() == "%xt%lp%-1%7|seven%7%0%0%0%0%0%0%"
     assert HeartbeatPacket(room_id=3).encode() == "%xt%h%3%"
