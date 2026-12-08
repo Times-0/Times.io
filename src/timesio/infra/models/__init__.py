@@ -8,6 +8,7 @@ from timesio.infra.models.furniture import FurnitureType, OwnedFurniture
 from timesio.infra.models.igloo import IglooHome, IglooPlacement, IglooType, OwnedIglooType
 from timesio.infra.models.inventory import InventoryEntry
 from timesio.infra.models.item import Item
+from timesio.infra.models.mail import PenguinMail, PostcardType
 from timesio.infra.models.membership import Membership
 from timesio.infra.models.moderation_note import ModerationNote
 from timesio.infra.models.ninja import NinjaProgress
@@ -37,9 +38,11 @@ __all__ = [
     "OwnedFurniture",
     "OwnedIglooType",
     "Penguin",
+    "PenguinMail",
     "PenguinProfile",
     "PenguinStamp",
     "Place",
+    "PostcardType",
     "Puffle",
     "PuffleType",
     "Stamp",

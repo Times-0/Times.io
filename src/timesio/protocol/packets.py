@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from timesio.enums import (
     Capability,
     IglooPlaceType,
+    MailSendStatus,
     ModeratorLevel,
     SettingAction,
     XtAction,
@@ -569,6 +570,75 @@ class UpdatePlayerClothingPacket(XtPacket):
 
     def parts(self) -> tuple[object, ...]:
         return (self.action.value, self.room_id, self.penguin_id, self.item_id)
+
+
+# --- Mail / postcards (single-form outbound; inbound is ``l#``) ---
+
+
+class StartMailPacket(XtPacket):
+    """Mail engine start: ``%xt%mst%<room>%<unread>%<total>%``."""
+
+    unread: int
+    total: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("mst", self.room_id, self.unread, self.total)
+
+
+class GetMailPacket(XtPacket):
+    """Mailbox list: ``%xt%mg%<room>%<row>%…%`` (row = pipe fields)."""
+
+    rows: tuple[str, ...] = ()
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("mg", self.room_id, *self.rows)
+
+
+class SendMailPacket(XtPacket):
+    """Send postcard ack: ``%xt%ms%<room>%<coins>%<status>%``."""
+
+    coins: int
+    status: MailSendStatus
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("ms", self.room_id, self.coins, int(self.status))
+
+
+class MailReceivedPacket(XtPacket):
+    """Live postcard push: ``%xt%mr%<room>%<nick>%<sender>%<type>%<details>%<ts>%<id>%``."""
+
+    sender_nickname: str
+    sender_id: int
+    postcard_type_id: int
+    details: str
+    sent_at: int
+    mail_id: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return (
+            "mr",
+            self.room_id,
+            self.sender_nickname,
+            self.sender_id,
+            self.postcard_type_id,
+            self.details,
+            self.sent_at,
+            self.mail_id,
+        )
+
+
+class DeleteMailFromPlayerPacket(XtPacket):
+    """Delete-by-sender ack: ``%xt%mdp%<room>%<remaining>%``."""
+
+    remaining: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("mdp", self.room_id, self.remaining)
 
 
 # --- Login success ---

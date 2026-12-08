@@ -112,6 +112,7 @@ class XtCategory(StrEnum):
     PUFFLE = "p"
     NINJA = "n"
     JUMP = "q"
+    MAIL = "l"
     MODERATION = "o"
     REFRESH = "r"
     ERROR = "e"
@@ -232,6 +233,30 @@ class SettingAction(XtAction):
     UPDATE_FEET = "upe"
     UPDATE_FLAG = "upl"
     UPDATE_PHOTO = "upp"
+
+
+class MailAction(XtAction):
+    """Mail / postcard category (`l#`) — start, list, send, read, delete.
+
+    Clean-room: public Club Penguin Protocol wiki Mail Handlers + MIT Houdini
+    ``l#mst`` / ``l#mg`` / ``l#ms`` / ``l#mc`` / ``l#md`` / ``l#mdp`` contracts
+    (not Timeline GPL).
+    """
+
+    START_MAIL = "mst"
+    GET_MAIL = "mg"
+    SEND_MAIL = "ms"
+    MAIL_CHECKED = "mc"
+    DELETE_MAIL = "md"
+    DELETE_MAIL_FROM_PLAYER = "mdp"
+
+
+class MailSendStatus(IntEnum):
+    """Outbound ``ms`` status token after a send attempt."""
+
+    MAILBOX_FULL = 0
+    OK = 1
+    INSUFFICIENT_FUNDS = 2
 
 
 class ClothingSlot(StrEnum):
@@ -357,6 +382,7 @@ class CoinLedgerReason(StrEnum):
     PUFFLE_CARE = "puffle_care"
     PUFFLE_ADOPT = "puffle_adopt"
     FURNITURE_BUY = "furniture_buy"
+    POSTAL_STAMP = "postal_stamp"
     OTHER = "other"
 
 

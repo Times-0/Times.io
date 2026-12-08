@@ -22,9 +22,11 @@ from timesio.infra.models import (
     OwnedFurniture,
     OwnedIglooType,
     Penguin,
+    PenguinMail,
     PenguinProfile,
     PenguinStamp,
     Place,
+    PostcardType,
     Puffle,
     PuffleType,
     Stamp,
@@ -60,6 +62,8 @@ EXPECTED_TABLES = frozenset(
         "puffles",
         "ninja_progress",
         "moderation_notes",
+        "postcards",
+        "penguin_mail",
     }
 )
 
@@ -174,6 +178,14 @@ def test_catalog_and_ownership_foreign_keys() -> None:
         "author_id": "penguins",
     }
 
+    assert _fk_targets(PenguinMail.__table__) == {
+        "recipient_id": "penguins",
+        "sender_id": "penguins",
+        "postcard_type_id": "postcards",
+    }
+    assert list(PostcardType.__table__.primary_key.columns.keys()) == ["id"]
+
+
 def test_catalog_primary_keys_are_client_ids() -> None:
     assert list(Item.__table__.primary_key.columns.keys()) == ["id"]
     assert list(Place.__table__.primary_key.columns.keys()) == ["ext_id"]
@@ -183,6 +195,7 @@ def test_catalog_primary_keys_are_client_ids() -> None:
     assert list(PuffleType.__table__.primary_key.columns.keys()) == ["id"]
     assert list(StampCategory.__table__.primary_key.columns.keys()) == ["id"]
     assert list(Stamp.__table__.primary_key.columns.keys()) == ["id"]
+    assert list(PostcardType.__table__.primary_key.columns.keys()) == ["id"]
 
 
 def test_enum_backed_code_columns_present() -> None:
