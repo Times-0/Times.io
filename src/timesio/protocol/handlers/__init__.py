@@ -2,7 +2,15 @@
 
 from __future__ import annotations
 
-from timesio.protocol.handlers.join import JoinRoomBody, JoinServerBody, join_router
+from timesio.protocol.handlers.join import (
+    JoinPlayerBody,
+    JoinRoomBody,
+    JoinServerBody,
+    get_joined_igloo,
+    get_room_synced,
+    join_player,
+    join_router,
+)
 from timesio.protocol.handlers.message import SendMessageBody, message_router, send_message
 from timesio.protocol.handlers.moderation import KickBody, MuteBody, moderation_router
 from timesio.protocol.handlers.refresh import get_coins, refresh_router
@@ -40,6 +48,7 @@ def build_world_router() -> PacketRouter:
 __all__ = [
     "GetWaddleBody",
     "HeartbeatBody",
+    "JoinPlayerBody",
     "JoinRoomBody",
     "JoinServerBody",
     "JoinWaddleBody",
@@ -55,6 +64,9 @@ __all__ = [
     "SendSnowballBody",
     "build_world_router",
     "get_coins",
+    "get_joined_igloo",
+    "get_room_synced",
+    "join_player",
     "join_router",
     "message_router",
     "moderation_router",

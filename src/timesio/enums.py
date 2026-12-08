@@ -38,6 +38,13 @@ class RoomKind(StrEnum):
     IGLOO = "igloo"
 
 
+class IglooPlaceType(StrEnum):
+    """Live igloo instance subtype for ``j#jp`` (igloo shell vs backyard)."""
+
+    IGLOO = "igloo"
+    BACKYARD = "backyard"
+
+
 class MatchKind(StrEnum):
     WADDLE = "waddle"
     TABLE = "table"

@@ -13,6 +13,7 @@ from timesio.domain.economy import (
     MemoryEconomyStore,
     PostgresEconomyStore,
 )
+from timesio.domain.igloo import IglooService, JumpInfoWorld
 from timesio.domain.match import (
     Match,
     MatchService,
@@ -35,6 +36,8 @@ __all__ = [
     "ChatSayStatus",
     "ChatService",
     "EconomyService",
+    "IglooService",
+    "JumpInfoWorld",
     "LedgerEntry",
     "Match",
     "MatchService",

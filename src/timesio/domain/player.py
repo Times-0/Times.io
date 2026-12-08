@@ -39,10 +39,12 @@ class PlayerRuntime(BaseModel):
     walking_puffle_type: int = 0
     walking_puffle_id: int = 0
     room_id: int | None = None
+    previous_room_internal_id: int | None = None
     muted: bool = False
     playing: bool = False
     waddling: bool = False
     inventory: set[int] = Field(default_factory=set)
+    friend_ids: set[int] = Field(default_factory=set)
 
     @property
     def stealth(self) -> bool:
