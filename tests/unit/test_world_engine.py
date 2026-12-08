@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
+
 import pytest
 
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.presence import PresenceService
 from timesio.domain.session import memory_session
 from timesio.domain.world import WorldEngine
-from timesio.enums import ConnectionPhase
+from timesio.enums import BanReasonCode, ConnectionPhase
 from timesio.infra.redis import FakeRedis
+from timesio.moderation import BanRecord
 
 
 @pytest.mark.asyncio
@@ -32,6 +35,25 @@ async def test_already_online_rejects_3() -> None:
     err = await engine.attach_session(b, PlayerRuntime(penguin_id=1, nickname="a"))
     assert err is not None
     assert err.encode() == "%xt%e%-1%3%"
+
+
+@pytest.mark.asyncio
+async def test_active_ban_rejects_601_or_602() -> None:
+    engine = WorldEngine(world_id="1", capacity=10)
+    now = datetime.now(UTC)
+    ban = BanRecord(
+        penguin_id=3,
+        reason=BanReasonCode.TOXICITY,
+        starts_at=now - timedelta(hours=1),
+        ends_at=now + timedelta(hours=3),
+    )
+    err = await engine.attach_session(
+        memory_session("b"),
+        PlayerRuntime(penguin_id=3, nickname="banned"),
+        active_ban=ban,
+    )
+    assert err is not None
+    assert err.encode() == "%xt%e%-1%601%"
 
 
 @pytest.mark.asyncio

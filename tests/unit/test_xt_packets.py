@@ -13,6 +13,12 @@ from timesio.protocol.packets import (
     JoinServerPacket,
     LoadPlayerPacket,
     RemovePlayerPacket,
+    SendActionPacket,
+    SendEmotePacket,
+    SendFramePacket,
+    SendPositionPacket,
+    SendSafePacket,
+    SendSnowballPacket,
 )
 
 
@@ -45,3 +51,21 @@ def test_dual_xt_packet() -> None:
     pkt = decode_packet(wire)
     assert pkt.action == "u#sp"
     assert pkt.args == ("10", "20")
+
+
+def test_user_action_broadcast_packets() -> None:
+    assert (
+        SendPositionPacket(room_id=1, penguin_id=7, x=10, y=20).encode()
+        == "%xt%sp%1%7%10%20%"
+    )
+    assert SendFramePacket(room_id=1, penguin_id=7, frame=5).encode() == "%xt%sf%1%7%5%"
+    assert (
+        SendActionPacket(room_id=1, penguin_id=7, action_id=3).encode() == "%xt%sa%1%7%3%"
+    )
+    assert (
+        SendEmotePacket(room_id=1, penguin_id=7, emote_id=12).encode() == "%xt%se%1%7%12%"
+    )
+    assert SendSafePacket(room_id=1, penguin_id=7, safe_id=4).encode() == "%xt%ss%1%7%4%"
+    assert (
+        SendSnowballPacket(room_id=1, penguin_id=7, x=8, y=9).encode() == "%xt%sb%1%7%8%9%"
+    )

@@ -158,3 +158,52 @@ async def test_switch_rooms_leaves_old(rooms: RoomService) -> None:
     await rooms.join(s, 110)
     assert rooms.room_of(1) is rooms.get_by_ext(110)
     assert 1 not in rooms.get_by_ext(100).occupants  # type: ignore[union-attr]
+
+
+@pytest.mark.asyncio
+async def test_move_and_emote_broadcast(rooms: RoomService) -> None:
+    a = memory_session("a", _player(1))
+    b = memory_session("b", _player(2))
+    await rooms.join(a, 100)
+    await rooms.join(b, 100)
+    a.outbound.clear()
+    b.outbound.clear()
+
+    delivered = await rooms.move(a, 40, 50)
+    assert {s.session_id for s in delivered} == {"a", "b"}
+    assert a.player is not None
+    assert a.player.x == 40 and a.player.y == 50
+    assert "%xt%sp%1%1%40%50%" in a.outbound
+    assert "%xt%sp%1%1%40%50%" in b.outbound
+
+    a.outbound.clear()
+    b.outbound.clear()
+    await rooms.send_emote(a, 12)
+    assert "%xt%se%1%1%12%" in a.outbound
+    assert "%xt%se%1%1%12%" in b.outbound
+
+    a.outbound.clear()
+    await rooms.set_frame(a, 5)
+    assert a.player.frame == 5
+    assert "%xt%sf%1%1%5%" in a.outbound
+
+    a.outbound.clear()
+    await rooms.send_action(a, 3)
+    assert "%xt%sa%1%1%3%" in a.outbound
+
+    a.outbound.clear()
+    await rooms.send_safe(a, 4)
+    assert "%xt%ss%1%1%4%" in a.outbound
+
+    a.outbound.clear()
+    b.outbound.clear()
+    await rooms.send_snowball(a, 8, 9)
+    assert "%xt%sb%1%1%8%9%" in a.outbound
+    assert "%xt%sb%1%1%8%9%" in b.outbound
+
+
+@pytest.mark.asyncio
+async def test_user_actions_noop_when_not_in_room(rooms: RoomService) -> None:
+    s = memory_session("a", _player(1))
+    assert await rooms.move(s, 1, 2) == []
+    assert await rooms.send_emote(s, 1) == []

@@ -10,6 +10,7 @@ from timesio.domain.room import JoinResult, RoomDefinition, RoomService
 from timesio.domain.session import Session
 from timesio.enums import RoomKind
 from timesio.errors import WireError
+from timesio.moderation import BanRecord
 from timesio.protocol.packets import (
     GetPlayerStampsPacket,
     JoinServerPacket,
@@ -81,8 +82,16 @@ class WorldEngine:
     def is_full(self) -> bool:
         return self.population >= self.capacity
 
-    async def attach_session(self, session: Session, player: PlayerRuntime) -> WireEncodable | None:
-        """Bind player to session; reject when world at capacity (wire ``e`` 211)."""
+    async def attach_session(
+        self,
+        session: Session,
+        player: PlayerRuntime,
+        *,
+        active_ban: BanRecord | None = None,
+    ) -> WireEncodable | None:
+        """Bind player to session; reject ban / capacity / already-online."""
+        if active_ban is not None and active_ban.is_active():
+            return active_ban.to_active_error().wire.as_packet()
         if self.is_full() and player.penguin_id not in self.players:
             return WireError.WORLD_FULL.as_packet()
         if player.penguin_id in self.players:
