@@ -10,6 +10,7 @@ from timesio.protocol.adapters.igloo import decode_join_player_args
 from timesio.protocol.codec import DecodedPacket
 from timesio.protocol.handlers.join import JoinPlayerBody
 from timesio.protocol.handlers.join.router import join_router
+from timesio.protocol.handlers.toy.sync import sync_open_toys
 
 
 @join_router.on(JoinAction.JOIN_PLAYER)
@@ -52,6 +53,7 @@ async def join_player(
             session.player.penguin_id,
             str(result.room.ext_id),
         )
+    await sync_open_toys(session, engine)
 
 
 __all__ = ["join_player"]

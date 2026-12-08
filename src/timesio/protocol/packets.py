@@ -854,6 +854,30 @@ class SpyPhonePacket(XtPacket):
         return ("spy", self.room_id, self.ready)
 
 
+# --- Toy bag / open book (single-form outbound; inbound is ``t#``) ---
+
+
+class AddToyPacket(XtPacket):
+    """Open toy / book broadcast: ``%xt%at%<room>%<penguin_id>%<toy_id>%``."""
+
+    penguin_id: int
+    toy_id: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("at", self.room_id, self.penguin_id, self.toy_id)
+
+
+class RemoveToyPacket(XtPacket):
+    """Close toy / book broadcast: ``%xt%rt%<room>%<penguin_id>%``."""
+
+    penguin_id: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("rt", self.room_id, self.penguin_id)
+
+
 class LoadPlayerPacket(XtPacket):
     """Load-player stub: ``%xt%lp%-1%<player>%<id>%0%0%0%0%0%0%``."""
 

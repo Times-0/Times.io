@@ -82,6 +82,13 @@ from timesio.domain.stamp import (
     StampError,
     StampService,
 )
+from timesio.domain.toy import (
+    MemoryToyStore,
+    OwnedToyRow,
+    PostgresToyStore,
+    ToyError,
+    ToyService,
+)
 from timesio.domain.world import WorldEngine
 from timesio.enums import RoomKind
 from timesio.errors import RoomError, WireError
@@ -129,11 +136,13 @@ __all__ = [
     "MemoryMailStore",
     "MemoryPuffleStore",
     "MemoryStampStore",
+    "MemoryToyStore",
     "ModerationToolResult",
     "ModerationToolsService",
     "OutfitState",
     "OwnedFurnitureQty",
     "OwnedPuffle",
+    "OwnedToyRow",
     "Participant",
     "PostcardCatalogEntry",
     "PostgresEconomyStore",
@@ -143,6 +152,7 @@ __all__ = [
     "PostgresMailStore",
     "PostgresPuffleStore",
     "PostgresStampStore",
+    "PostgresToyStore",
     "PuffleCareMeters",
     "PuffleService",
     "RoomError",
@@ -154,6 +164,8 @@ __all__ = [
     "StampError",
     "StampService",
     "StubMatchRules",
+    "ToyError",
+    "ToyService",
     "WaddleDefinition",
     "WireError",
     "WorldEngine",

@@ -116,6 +116,7 @@ class XtCategory(StrEnum):
     MAIL = "l"
     STAMP = "st"
     EPF = "f"
+    TOY = "t"
     MODERATION = "o"
     REFRESH = "r"
     ERROR = "e"
@@ -304,6 +305,18 @@ class EpfAction(XtAction):
     ADD_EPF_ITEM = "epfai"
     GET_COM_MESSAGES = "epfgm"
     SPY_PHONE = "spy"
+
+
+class ToyAction(XtAction):
+    """Toy bag / open-book category (`t#`) — add (open) + remove (close).
+
+    Clean-room: public Club Penguin Protocol wiki Standard Packets + MIT Houdini
+    ``t#at`` / ``t#rt`` contracts (not Timeline GPL). Owned bag rows track
+    redemption / toy-bag inventory; open state is a hot room overlay.
+    """
+
+    ADD_TOY = "at"
+    REMOVE_TOY = "rt"
 
 
 class FieldOpStatus(IntEnum):

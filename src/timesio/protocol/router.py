@@ -25,6 +25,7 @@ from timesio.enums import (
     RefreshAction,
     SettingAction,
     StampAction,
+    ToyAction,
     UserAction,
     WaddleAction,
     XtAction,
@@ -66,6 +67,7 @@ _CATEGORY_FOR_ACTION: dict[type[XtAction], XtCategory] = {
     IgnoreAction: XtCategory.IGNORE,
     StampAction: XtCategory.STAMP,
     EpfAction: XtCategory.EPF,
+    ToyAction: XtCategory.TOY,
 }
 
 

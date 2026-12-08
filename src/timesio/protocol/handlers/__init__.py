@@ -52,6 +52,7 @@ from timesio.protocol.handlers.stamp import (
     GetPlayerStampsBody,
     stamp_router,
 )
+from timesio.protocol.handlers.toy import AddToyBody, toy_router
 from timesio.protocol.handlers.user import (
     HeartbeatBody,
     SendActionBody,
@@ -88,6 +89,7 @@ def build_world_router() -> PacketRouter:
     world_router.include_router(ignore_router)
     world_router.include_router(stamp_router)
     world_router.include_router(epf_router)
+    world_router.include_router(toy_router)
     return world_router
 
 
@@ -96,6 +98,7 @@ __all__ = [
     "AddFurnitureBody",
     "AddIgnoreBody",
     "AddItemBody",
+    "AddToyBody",
     "AdoptPuffleBody",
     "DeleteMailBody",
     "DeleteMailFromPlayerBody",
@@ -146,6 +149,7 @@ __all__ = [
     "send_message",
     "setting_router",
     "stamp_router",
+    "toy_router",
     "user_router",
     "waddle_router",
 ]
