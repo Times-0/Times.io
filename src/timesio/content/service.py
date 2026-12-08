@@ -109,6 +109,13 @@ class ContentCatalogService:
         self.sync = sync
         sync.subscribe(self._on_invalidate)
 
+    async def request_invalidate(
+        self,
+        channel: SyncChannel = SyncChannel.CATALOG_ALL,
+    ) -> None:
+        """Admin/API trigger: push catalog invalidate (events / db_listen — not Refresh)."""
+        await self._publish(channel)
+
     def remount_places(self, *, replace: bool = True) -> bool:
         """Apply the cached place snapshot onto the bound world engine.
 

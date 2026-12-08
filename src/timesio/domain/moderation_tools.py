@@ -64,6 +64,44 @@ class ModerationToolsService:
     async def mute(self, actor: Session, target_id: int) -> ModerationToolResult:
         return await self._apply(actor, target_id, action=ModerationAction.MUTE)
 
+    async def admin_kick(
+        self,
+        target_id: int,
+        *,
+        actor_id: int | None = None,
+    ) -> ModerationToolResult:
+        """Privileged Admin API kick — no live actor session required."""
+        if target_id <= 0:
+            result = ModerationToolResult(
+                status=ModerationToolStatus.INVALID_TARGET,
+                action=ModerationAction.KICK,
+                actor_id=actor_id,
+                target_id=target_id,
+            )
+            self._actions.append(result)
+            return result
+
+        target = self._lookup(target_id)
+        if target is None or target.player is None or target.closed:
+            result = ModerationToolResult(
+                status=ModerationToolStatus.TARGET_MISSING,
+                action=ModerationAction.KICK,
+                actor_id=actor_id,
+                target_id=target_id,
+            )
+            self._actions.append(result)
+            return result
+
+        await self.disconnect(target)
+        result = ModerationToolResult(
+            status=ModerationToolStatus.OK,
+            action=ModerationAction.KICK,
+            actor_id=actor_id,
+            target_id=target_id,
+        )
+        self._actions.append(result)
+        return result
+
     async def _apply(
         self,
         actor: Session,

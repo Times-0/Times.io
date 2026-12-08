@@ -64,6 +64,18 @@ class Settings(BaseSettings):
     world_port: int = Field(default=9875, ge=1, le=65535)
     admin_host: str = "0.0.0.0"
     admin_port: int = Field(default=8080, ge=1, le=65535)
+    admin_auth_mode: Literal["stub", "staff"] = Field(
+        default="stub",
+        description="Admin HTTP auth: stub credentials or Argon2id + staff SoR",
+    )
+    admin_username: str = Field(
+        default="admin",
+        description="Stub AdminAuth username (ignored when admin_auth_mode=staff)",
+    )
+    admin_password: str = Field(
+        default="admin",
+        description="Stub AdminAuth password (ignored when admin_auth_mode=staff)",
+    )
     world_id: str = "1"
     world_name: str = "Times"
     world_capacity: int = Field(default=200, ge=1)
