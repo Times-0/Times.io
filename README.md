@@ -6,7 +6,7 @@ This repository does **not** copy Timeline (GPL-3.0) source. Timeline is treated
 
 ## Status
 
-Pre-alpha scaffold. Current focus: **world + room foundations** (join/leave, capacity, broadcast interest, disconnect cleanup), **OOP XT packets**, and a **typed FastAPI-style packet router**. Chat and match/waddle are stubs for later.
+Pre-alpha. Primary **core + basics** include world/room foundations, OOP XT packets, typed handler routing, clarity-bar errors/3NF schema, and **Argon2id login + Redis confirm + profile-backed `PlayerRuntime`**. Chat and match/waddle are stubs for later; Postgres content catalogs are secondary core.
 
 ## Stack
 
@@ -39,6 +39,7 @@ CI must use `actions/checkout@v6+` and sets `GIT_DEFAULT_HASH=sha256`. Older che
 src/timesio/
   enums.py      # centralized StrEnums
   errors.py     # centralized wire errors + XT encode
+  auth/         # Argon2id, confirm mint, profile PlayerRuntime load
   gateway/      # login + world TCP (NUL framing)
   protocol/     # XT packets, codec, typed router/handlers, adapters
   domain/       # OOP world + room engines (priority)

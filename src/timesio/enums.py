@@ -145,6 +145,29 @@ class CoinLedgerReason(StrEnum):
     OTHER = "other"
 
 
+class AuthFailureKind(StrEnum):
+    """Why credential login failed (always maps to wire ``LOGIN_FAIL``)."""
+
+    INVALID_CREDENTIALS = "invalid_credentials"
+    ARENA_DENIED = "arena_denied"
+    PROFILE_MISSING = "profile_missing"
+    CONFIRM_INVALID = "confirm_invalid"
+
+
+class LoginArena(StrEnum):
+    """Allowed SmartFox login ``z`` arena values."""
+
+    W1 = "w1"
+
+
+class RedisKeyPrefix(StrEnum):
+    """Redis key families (presence / confirm / population)."""
+
+    CONFIRM = "conf"
+    ONLINE = "online"
+    USERS = "users"
+
+
 def xt_action_key(category: XtCategory | str, action: XtAction | str) -> str:
     """Build dual-form action key ``j#jr`` from category + handler tokens."""
     cat = category.value if isinstance(category, XtCategory) else category

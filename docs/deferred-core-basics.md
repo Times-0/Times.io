@@ -1,6 +1,6 @@
 # Deferred core basics
 
-**Status:** Phase A foundations close the honesty gap left after TI-12 / PR #4.  
+**Status:** Auth / profile SoR slice closes the remaining primary core gaps after Phase A–B.  
 Canonical project-store copy:
 `/cursor/stores/bc-dd463132-14d5-4ace-849f-322ace37b4ad/docs/deferred-core-basics.md`.
 
@@ -15,8 +15,28 @@ Login XML, protocol validation, presence seams, settings/admin, gateway phases, 
 - 3NF tables + Alembic `20261208_0003_schema_3nf_core`
 - `ErrorPacket` accepts `WireError`
 
-## Remaining (next slices — not unfinished basics)
+## Closed (Phase B — world/room vertical slice)
 
-- Phase B world+room vertical slice (join/leave/capacity/broadcast + `u#sp`/`sf`/`sa`/`se`/`ss`/`sb`) — this PR
-- Auth confirm-token path + profile-backed `PlayerRuntime` load (still stubbed fabricate on `j#js`)
-- Chat / match / later schema (inventory, igloo, …) per build priority + `docs/deferred-pipeline.md`
+- Movement / emotes / snowball handlers + room broadcast via category routers
+- Ban attach gate (`BanRecord` → 601/602 on `attach_session`)
+
+## Closed (Auth / profile SoR)
+
+- Design: `docs/auth-and-confirm-design.md`
+- Argon2id `PasswordHasher` + `AuthService` (arena enum, typed `AuthError`)
+- Redis confirm mint/consume with capability payload (`PresenceService`)
+- `LoginSuccessPacket` (`l`) + real login gateway path (no stub `LOGIN_FAIL`)
+- Profile-backed `PlayerLoader` → `PlayerRuntime` on `j#js` (no fabricated `p{id}`)
+- Enums: `AuthFailureKind`, `LoginArena`, `RedisKeyPrefix`
+
+## Remaining gaps (not primary core basics)
+
+| Gap | Track |
+|-----|-------|
+| **Postgres SoR content catalogs** (room crumbs, items, floors, …) | **Secondary core** after primary (pref locked) |
+| Chat handlers + moderation LLM port | After world+room (build priority) |
+| Inventory / friends / igloo / stamps tables | Later schema slices (related to catalogs) |
+| Timeline→Times.io data migration script | Separate, later |
+| Jump-line confirm (`q#sj`) | Later; reuse Redis confirm helpers |
+
+Feature-gated opcodes beyond the world+room spine stay in `docs/deferred-pipeline.md`.

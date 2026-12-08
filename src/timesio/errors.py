@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from enum import IntEnum, StrEnum
 from typing import TYPE_CHECKING
 
-from timesio.enums import BanDurationKind, BanReasonCode
+from timesio.enums import AuthFailureKind, BanDurationKind, BanReasonCode
 
 if TYPE_CHECKING:
     from timesio.protocol.packets import ErrorPacket
@@ -104,6 +104,15 @@ class BanActiveError(DomainError):
         self.kind = kind if kind is not None else ban_duration_kind(ends_at, now=self.now)
         self.wire = wire_error_for_ban_duration(self.kind)
         super().__init__(f"ban active until {ends_at!s} ({self.kind.value})")
+
+
+class AuthError(DomainError):
+    """Credential / confirm / arena failure that maps to ``WireError.LOGIN_FAIL``."""
+
+    def __init__(self, kind: AuthFailureKind) -> None:
+        self.kind = kind
+        self.wire = WireError.LOGIN_FAIL
+        super().__init__(kind.value)
 
 
 class ProtocolError(TimesioError):

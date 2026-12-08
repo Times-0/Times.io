@@ -5,6 +5,8 @@ from __future__ import annotations
 import asyncio
 import uuid
 
+from timesio.auth.player_load import PlayerLoader
+from timesio.auth.repository import PostgresAuthRepository
 from timesio.domain.presence import PresenceService
 from timesio.domain.session import Session
 from timesio.domain.world import WorldEngine
@@ -17,6 +19,7 @@ from timesio.errors import (
 )
 from timesio.gateway.base import Gateway
 from timesio.infra.config import Settings
+from timesio.infra.postgres import AsyncPostgres, PostgresPort
 from timesio.infra.redis import RedisPort, create_redis
 from timesio.protocol.handlers import build_world_router
 from timesio.protocol.router import HandlerDeps, PacketRouter
@@ -33,21 +36,59 @@ class WorldGateway(Gateway):
         engine: WorldEngine | None = None,
         router: PacketRouter | None = None,
         redis: RedisPort | None = None,
+        postgres: PostgresPort | None = None,
+        player_loader: PlayerLoader | None = None,
+        presence: PresenceService | None = None,
     ) -> None:
         super().__init__(settings)
         self.redis = redis
-        if engine is not None:
-            self.engine = engine
-        else:
-            presence = None
-            if redis is not None:
-                presence = PresenceService(redis=redis, world_id=settings.world_id)
+        self.postgres = postgres
+        self._owns_redis = False
+        self._owns_postgres = False
+        self.presence = presence
+        self.player_loader = player_loader
+
+        production = engine is None and player_loader is None and presence is None
+        if production:
+            if self.redis is None:
+                self.redis = create_redis(settings.validated_redis_url())  # type: ignore[assignment]
+                self._owns_redis = True
+            if self.postgres is None:
+                self.postgres = AsyncPostgres(settings.validated_postgres_dsn())
+                self._owns_postgres = True
+            self.presence = PresenceService(
+                redis=self.redis,  # type: ignore[arg-type]
+                world_id=settings.world_id,
+                confirm_ttl_seconds=settings.confirm_ttl_seconds,
+            )
+            self.player_loader = PlayerLoader(repo=PostgresAuthRepository(self.postgres))
             self.engine = WorldEngine(
                 world_id=settings.world_id,
                 capacity=settings.world_capacity,
                 default_room_ext_id=settings.default_room_ext_id,
-                presence=presence,
+                presence=self.presence,
             )
+        else:
+            if self.presence is None and self.redis is not None:
+                self.presence = PresenceService(
+                    redis=self.redis,
+                    world_id=settings.world_id,
+                    confirm_ttl_seconds=settings.confirm_ttl_seconds,
+                )
+            if self.player_loader is None and self.postgres is not None:
+                self.player_loader = PlayerLoader(repo=PostgresAuthRepository(self.postgres))
+            if engine is not None:
+                self.engine = engine
+            else:
+                self.engine = WorldEngine(
+                    world_id=settings.world_id,
+                    capacity=settings.world_capacity,
+                    default_room_ext_id=settings.default_room_ext_id,
+                    presence=self.presence,
+                )
+            if self.presence is None:
+                self.presence = self.engine.presence
+
         self.router = router or build_world_router()
 
     @property
@@ -57,6 +98,20 @@ class WorldGateway(Gateway):
     @property
     def port(self) -> int:
         return self.settings.world_port
+
+    def handler_deps(self, session: Session) -> HandlerDeps:
+        deps = HandlerDeps().bind(session, self.engine)
+        if self.player_loader is not None:
+            deps.bind(self.player_loader)
+        if self.presence is not None:
+            deps.bind(self.presence)
+        return deps
+
+    async def close(self) -> None:
+        if self._owns_postgres and isinstance(self.postgres, AsyncPostgres):
+            await self.postgres.dispose()
+        if self._owns_redis and self.redis is not None:
+            await self.redis.aclose()
 
     async def on_connection(
         self,
@@ -69,7 +124,7 @@ class WorldGateway(Gateway):
             send=connection.as_send_fn(),
             connection=connection,
         )
-        deps = HandlerDeps().bind(session, self.engine)
+        deps = self.handler_deps(session)
 
         try:
             await connection.start()
@@ -123,20 +178,31 @@ async def handle_world_connection(
     settings: Settings,
     engine: WorldEngine,
     router: PacketRouter | None = None,
+    *,
+    player_loader: PlayerLoader | None = None,
+    presence: PresenceService | None = None,
 ) -> None:
-    gateway = WorldGateway(settings, engine=engine, router=router)
-    await gateway.on_connection(reader, writer)
-
-
-async def serve_world(settings: Settings, *, redis: RedisPort | None = None) -> None:
-    owns_redis = redis is None
-    # redis.asyncio.Redis structurally satisfies RedisPort.
-    client: RedisPort = redis if redis is not None else create_redis(  # type: ignore[assignment]
-        settings.validated_redis_url()
+    gateway = WorldGateway(
+        settings,
+        engine=engine,
+        router=router,
+        player_loader=player_loader,
+        presence=presence,
     )
-    gateway = WorldGateway(settings, redis=client)
+    try:
+        await gateway.on_connection(reader, writer)
+    finally:
+        await gateway.close()
+
+
+async def serve_world(
+    settings: Settings,
+    *,
+    redis: RedisPort | None = None,
+    postgres: PostgresPort | None = None,
+) -> None:
+    gateway = WorldGateway(settings, redis=redis, postgres=postgres)
     try:
         await gateway.serve()
     finally:
-        if owns_redis:
-            await client.aclose()
+        await gateway.close()

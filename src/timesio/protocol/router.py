@@ -5,7 +5,8 @@ from __future__ import annotations
 import inspect
 from collections.abc import Awaitable, Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Annotated, Any, get_args, get_origin, get_type_hints
+from types import UnionType
+from typing import Annotated, Any, Union, get_args, get_origin, get_type_hints
 
 from pydantic import BaseModel, ValidationError
 
@@ -91,6 +92,31 @@ def _unwrap_annotated(annotation: Any) -> tuple[Any, tuple[Any, ...]]:
 
 def _is_basemodel(annotation: Any) -> bool:
     return isinstance(annotation, type) and issubclass(annotation, BaseModel)
+
+
+def _union_args(annotation: Any) -> tuple[Any, ...]:
+    origin = get_origin(annotation)
+    if origin is Union or origin is UnionType:
+        return get_args(annotation)
+    return ()
+
+
+def _resolve_injection(bag: HandlerDeps, annotation: Any) -> Any | None:
+    """Resolve DI for concrete types and ``T | None`` optional injections."""
+    union = _union_args(annotation)
+    if union:
+        concrete = [arg for arg in union if arg is not type(None)]
+        for arg in concrete:
+            if isinstance(arg, type):
+                found = bag.get(arg)
+                if found is not None:
+                    return found
+        if type(None) in union:
+            return None
+        return None
+    if isinstance(annotation, type):
+        return bag.get(annotation)
+    return None
 
 
 def _is_packet_body(name: str, annotation: Any, markers: tuple[Any, ...]) -> bool:
@@ -352,8 +378,8 @@ class PacketRouter:
                 except ValidationError:
                     return False
             else:
-                injected = bag.get(plan.annotation)
-                if injected is None:
+                injected = _resolve_injection(bag, plan.annotation)
+                if injected is None and type(None) not in _union_args(plan.annotation):
                     raise TypeError(
                         f"missing dependency {plan.annotation!r} for handler "
                         f"{registered.fn.__name__}.{plan.name}"
