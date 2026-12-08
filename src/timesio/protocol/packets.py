@@ -878,6 +878,113 @@ class RemoveToyPacket(XtPacket):
         return ("rt", self.room_id, self.penguin_id)
 
 
+# --- Ninja / Sensei entry (single-form outbound; inbound is ``ni#``) ---
+
+
+class GetNinjaRanksPacket(XtPacket):
+    """Ninja ranks reply: ``%xt%gnr%<room>%<id>%<belt>%<fire>%<water>%<snow>%``."""
+
+    penguin_id: int
+    belt_rank: int = 0
+    fire_rank: int = 0
+    water_rank: int = 0
+    snow_rank: int = 0
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return (
+            "gnr",
+            self.room_id,
+            self.penguin_id,
+            self.belt_rank,
+            self.fire_rank,
+            self.water_rank,
+            self.snow_rank,
+        )
+
+
+class GetNinjaLevelPacket(XtPacket):
+    """Ninja belt level: ``%xt%gnl%<room>%<rank>%<percent>%<max>%``."""
+
+    belt_rank: int
+    progress_percent: int
+    max_levels: int = 10
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return (
+            "gnl",
+            self.room_id,
+            self.belt_rank,
+            self.progress_percent,
+            self.max_levels,
+        )
+
+
+class GetNinjaCardsPacket(XtPacket):
+    """Card-Jitsu cards: ``%xt%gcd%<room>%<id,qty|…>%``."""
+
+    cards: str = ""
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("gcd", self.room_id, self.cards)
+
+
+class GetFireLevelPacket(XtPacket):
+    """Fire level: ``%xt%gfl%<room>%<rank>%<percent>%<max>%``."""
+
+    fire_rank: int
+    progress_percent: int
+    max_levels: int = 5
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return (
+            "gfl",
+            self.room_id,
+            self.fire_rank,
+            self.progress_percent,
+            self.max_levels,
+        )
+
+
+class GetWaterLevelPacket(XtPacket):
+    """Water level: ``%xt%gwl%<room>%<rank>%<percent>%<max>%``."""
+
+    water_rank: int
+    progress_percent: int
+    max_levels: int = 5
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return (
+            "gwl",
+            self.room_id,
+            self.water_rank,
+            self.progress_percent,
+            self.max_levels,
+        )
+
+
+class GetSnowLevelPacket(XtPacket):
+    """Snow level: ``%xt%gsl%<room>%<rank>%<progress>%<max>%``."""
+
+    snow_rank: int
+    snow_progress: int
+    max_levels: int = 24
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return (
+            "gsl",
+            self.room_id,
+            self.snow_rank,
+            self.snow_progress,
+            self.max_levels,
+        )
+
+
 class LoadPlayerPacket(XtPacket):
     """Load-player stub: ``%xt%lp%-1%<player>%<id>%0%0%0%0%0%0%``."""
 

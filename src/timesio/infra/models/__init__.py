@@ -13,7 +13,7 @@ from timesio.infra.models.item import Item
 from timesio.infra.models.mail import PenguinMail, PostcardType
 from timesio.infra.models.membership import Membership
 from timesio.infra.models.moderation_note import ModerationNote
-from timesio.infra.models.ninja import NinjaProgress
+from timesio.infra.models.ninja import NinjaCardOwnership, NinjaProgress
 from timesio.infra.models.penguin import Penguin
 from timesio.infra.models.place import Place
 from timesio.infra.models.profile import PenguinProfile
@@ -39,6 +39,7 @@ __all__ = [
     "Item",
     "Membership",
     "ModerationNote",
+    "NinjaCardOwnership",
     "NinjaProgress",
     "OwnedFloor",
     "OwnedFurniture",

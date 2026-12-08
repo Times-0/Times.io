@@ -15,6 +15,7 @@ from timesio.domain.inventory import InventoryService
 from timesio.domain.mail import MailService
 from timesio.domain.match import MatchService, MatchSettler
 from timesio.domain.moderation_tools import ModerationToolsService
+from timesio.domain.ninja import NinjaService
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.presence import PresenceService
 from timesio.domain.puffle import PuffleService
@@ -65,6 +66,7 @@ class WorldEngine:
     stamps: StampService | None = None
     epf: EpfService | None = None
     toys: ToyService | None = None
+    ninja: NinjaService | None = None
     sync: SyncDispatcher | None = None
 
     def __post_init__(self) -> None:
@@ -151,6 +153,9 @@ class WorldEngine:
 
         if self.toys is None:
             self.toys = ToyService()
+
+        if self.ninja is None:
+            self.ninja = NinjaService()
 
         if self.sync is not None:
             self.sync.subscribe(self._on_sync_invalidate)
