@@ -219,6 +219,14 @@ class RedisKeyPrefix(StrEnum):
     USERS = "users"
 
 
+class SyncChannel(StrEnum):
+    """Invalidate / NOTIFY channel names for live catalog sync (no Refresh polling)."""
+
+    CATALOG_ALL = "catalog"
+    CATALOG_PLACES = "catalog.places"
+    CATALOG_ITEMS = "catalog.items"
+
+
 def xt_action_key(category: XtCategory | str, action: XtAction | str) -> str:
     """Build dual-form action key ``j#jr`` from category + handler tokens."""
     cat = category.value if isinstance(category, XtCategory) else category

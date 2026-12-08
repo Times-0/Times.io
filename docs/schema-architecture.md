@@ -276,8 +276,9 @@ Fresh installs: `alembic upgrade head`. No Timeline dump import here.
 ## 9. Runtime wiring notes
 
 - **`WorldDirectory` + `WorldCatalog`:** login uses a catalog port (`SettingsWorldCatalog` / `MemoryWorldCatalog` / `PostgresWorldCatalog`). Prefer `PostgresWorldCatalog` (`SELECT` from `worlds`) when a session is available and rows exist; otherwise fall back to settings. Population still from Redis (matched by `presence.world_id`).
-- **Room engine:** continues to consume `RoomDefinition` DTOs; loaders may later hydrate from `places` (crumbs remain valid seed). Occupancy never hits Postgres.
-- **Inventory / stamps / friends / igloo / puffle:** models + migrations only until those feature tracks start — no chat handlers or game logic in this slice.
+- **Room engine:** consumes `RoomDefinition` DTOs. `ContentCatalogService` seeds crumbs (`ContentPack`) into catalog tables and hydrates active `places` → `RoomDefinition` (preferred crumb `internal_id`, else `internal_id == ext_id`). Occupancy never hits Postgres.
+- **Catalog sync:** admin/DB changes push via `SyncDispatcher` + `SyncChannel.CATALOG_*` (events / `db_listen`) — not Refresh polling.
+- **Inventory / stamps / friends / igloo / puffle ownership:** models + migrations only until those feature tracks start — catalog seed/hydrate covers type tables; no chat/game handlers in this slice.
 
 ---
 

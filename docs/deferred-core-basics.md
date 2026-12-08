@@ -35,15 +35,23 @@ Login XML, protocol validation, presence seams, settings/admin, gateway phases, 
 - `EconomyService`, `SyncDispatcher` OOP lifecycle, `WorldCatalog` port
 - `JoinServerPacket.moderator: ModeratorLevel`; typed `DualXtPacket` enums
 
+## Closed (Secondary catalogs — seed + hydrate)
+
+- Crumb `ContentPack` DTOs (rooms/items/floors/furniture/igloo/puffle/stamps)
+- `CatalogSeedService` / `CatalogHydrateService` / `ContentCatalogService`
+- `MemoryCatalogRepository` + `PostgresCatalogRepository` (upsert/list)
+- WorldEngine `hydrate_places` + world gateway boot hydrate when place rows exist
+- Sync invalidate via `SyncChannel.CATALOG_*` (no Refresh polling)
+- Unit coverage: `tests/unit/test_catalog_seed_hydrate.py`
+
 ## Remaining gaps (not primary core basics)
 
 | Gap | Track |
 |-----|-------|
-| **Postgres SoR content catalogs** (room crumbs, items, floors, …) | Schema/ORM/Alembic laid out in `docs/schema-architecture.md` + `20261208_0004`; **seed/loaders + runtime hydrate** still secondary |
 | Chat handlers + moderation LLM port | After world+room (build priority) |
 | Inventory / friends / igloo / stamps **handlers** | Tables/models present; feature services later |
 | Timeline→Times.io data migration script | Separate, later |
 | Jump-line confirm (`q#sj`) | Later; reuse Redis confirm helpers |
-| Postgres-backed economy/world catalog + LISTEN/NOTIFY | Infra polish after catalogs schema |
+| Live LISTEN/NOTIFY wiring (dispatcher already OOP) | Infra polish |
 
 Feature-gated opcodes beyond the world+room spine stay in `docs/deferred-pipeline.md`.

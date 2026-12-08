@@ -1,5 +1,75 @@
-"""Crumbs / content loaders — Pydantic DTOs at the pack boundary."""
+"""Crumbs / catalog seed + hydrate — Pydantic DTOs at the pack boundary."""
 
-from timesio.content.crumbs import RoomCatalog, RoomCrumb
+from timesio.content.crumbs import (
+    ContentPack,
+    FloorCatalog,
+    FloorCrumb,
+    FurnitureCatalog,
+    FurnitureTypeCrumb,
+    IglooTypeCatalog,
+    IglooTypeCrumb,
+    ItemCatalog,
+    ItemCrumb,
+    PuffleTypeCatalog,
+    PuffleTypeCrumb,
+    RoomCatalog,
+    RoomCrumb,
+    StampCatalog,
+    StampCategoryCrumb,
+    StampCrumb,
+)
+from timesio.content.definitions import (
+    ContentSnapshot,
+    FloorDefinition,
+    FurnitureTypeDefinition,
+    IglooTypeDefinition,
+    ItemDefinition,
+    PlaceDefinition,
+    PuffleTypeDefinition,
+    StampCategoryDefinition,
+    StampDefinition,
+)
+from timesio.content.hydrate import CatalogHydrateService, InternalIdAllocator
+from timesio.content.repository import (
+    CatalogRepository,
+    MemoryCatalogRepository,
+    PostgresCatalogRepository,
+)
+from timesio.content.seed import CatalogSeedService, SeedReport
+from timesio.content.service import ContentCatalogService
 
-__all__ = ["RoomCatalog", "RoomCrumb"]
+__all__ = [
+    "CatalogHydrateService",
+    "CatalogRepository",
+    "CatalogSeedService",
+    "ContentCatalogService",
+    "ContentPack",
+    "ContentSnapshot",
+    "FloorCatalog",
+    "FloorCrumb",
+    "FloorDefinition",
+    "FurnitureCatalog",
+    "FurnitureTypeCrumb",
+    "FurnitureTypeDefinition",
+    "IglooTypeCatalog",
+    "IglooTypeCrumb",
+    "IglooTypeDefinition",
+    "InternalIdAllocator",
+    "ItemCatalog",
+    "ItemCrumb",
+    "ItemDefinition",
+    "MemoryCatalogRepository",
+    "PlaceDefinition",
+    "PostgresCatalogRepository",
+    "PuffleTypeCatalog",
+    "PuffleTypeCrumb",
+    "PuffleTypeDefinition",
+    "RoomCatalog",
+    "RoomCrumb",
+    "SeedReport",
+    "StampCatalog",
+    "StampCategoryCrumb",
+    "StampCategoryDefinition",
+    "StampCrumb",
+    "StampDefinition",
+]
