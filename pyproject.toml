@@ -1,6 +1,6 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
 [project]
 name = "timesio"
@@ -32,7 +32,7 @@ dependencies = [
   "uvicorn[standard]>=0.32",
 ]
 
-[project.optional-dependencies]
+[dependency-groups]
 dev = [
   "pytest>=8.3",
   "pytest-asyncio>=0.25",
@@ -43,11 +43,11 @@ dev = [
 [project.scripts]
 timesio = "timesio.__main__:main"
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.hatch.build.targets.wheel]
+packages = ["src/timesio"]
 
-[tool.setuptools.package-data]
-timesio = ["py.typed"]
+[tool.uv]
+default-groups = ["dev"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
