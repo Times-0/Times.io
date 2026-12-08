@@ -9,6 +9,7 @@ from timesio.domain.chat import ChatService
 from timesio.domain.economy import EconomyService, MemoryEconomyStore
 from timesio.domain.furniture import FurnitureService
 from timesio.domain.igloo import IglooService
+from timesio.domain.ignore import IgnoreService
 from timesio.domain.inventory import InventoryService
 from timesio.domain.mail import MailService
 from timesio.domain.match import MatchService, MatchSettler
@@ -56,6 +57,7 @@ class WorldEngine:
     furniture: FurnitureService | None = None
     inventory: InventoryService | None = None
     mail: MailService | None = None
+    ignore: IgnoreService | None = None
     sync: SyncDispatcher | None = None
 
     def __post_init__(self) -> None:
@@ -127,6 +129,9 @@ class WorldEngine:
 
         if self.mail is None:
             self.mail = MailService()
+
+        if self.ignore is None:
+            self.ignore = IgnoreService()
 
         if self.sync is not None:
             self.sync.subscribe(self._on_sync_invalidate)

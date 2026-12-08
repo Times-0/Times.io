@@ -7,6 +7,11 @@ from timesio.protocol.handlers.igloo import (
     GetIglooDetailsBody,
     igloo_router,
 )
+from timesio.protocol.handlers.ignore import (
+    AddIgnoreBody,
+    RemoveIgnoreBody,
+    ignore_router,
+)
 from timesio.protocol.handlers.inventory import AddItemBody, inventory_router
 from timesio.protocol.handlers.join import (
     JoinPlayerBody,
@@ -70,11 +75,13 @@ def build_world_router() -> PacketRouter:
     world_router.include_router(inventory_router)
     world_router.include_router(setting_router)
     world_router.include_router(mail_router)
+    world_router.include_router(ignore_router)
     return world_router
 
 
 __all__ = [
     "AddFurnitureBody",
+    "AddIgnoreBody",
     "AddItemBody",
     "AdoptPuffleBody",
     "DeleteMailBody",
@@ -93,6 +100,7 @@ __all__ = [
     "MuteBody",
     "PuffleFrameBody",
     "PuffleIdBody",
+    "RemoveIgnoreBody",
     "SendActionBody",
     "SendEmoteBody",
     "SendFrameBody",
@@ -108,6 +116,7 @@ __all__ = [
     "get_coins",
     "get_joined_igloo",
     "get_room_synced",
+    "ignore_router",
     "igloo_router",
     "inventory_router",
     "join_player",

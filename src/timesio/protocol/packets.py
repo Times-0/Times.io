@@ -641,6 +641,40 @@ class DeleteMailFromPlayerPacket(XtPacket):
         return ("mdp", self.room_id, self.remaining)
 
 
+# --- Ignore / block list (single-form outbound; inbound is ``n#``) ---
+
+
+class GetIgnoreListPacket(XtPacket):
+    """Ignore list: ``%xt%gn%<room>%<id|nick>%…%``."""
+
+    rows: tuple[str, ...] = ()
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("gn", self.room_id, *self.rows)
+
+
+class AddIgnorePacket(XtPacket):
+    """Add-ignore ack: ``%xt%an%<room>%<ignored_id>%<nickname>%``."""
+
+    ignored_id: int
+    nickname: str
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("an", self.room_id, self.ignored_id, self.nickname)
+
+
+class RemoveIgnorePacket(XtPacket):
+    """Remove-ignore ack: ``%xt%rn%<room>%<ignored_id>%``."""
+
+    ignored_id: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("rn", self.room_id, self.ignored_id)
+
+
 # --- Login success ---
 
 

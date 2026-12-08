@@ -13,6 +13,7 @@ from timesio.infra.models import (
     IglooHome,
     IglooPlacement,
     IglooType,
+    IgnoreListEntry,
     InventoryEntry,
     Item,
     Membership,
@@ -57,6 +58,7 @@ EXPECTED_TABLES = frozenset(
         "owned_igloo_types",
         "penguin_stamps",
         "friendships",
+        "ignore_list",
         "igloo_homes",
         "igloo_placements",
         "puffles",
@@ -154,6 +156,10 @@ def test_catalog_and_ownership_foreign_keys() -> None:
     assert _fk_targets(Friendship.__table__) == {
         "penguin_id": "penguins",
         "friend_id": "penguins",
+    }
+    assert _fk_targets(IgnoreListEntry.__table__) == {
+        "penguin_id": "penguins",
+        "ignore_id": "penguins",
     }
 
     home_fks = _fk_targets(IglooHome.__table__)

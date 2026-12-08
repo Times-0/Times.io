@@ -6,6 +6,7 @@ from timesio.infra.models.floor import Floor, OwnedFloor
 from timesio.infra.models.friendship import Friendship
 from timesio.infra.models.furniture import FurnitureType, OwnedFurniture
 from timesio.infra.models.igloo import IglooHome, IglooPlacement, IglooType, OwnedIglooType
+from timesio.infra.models.ignore import IgnoreListEntry
 from timesio.infra.models.inventory import InventoryEntry
 from timesio.infra.models.item import Item
 from timesio.infra.models.mail import PenguinMail, PostcardType
@@ -26,6 +27,7 @@ __all__ = [
     "Floor",
     "Friendship",
     "FurnitureType",
+    "IgnoreListEntry",
     "IglooHome",
     "IglooPlacement",
     "IglooType",
