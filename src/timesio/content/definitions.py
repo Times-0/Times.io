@@ -123,5 +123,8 @@ class ContentSnapshot(BaseModel):
     def item_by_id(self) -> dict[int, ItemDefinition]:
         return {item.id: item for item in self.items if item.is_active}
 
+    def furniture_by_id(self) -> dict[int, FurnitureTypeDefinition]:
+        return {row.id: row for row in self.furniture if row.is_active}
+
     def place_by_ext(self) -> dict[int, PlaceDefinition]:
         return {place.ext_id: place for place in self.places if place.is_active}

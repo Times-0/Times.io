@@ -189,6 +189,21 @@ class PuffleAction(XtAction):
     INTERACTION_FEED = "if"
 
 
+class IglooAction(XtAction):
+    """Igloo / furniture category (`g#`) — inventory, layout, details.
+
+    Clean-room opcode contracts from the public Club Penguin Protocol wiki
+    Standard Packets table and MIT Houdini handler signatures (not Timeline GPL).
+    Place/move/remove share ``UPDATE_FURNITURE`` (full layout replace).
+    """
+
+    GET_FURNITURE = "gf"
+    GET_IGLOO_INVENTORY = "gii"
+    ADD_FURNITURE = "af"
+    UPDATE_FURNITURE = "ur"
+    GET_IGLOO_DETAILS = "gm"
+
+
 class XmlAction(StrEnum):
     """SmartFox XML ``action`` attribute values used by gateways."""
 
@@ -297,6 +312,7 @@ class CoinLedgerReason(StrEnum):
     REFUND = "refund"
     PUFFLE_CARE = "puffle_care"
     PUFFLE_ADOPT = "puffle_adopt"
+    FURNITURE_BUY = "furniture_buy"
     OTHER = "other"
 
 

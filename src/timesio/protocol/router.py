@@ -13,6 +13,7 @@ from pydantic import BaseModel, ValidationError
 from timesio.enums import (
     Capability,
     ConnectionPhase,
+    IglooAction,
     JoinAction,
     MessageAction,
     ModerationToolAction,
@@ -52,6 +53,7 @@ _CATEGORY_FOR_ACTION: dict[type[XtAction], XtCategory] = {
     ModerationToolAction: XtCategory.MODERATION,
     RefreshAction: XtCategory.REFRESH,
     PuffleAction: XtCategory.PUFFLE,
+    IglooAction: XtCategory.IGLOO,
 }
 
 
@@ -214,9 +216,7 @@ class PacketRouter:
         ConnectionPhase.WORLD_PRE_JS,
         ConnectionPhase.WORLD,
     )
-    _handlers: dict[tuple[ConnectionPhase, str], _RegisteredHandler] = field(
-        default_factory=dict
-    )
+    _handlers: dict[tuple[ConnectionPhase, str], _RegisteredHandler] = field(default_factory=dict)
 
     def _prefix_token(self) -> str | None:
         if self.prefix is None:
@@ -243,9 +243,7 @@ class PacketRouter:
         if "#" in text:
             prefix = self._prefix_token()
             if prefix is not None and not text.startswith(f"{prefix}#"):
-                raise TypeError(
-                    f"raw action {text!r} does not match router prefix {prefix!r}"
-                )
+                raise TypeError(f"raw action {text!r} does not match router prefix {prefix!r}")
             return text
         prefix = self._prefix_token()
         if prefix is None:
