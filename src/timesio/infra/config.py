@@ -7,7 +7,13 @@ from typing import Annotated, Literal
 from pydantic import AfterValidator, Field, TypeAdapter
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from timesio.enums import ClientMode, ModerationTimeoutPolicy, SyncMode
+from timesio.enums import (
+    ClientMode,
+    ModerationTimeoutPolicy,
+    RateLimitAlgorithm,
+    RateLimitFailPolicy,
+    SyncMode,
+)
 
 
 def _async_postgres_dsn(value: str) -> str:
@@ -110,6 +116,20 @@ class Settings(BaseSettings):
     chat_moderation_timeout_policy: ModerationTimeoutPolicy = ModerationTimeoutPolicy.FAIL_OPEN
     chat_rate_limit_max: int = Field(default=5, ge=1)
     chat_rate_limit_window_seconds: float = Field(default=3.0, gt=0)
+    chat_rate_limit_algorithm: RateLimitAlgorithm = RateLimitAlgorithm.SLIDING_WINDOW
+    chat_rate_limit_fail_policy: RateLimitFailPolicy = RateLimitFailPolicy.FAIL_OPEN
+
+    # Login: token bucket + fail-closed (deny when Redis errors).
+    login_rate_limit_max: int = Field(default=5, ge=1)
+    login_rate_limit_window_seconds: float = Field(default=60.0, gt=0)
+    login_rate_limit_algorithm: RateLimitAlgorithm = RateLimitAlgorithm.TOKEN_BUCKET
+    login_rate_limit_fail_policy: RateLimitFailPolicy = RateLimitFailPolicy.FAIL_CLOSED
+
+    # Admin HTTP auth: token bucket + fail-closed.
+    admin_rate_limit_max: int = Field(default=10, ge=1)
+    admin_rate_limit_window_seconds: float = Field(default=60.0, gt=0)
+    admin_rate_limit_algorithm: RateLimitAlgorithm = RateLimitAlgorithm.TOKEN_BUCKET
+    admin_rate_limit_fail_policy: RateLimitFailPolicy = RateLimitFailPolicy.FAIL_CLOSED
 
     def allowed_login_arenas(self) -> frozenset[str]:
         return frozenset(part.strip() for part in self.login_arenas.split(",") if part.strip())

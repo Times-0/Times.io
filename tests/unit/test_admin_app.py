@@ -27,6 +27,7 @@ from timesio.enums import (
     SyncMode,
 )
 from timesio.infra.config import Settings
+from timesio.infra.rate_limit import MemoryRateLimiter, default_admin_policy
 from timesio.sync import SyncDispatcher
 
 
@@ -84,6 +85,20 @@ async def test_stub_auth_rejects_bad_password() -> None:
         resp = await client.get("/v1/penguins/1", headers=_basic("admin", "wrong"))
     assert resp.status_code == 401
     assert resp.json()["detail"] == "invalid admin credentials"
+
+
+@pytest.mark.asyncio
+async def test_admin_auth_rate_limited() -> None:
+    limiter = MemoryRateLimiter(policy=default_admin_policy(limit=1, window_seconds=60.0))
+    app = _app(auth=StubAdminAuth(), rate_limiter=limiter)
+    transport = ASGITransport(app=app)
+    headers = _basic("admin", "admin")
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        first = await client.get("/v1/penguins/1", headers=headers)
+        second = await client.get("/v1/penguins/1", headers=headers)
+    assert first.status_code == 404
+    assert second.status_code == 429
+    assert second.json()["detail"] == "admin rate limit exceeded"
 
 
 @pytest.mark.asyncio

@@ -83,9 +83,16 @@ OOP `LoginSuccessPacket` — no domain f-strings.
 ## Ports (testability)
 
 - `PasswordHasher` — real Argon2id; tests use real hasher (fast params OK in unit tests).
-- `AuthService` — takes `PostgresPort` + `PresenceService` + `WorldDirectory`.
+- `AuthService` — takes `PostgresPort` + `PresenceService` + `WorldDirectory` + optional login `RateLimiter`.
 - `PlayerLoader` — takes `PostgresPort`.
 - Unit tests use in-memory fakes / session stubs; live infra remains `TIMESIO_LIVE_INFRA=1`.
+
+## Login rate limits (Redis)
+
+- Key: `rl:login:{username}` via `RedisKeyPrefix.LOGIN_RATE` + shared `RateLimiter`.
+- Default algorithm: **token bucket**; default fail policy: **fail-closed** (Redis errors deny login — prefer brute-force protection over availability).
+- Chat uses **fail-open** for the same Redis infra errors (see `timesio.infra.rate_limit`); that choice is deliberate and surface-specific.
+- Exceeded limit → `AuthFailureKind.RATE_LIMITED` → wire `LOGIN_FAIL` (101).
 
 ## Non-goals
 

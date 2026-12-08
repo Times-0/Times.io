@@ -12,6 +12,7 @@ from timesio.auth.worlds import WorldDirectory
 from timesio.domain.presence import PresenceService
 from timesio.enums import AuthFailureKind, Capability, ClientMode, LoginArena
 from timesio.errors import AuthError
+from timesio.infra.rate_limit import RateLimiter
 from timesio.protocol.adapters.sniff import sniff_capability
 from timesio.protocol.packets import LoginSuccessPacket
 
@@ -28,6 +29,7 @@ class AuthService:
     allowed_arenas: frozenset[LoginArena] = field(
         default_factory=lambda: frozenset({LoginArena.W1})
     )
+    rate_limiter: RateLimiter | None = None
 
     async def authenticate(self, *, nick: str, password: str, arena: str) -> AuthSuccess:
         try:
@@ -38,6 +40,11 @@ class AuthService:
             raise AuthError(AuthFailureKind.ARENA_DENIED)
 
         username = nick.split("|", 1)[0]
+        if self.rate_limiter is not None:
+            subject = username.casefold()
+            if not await self.rate_limiter.allow(subject):
+                raise AuthError(AuthFailureKind.RATE_LIMITED)
+
         row = await self.repo.get_by_username(username)
         if row is None or not self.passwords.verify(password, row.password_hash):
             raise AuthError(AuthFailureKind.INVALID_CREDENTIALS)

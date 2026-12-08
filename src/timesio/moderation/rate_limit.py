@@ -1,13 +1,18 @@
-"""Chat rate limiters (memory for tests; Redis sliding window for production)."""
+"""Chat rate-limit adapters over the shared infra :class:`RateLimiter`."""
 
 from __future__ import annotations
 
-import time
-from collections import defaultdict, deque
 from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 
-from timesio.enums import RedisKeyPrefix
+from timesio.enums import RateLimitAlgorithm, RateLimitFailPolicy, RateLimitSurface
+from timesio.infra.rate_limit import (
+    MemoryRateLimiter,
+    RateLimiter,
+    RateLimitPolicy,
+    RedisRateLimiter,
+    default_chat_policy,
+)
 from timesio.infra.redis import RedisPort
 
 
@@ -18,38 +23,57 @@ class ChatRateLimiter(Protocol):
 
 @dataclass(slots=True)
 class MemoryChatRateLimiter:
-    """In-process sliding window — default for unit tests and single-process MVP."""
+    """In-process chat sliding window — default for unit tests."""
 
     max_messages: int = 5
     window_seconds: float = 3.0
-    _hits: dict[int, deque[float]] = field(default_factory=lambda: defaultdict(deque))
+    fail_policy: RateLimitFailPolicy = RateLimitFailPolicy.FAIL_OPEN
+    _inner: MemoryRateLimiter = field(init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        self._inner = MemoryRateLimiter(
+            policy=RateLimitPolicy(
+                surface=RateLimitSurface.CHAT,
+                algorithm=RateLimitAlgorithm.SLIDING_WINDOW,
+                limit=self.max_messages,
+                window_seconds=self.window_seconds,
+                fail_policy=self.fail_policy,
+            )
+        )
 
     async def allow(self, penguin_id: int) -> bool:
-        now = time.monotonic()
-        bucket = self._hits[penguin_id]
-        cutoff = now - self.window_seconds
-        while bucket and bucket[0] < cutoff:
-            bucket.popleft()
-        if len(bucket) >= self.max_messages:
-            return False
-        bucket.append(now)
-        return True
+        return await self._inner.allow(str(penguin_id))
 
 
 @dataclass(slots=True)
 class RedisChatRateLimiter:
-    """Redis fixed-window counter under ``rl:chat:{penguin_id}``."""
+    """Redis chat limiter under ``rl:chat:{penguin_id}`` (sliding window)."""
 
     redis: RedisPort
     max_messages: int = 5
-    window_seconds: int = 3
+    window_seconds: int | float = 3
+    fail_policy: RateLimitFailPolicy = RateLimitFailPolicy.FAIL_OPEN
+    algorithm: RateLimitAlgorithm = RateLimitAlgorithm.SLIDING_WINDOW
+    _inner: RedisRateLimiter = field(init=False, repr=False)
 
-    def _key(self, penguin_id: int) -> str:
-        return f"{RedisKeyPrefix.CHAT_RATE.value}:{penguin_id}"
+    def __post_init__(self) -> None:
+        policy = default_chat_policy(
+            limit=self.max_messages,
+            window_seconds=float(self.window_seconds),
+            algorithm=self.algorithm,
+            fail_policy=self.fail_policy,
+        )
+        self._inner = RedisRateLimiter(redis=self.redis, policy=policy)
 
     async def allow(self, penguin_id: int) -> bool:
-        key = self._key(penguin_id)
-        count = await self.redis.incr(key)
-        if count == 1:
-            await self.redis.expire(key, self.window_seconds)
-        return int(count) <= self.max_messages
+        return await self._inner.allow(str(penguin_id))
+
+
+@dataclass(slots=True)
+class InfraChatRateLimiter:
+    """Thin adapter: shared :class:`RateLimiter` → :class:`ChatRateLimiter`."""
+
+    limiter: RateLimiter
+
+    async def allow(self, penguin_id: int) -> bool:
+        return await self.limiter.allow(str(penguin_id))

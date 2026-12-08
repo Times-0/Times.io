@@ -368,12 +368,41 @@ class AuthFailureKind(StrEnum):
     ARENA_DENIED = "arena_denied"
     PROFILE_MISSING = "profile_missing"
     CONFIRM_INVALID = "confirm_invalid"
+    RATE_LIMITED = "rate_limited"
 
 
 class LoginArena(StrEnum):
     """Allowed SmartFox login ``z`` arena values."""
 
     W1 = "w1"
+
+
+class RateLimitSurface(StrEnum):
+    """Which ingress path a rate-limit policy protects."""
+
+    LOGIN = "login"
+    CHAT = "chat"
+    ADMIN = "admin"
+
+
+class RateLimitAlgorithm(StrEnum):
+    """Limiter algorithm (Redis + in-memory implementations share the same enum)."""
+
+    SLIDING_WINDOW = "sliding_window"
+    TOKEN_BUCKET = "token_bucket"
+
+
+class RateLimitFailPolicy(StrEnum):
+    """Behavior when the Redis (or backend) call itself fails.
+
+    Distinct from :class:`ModerationTimeoutPolicy` (LLM timeout). Documented
+    defaults: login/admin **fail-closed** (deny on infra error — brute-force /
+    staff-surface protection); chat **fail-open** (allow on infra error —
+    availability; spam is softer than credential stuffing).
+    """
+
+    FAIL_OPEN = "fail_open"
+    FAIL_CLOSED = "fail_closed"
 
 
 class RedisKeyPrefix(StrEnum):
@@ -384,7 +413,9 @@ class RedisKeyPrefix(StrEnum):
     USERS = "users"
     SERVER = "server"
     SERVERS = "servers"
+    LOGIN_RATE = "rl:login"
     CHAT_RATE = "rl:chat"
+    ADMIN_RATE = "rl:admin"
 
 
 class SyncChannel(StrEnum):

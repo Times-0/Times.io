@@ -7,13 +7,13 @@ from timesio.domain.economy import EconomyService
 from timesio.domain.room import RoomService
 from timesio.enums import ModerationTimeoutPolicy
 from timesio.infra.config import Settings
+from timesio.infra.rate_limit import build_rate_limiter, default_chat_policy
 from timesio.infra.redis import RedisPort
 from timesio.moderation import (
     ChatModerationService,
     HttpxLlmModerator,
-    MemoryChatRateLimiter,
+    InfraChatRateLimiter,
     NullLlmModerator,
-    RedisChatRateLimiter,
     RulesChatModerator,
 )
 
@@ -43,23 +43,21 @@ def build_chat_service(
         timeout_policy=ModerationTimeoutPolicy(settings.chat_moderation_timeout_policy),
     )
 
-    rate_limiter: RedisChatRateLimiter | MemoryChatRateLimiter
-    if redis is not None:
-        rate_limiter = RedisChatRateLimiter(
-            redis=redis,
-            max_messages=settings.chat_rate_limit_max,
-            window_seconds=int(settings.chat_rate_limit_window_seconds),
-        )
-    else:
-        rate_limiter = MemoryChatRateLimiter(
-            max_messages=settings.chat_rate_limit_max,
+    # Chat fail-open: Redis errors allow send (see infra.rate_limit module doc).
+    limiter = build_rate_limiter(
+        default_chat_policy(
+            limit=settings.chat_rate_limit_max,
             window_seconds=settings.chat_rate_limit_window_seconds,
-        )
+            algorithm=settings.chat_rate_limit_algorithm,
+            fail_policy=settings.chat_rate_limit_fail_policy,
+        ),
+        redis=redis,
+    )
 
     return ChatService(
         rooms=rooms,
         moderation=moderation,
-        rate_limiter=rate_limiter,
+        rate_limiter=InfraChatRateLimiter(limiter=limiter),
         economy=economy,
         enabled=settings.chat_enabled,
     )

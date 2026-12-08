@@ -23,6 +23,7 @@ from timesio.moderation.llm import (
 )
 from timesio.moderation.rate_limit import (
     ChatRateLimiter,
+    InfraChatRateLimiter,
     MemoryChatRateLimiter,
     RedisChatRateLimiter,
 )
@@ -40,6 +41,7 @@ __all__ = [
     "ChatModerationService",
     "ChatRateLimiter",
     "HttpxLlmModerator",
+    "InfraChatRateLimiter",
     "LlmChatModeratorPort",
     "LlmScoreResponse",
     "MemoryChatRateLimiter",
