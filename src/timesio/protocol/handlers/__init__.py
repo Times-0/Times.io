@@ -17,6 +17,12 @@ from timesio.protocol.handlers.join import (
     join_player,
     join_router,
 )
+from timesio.protocol.handlers.mail import (
+    DeleteMailBody,
+    DeleteMailFromPlayerBody,
+    SendMailBody,
+    mail_router,
+)
 from timesio.protocol.handlers.message import SendMessageBody, message_router, send_message
 from timesio.protocol.handlers.moderation import KickBody, MuteBody, moderation_router
 from timesio.protocol.handlers.puffle import (
@@ -63,6 +69,7 @@ def build_world_router() -> PacketRouter:
     world_router.include_router(igloo_router)
     world_router.include_router(inventory_router)
     world_router.include_router(setting_router)
+    world_router.include_router(mail_router)
     return world_router
 
 
@@ -70,6 +77,8 @@ __all__ = [
     "AddFurnitureBody",
     "AddItemBody",
     "AdoptPuffleBody",
+    "DeleteMailBody",
+    "DeleteMailFromPlayerBody",
     "EquipItemBody",
     "GetIglooDetailsBody",
     "GetPlayerPufflesBody",
@@ -87,6 +96,7 @@ __all__ = [
     "SendActionBody",
     "SendEmoteBody",
     "SendFrameBody",
+    "SendMailBody",
     "SendMessageBody",
     "SendMoveBody",
     "SendPositionBody",
@@ -102,6 +112,7 @@ __all__ = [
     "inventory_router",
     "join_player",
     "join_router",
+    "mail_router",
     "message_router",
     "moderation_router",
     "puffle_router",

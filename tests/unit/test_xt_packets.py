@@ -5,6 +5,8 @@ from __future__ import annotations
 from timesio.enums import (
     Capability,
     InventoryAction,
+    MailAction,
+    MailSendStatus,
     MessageAction,
     ModerationToolAction,
     ModeratorLevel,
@@ -18,6 +20,7 @@ from timesio.protocol.codec import decode_packet
 from timesio.protocol.packets import (
     AddItemPacket,
     AddPlayerPacket,
+    DeleteMailFromPlayerPacket,
     DualXtPacket,
     ErrorPacket,
     GameMovePacket,
@@ -25,6 +28,7 @@ from timesio.protocol.packets import (
     GameStatePacket,
     GetCoinsPacket,
     GetInventoryPacket,
+    GetMailPacket,
     GetPlayerStampsPacket,
     HeartbeatPacket,
     JoinRoomPacket,
@@ -33,14 +37,17 @@ from timesio.protocol.packets import (
     LeaveWaddlePacket,
     LoadPlayerPacket,
     LoginSuccessPacket,
+    MailReceivedPacket,
     RemovePlayerPacket,
     SendActionPacket,
     SendEmotePacket,
     SendFramePacket,
+    SendMailPacket,
     SendMessagePacket,
     SendPositionPacket,
     SendSafePacket,
     SendSnowballPacket,
+    StartMailPacket,
     StartWaddlePacket,
     UpdatePlayerClothingPacket,
     UpdateWaddlePacket,
@@ -180,6 +187,40 @@ def test_inventory_and_clothing_packets() -> None:
     pkt = decode_packet(dual_upc)
     assert pkt.action == "s#uph"
     assert pkt.args == ("413",)
+
+
+def test_mail_postcard_packets() -> None:
+    assert StartMailPacket(unread=2, total=5, room_id=1).encode() == "%xt%mst%1%2%5%"
+    assert GetMailPacket(rows=("a|1|2||3|4|0",), room_id=-1).encode() == (
+        "%xt%mg%-1%a|1|2||3|4|0%"
+    )
+    assert (
+        SendMailPacket(coins=90, status=MailSendStatus.OK, room_id=2).encode()
+        == "%xt%ms%2%90%1%"
+    )
+    assert (
+        MailReceivedPacket(
+            sender_nickname="sys",
+            sender_id=0,
+            postcard_type_id=110,
+            details="puffle",
+            sent_at=50,
+            mail_id=9,
+            room_id=-1,
+        ).encode()
+        == "%xt%mr%-1%sys%0%110%puffle%50%9%"
+    )
+    assert DeleteMailFromPlayerPacket(remaining=0, room_id=3).encode() == "%xt%mdp%3%0%"
+    dual = DualXtPacket(
+        category=XtCategory.MAIL,
+        handler=MailAction.SEND_MAIL,
+        room_id=-1,
+        args=(2, 1),
+    ).encode()
+    assert dual == "%xt%l%ms%-1%2%1%"
+    pkt = decode_packet(dual)
+    assert pkt.action == "l#ms"
+    assert pkt.args == ("2", "1")
 
 
 def test_waddle_and_match_packets() -> None:

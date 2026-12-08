@@ -22,6 +22,13 @@ from timesio.protocol.adapters.igloo import (
     igloo_ext_id,
 )
 from timesio.protocol.adapters.inventory import inventory_item_ids, parse_item_id
+from timesio.protocol.adapters.mail import (
+    mail_row_token,
+    mail_row_tokens,
+    mail_sent_timestamp,
+    parse_non_negative_id,
+    parse_positive_id,
+)
 from timesio.protocol.adapters.puffle import (
     WALK_ACK_EMPTY_SLOTS,
     care_puffle_string,
@@ -48,11 +55,16 @@ __all__ = [
     "igloo_ext_id",
     "inventory_item_ids",
     "legacy_igloo_details_string",
+    "mail_row_token",
+    "mail_row_tokens",
+    "mail_sent_timestamp",
     "my_puffles_string",
     "owned_furniture_string",
     "parse_furniture_args",
     "parse_item_id",
+    "parse_non_negative_id",
     "parse_placement_token",
+    "parse_positive_id",
     "placement_token",
     "player_puffles_string",
     "sniff_capability",

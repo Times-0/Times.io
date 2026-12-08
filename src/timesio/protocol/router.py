@@ -16,6 +16,7 @@ from timesio.enums import (
     IglooAction,
     InventoryAction,
     JoinAction,
+    MailAction,
     MessageAction,
     ModerationToolAction,
     PuffleAction,
@@ -58,6 +59,7 @@ _CATEGORY_FOR_ACTION: dict[type[XtAction], XtCategory] = {
     IglooAction: XtCategory.IGLOO,
     InventoryAction: XtCategory.INVENTORY,
     SettingAction: XtCategory.SETTING,
+    MailAction: XtCategory.MAIL,
 }
 
 

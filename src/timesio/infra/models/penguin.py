@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from timesio.infra.models.friendship import Friendship
     from timesio.infra.models.igloo import IglooHome
     from timesio.infra.models.inventory import InventoryEntry
+    from timesio.infra.models.mail import PenguinMail
     from timesio.infra.models.membership import Membership
     from timesio.infra.models.moderation_note import ModerationNote
     from timesio.infra.models.ninja import NinjaProgress
@@ -64,6 +65,11 @@ class Penguin(Base):
     inventory: Mapped[list[InventoryEntry]] = relationship(
         back_populates="penguin",
         cascade="all, delete-orphan",
+    )
+    mail: Mapped[list[PenguinMail]] = relationship(
+        back_populates="recipient",
+        cascade="all, delete-orphan",
+        foreign_keys="PenguinMail.recipient_id",
     )
     friendships: Mapped[list[Friendship]] = relationship(
         back_populates="penguin",
