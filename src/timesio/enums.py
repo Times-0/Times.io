@@ -110,7 +110,8 @@ class XtCategory(StrEnum):
     WADDLE = "z"
     IGLOO = "g"
     PUFFLE = "p"
-    NINJA = "n"
+    IGNORE = "n"
+    NINJA = "ni"
     JUMP = "q"
     MAIL = "l"
     MODERATION = "o"
@@ -257,6 +258,19 @@ class MailSendStatus(IntEnum):
     MAILBOX_FULL = 0
     OK = 1
     INSUFFICIENT_FUNDS = 2
+
+
+class IgnoreAction(XtAction):
+    """Ignore / block-list category (`n#`) — list, add, remove.
+
+    Clean-room: public Club Penguin Protocol wiki Standard Packets + MIT Houdini
+    ``n#gn`` / ``n#an`` / ``n#rn`` contracts (not Timeline GPL).
+    Wire category ``n`` is ignore; Card-Jitsu uses ``ni#`` (:class:`XtCategory.NINJA`).
+    """
+
+    GET_IGNORE = "gn"
+    ADD_IGNORE = "an"
+    REMOVE_IGNORE = "rn"
 
 
 class ClothingSlot(StrEnum):

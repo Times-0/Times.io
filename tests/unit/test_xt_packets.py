@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from timesio.enums import (
     Capability,
+    IgnoreAction,
     InventoryAction,
     MailAction,
     MailSendStatus,
@@ -18,6 +19,7 @@ from timesio.enums import (
 )
 from timesio.protocol.codec import decode_packet
 from timesio.protocol.packets import (
+    AddIgnorePacket,
     AddItemPacket,
     AddPlayerPacket,
     DeleteMailFromPlayerPacket,
@@ -27,6 +29,7 @@ from timesio.protocol.packets import (
     GameOverPacket,
     GameStatePacket,
     GetCoinsPacket,
+    GetIgnoreListPacket,
     GetInventoryPacket,
     GetMailPacket,
     GetPlayerStampsPacket,
@@ -38,6 +41,7 @@ from timesio.protocol.packets import (
     LoadPlayerPacket,
     LoginSuccessPacket,
     MailReceivedPacket,
+    RemoveIgnorePacket,
     RemovePlayerPacket,
     SendActionPacket,
     SendEmotePacket,
@@ -221,6 +225,28 @@ def test_mail_postcard_packets() -> None:
     pkt = decode_packet(dual)
     assert pkt.action == "l#ms"
     assert pkt.args == ("2", "1")
+
+
+def test_ignore_list_packets() -> None:
+    assert GetIgnoreListPacket(rows=(), room_id=-1).encode() == "%xt%gn%-1%"
+    assert GetIgnoreListPacket(rows=("2|bob", "3|cara"), room_id=1).encode() == (
+        "%xt%gn%1%2|bob%3|cara%"
+    )
+    assert (
+        AddIgnorePacket(ignored_id=2, nickname="bob", room_id=4).encode()
+        == "%xt%an%4%2%bob%"
+    )
+    assert RemoveIgnorePacket(ignored_id=2, room_id=-1).encode() == "%xt%rn%-1%2%"
+    dual = DualXtPacket(
+        category=XtCategory.IGNORE,
+        handler=IgnoreAction.ADD_IGNORE,
+        room_id=-1,
+        args=(2,),
+    ).encode()
+    assert dual == "%xt%n%an%-1%2%"
+    pkt = decode_packet(dual)
+    assert pkt.action == "n#an"
+    assert pkt.args == ("2",)
 
 
 def test_waddle_and_match_packets() -> None:
