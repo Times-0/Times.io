@@ -1,4 +1,4 @@
-"""Puffle-category (`p#`) package — walk, care, list, adopt, interact, care UX.
+"""Puffle-category (`p#`) package — walk, care, dig, backyard, care-station.
 
 Holds shared category body types and re-exports the public surface.
 Per-opcode handlers register from sibling modules.
@@ -29,7 +29,7 @@ class WalkPuffleBody(BaseModel):
 
 
 class PuffleIdBody(BaseModel):
-    """Single-arg care / play / rest / bath / feed body."""
+    """Single-arg care / play / rest / bath / feed / walk-swap / return body."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -74,7 +74,7 @@ class AdoptPuffleBody(BaseModel):
 
 
 class CareItemIdBody(BaseModel):
-    """``p#papi`` args: care-item catalog id."""
+    """``p#papi`` / care-station choice args: care-item catalog id."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -106,8 +106,32 @@ class PuffleTrickBody(BaseModel):
     trick_id: int = Field(ge=0)
 
 
+class PuffleSwapBody(BaseModel):
+    """``p#puffleswap`` args: puffle id + ``igloo`` / ``backyard``."""
+
+    model_config = ConfigDict(frozen=True)
+
+    puffle_id: int
+    place: str = Field(min_length=1, max_length=16)
+
+
+class UpdatePuffleHatBody(BaseModel):
+    """``p#puphi`` args: puffle id + hat care-item id (0 clears)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    puffle_id: int
+    hat_id: int = Field(ge=0)
+
+
 # Handlers import bodies from this package; load them after bodies are defined.
 from timesio.protocol.handlers.puffle.adopt import adopt_puffle  # noqa: E402
+from timesio.protocol.handlers.puffle.backyard import (  # noqa: E402
+    puffle_swap,
+    puffle_walk_swap,
+    return_puffle,
+    update_puffle_hat,
+)
 from timesio.protocol.handlers.puffle.care import (  # noqa: E402
     bath_puffle,
     feed_puffle,
@@ -120,6 +144,16 @@ from timesio.protocol.handlers.puffle.care_items import (  # noqa: E402
     care_item_delivered,
     get_puffle_care_items,
 )
+from timesio.protocol.handlers.puffle.care_station import (  # noqa: E402
+    care_station_menu,
+    care_station_menu_choice,
+)
+from timesio.protocol.handlers.puffle.dig import (  # noqa: E402
+    get_dig_cooldown,
+    puffle_dig,
+    puffle_dig_on_command,
+)
+from timesio.protocol.handlers.puffle.gold import reveal_gold_puffle  # noqa: E402
 from timesio.protocol.handlers.puffle.handler_flag import (  # noqa: E402
     get_puffle_handler,
     set_puffle_handler,
@@ -156,16 +190,21 @@ __all__ = [
     "MovePuffleBody",
     "PuffleFrameBody",
     "PuffleIdBody",
+    "PuffleSwapBody",
     "PuffleTrickBody",
     "TreatPuffleBody",
+    "UpdatePuffleHatBody",
     "WalkPuffleBody",
     "add_puffle_care_item",
     "adopt_puffle",
     "bath_puffle",
     "care_item_delivered",
+    "care_station_menu",
+    "care_station_menu_choice",
     "check_puffle_name_full",
     "check_puffle_name_short",
     "feed_puffle",
+    "get_dig_cooldown",
     "get_my_puffle_stats",
     "get_my_puffles",
     "get_player_puffles",
@@ -178,11 +217,18 @@ __all__ = [
     "interaction_rest",
     "move_puffle",
     "play_puffle",
+    "puffle_dig",
+    "puffle_dig_on_command",
     "puffle_frame",
     "puffle_router",
+    "puffle_swap",
     "puffle_trick",
+    "puffle_walk_swap",
     "rest_puffle",
+    "return_puffle",
+    "reveal_gold_puffle",
     "set_puffle_handler",
     "treat_puffle",
+    "update_puffle_hat",
     "walk_puffle",
 ]

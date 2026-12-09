@@ -673,6 +673,159 @@ class PuffleTrickPacket(XtPacket):
         return ("puffletrick", self.room_id, self.penguin_id, self.trick_id)
 
 
+class GetDigCooldownPacket(XtPacket):
+    """Dig cooldown remaining: ``%xt%getdigcooldown%<room>%<seconds>%``."""
+
+    seconds: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("getdigcooldown", self.room_id, self.seconds)
+
+
+class PuffleDigPacket(XtPacket):
+    """Dig treasure broadcast: ``%xt%puffledig%<room>%…``."""
+
+    penguin_id: int
+    puffle_id: int
+    treasure_type: int
+    item_id: int
+    quantity: int
+    first_dig: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return (
+            "puffledig",
+            self.room_id,
+            self.penguin_id,
+            self.puffle_id,
+            self.treasure_type,
+            self.item_id,
+            self.quantity,
+            self.first_dig,
+        )
+
+
+class NoDigPacket(XtPacket):
+    """Empty dig result: ``%xt%nodig%<room>%<penguin_id>%<flag>%``."""
+
+    penguin_id: int
+    flag: int = 1
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("nodig", self.room_id, self.penguin_id, self.flag)
+
+
+class RevealGoldPufflePacket(XtPacket):
+    """Gold puffle reveal broadcast: ``%xt%revealgoldpuffle%<room>%<penguin_id>%``."""
+
+    penguin_id: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("revealgoldpuffle", self.room_id, self.penguin_id)
+
+
+class GoldNuggetCurrenciesPacket(XtPacket):
+    """Nugget currency push: ``%xt%currencies%<room>%1|<nuggets>%``."""
+
+    nuggets: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("currencies", self.room_id, f"1|{self.nuggets}")
+
+
+class GoldOberryPacket(XtPacket):
+    """Gold O'Berry effect broadcast: ``%xt%oberry%<room>%<penguin_id>%<puffle_id>%``."""
+
+    penguin_id: int
+    puffle_id: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("oberry", self.room_id, self.penguin_id, self.puffle_id)
+
+
+class PuffleSwapPacket(XtPacket):
+    """Igloo/backyard swap broadcast: ``%xt%puffleswap%<room>%<puffle_id>%<place>%``."""
+
+    puffle_id: int
+    place: str
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("puffleswap", self.room_id, self.puffle_id, self.place)
+
+
+class PuffleWalkSwapPacket(XtPacket):
+    """Walking-puffle swap broadcast: ``%xt%pufflewalkswap%<room>%…``."""
+
+    penguin_id: int
+    puffle_id: int
+    puffle_type_id: int
+    walked: int = 1
+    hat: int = 0
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        # Client contract: type id, empty creature slot, walked flag, hat.
+        return (
+            "pufflewalkswap",
+            self.room_id,
+            self.penguin_id,
+            self.puffle_id,
+            self.puffle_type_id,
+            "",
+            self.walked,
+            self.hat,
+        )
+
+
+class ReturnPufflePacket(XtPacket):
+    """Return/release puffle broadcast: ``%xt%prp%<room>%<puffle_id>%``."""
+
+    puffle_id: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("prp", self.room_id, self.puffle_id)
+
+
+class UpdatePuffleHatPacket(XtPacket):
+    """Puffle hat update broadcast: ``%xt%puphi%<room>%<puffle_id>%<hat_id>%``."""
+
+    puffle_id: int
+    hat_id: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("puphi", self.room_id, self.puffle_id, self.hat_id)
+
+
+class CareStationMenuPacket(XtPacket):
+    """Care-station option list: ``%xt%carestationmenu%<room>%<*options>%``."""
+
+    options: tuple[str, ...] = ()
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("carestationmenu", self.room_id, *self.options)
+
+
+class CareStationMenuChoicePacket(XtPacket):
+    """Care-station choice broadcast: ``%xt%carestationmenuchoice%<room>%…``."""
+
+    penguin_id: int
+    item_id: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("carestationmenuchoice", self.room_id, self.penguin_id, self.item_id)
+
+
 # --- Igloo furniture / decoration (single-form outbound; inbound is ``g#…``) ---
 
 

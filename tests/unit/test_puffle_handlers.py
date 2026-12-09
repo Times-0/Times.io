@@ -86,6 +86,13 @@ def test_puffle_action_keys_and_bodies() -> None:
     assert xt_action_key(XtCategory.PUFFLE, PuffleAction.GET_MY_PUFFLE_STATS) == "p#pgmps"
     assert xt_action_key(XtCategory.PUFFLE, PuffleAction.CHECK_PUFFLE_NAME) == "p#checkpufflename"
     assert xt_action_key(XtCategory.PUFFLE, PuffleAction.PUFFLE_TRICK) == "p#puffletrick"
+    assert xt_action_key(XtCategory.PUFFLE, PuffleAction.PUFFLE_DIG) == "p#puffledig"
+    assert xt_action_key(XtCategory.PUFFLE, PuffleAction.GET_DIG_COOLDOWN) == "p#getdigcooldown"
+    assert xt_action_key(XtCategory.PUFFLE, PuffleAction.PUFFLE_SWAP) == "p#puffleswap"
+    assert (
+        xt_action_key(XtCategory.PUFFLE, PuffleAction.CARE_STATION_MENU)
+        == "p#carestationmenu"
+    )
 
     pkt = decode_packet("%xt%p%pw%100%7%1%")
     body = body_from_packet(WalkPuffleBody, pkt)
@@ -632,6 +639,183 @@ async def test_care_ux_stats_items_name_handler_trick() -> None:
     assert any(
         line == "%xt%puffletrick%100%11%4%" for line in session.outbound + peer_session.outbound
     )
+
+
+@pytest.mark.asyncio
+async def test_dig_gold_backyard_care_station_handlers() -> None:
+    """Deferred dig / gold / backyard / care-station surfaces after #39."""
+    from timesio.domain.puffle import (
+        GOLD_OBERRY_ITEM_ID,
+        GOLD_PUFFLE_NUGGET_THRESHOLD,
+        MemoryCareItemStore,
+    )
+    from timesio.enums import Capability
+
+    store = MemoryPuffleStore(
+        puffles_by_penguin={
+            21: [
+                _owned(puffle_id=5, penguin_id=21, walked=True, name="Dig"),
+                _owned(puffle_id=6, penguin_id=21, walked=False, name="Park"),
+            ]
+        }
+    )
+    care_store = MemoryCareItemStore()
+    await care_store.add(21, 37, 1)
+    economy = EconomyService(store=MemoryEconomyStore(balances={21: 50}))
+    engine = WorldEngine(world_id="1", capacity=50, economy=economy)
+    engine.puffles = PuffleService(
+        rooms=engine.rooms,
+        store=store,
+        care_items=care_store,
+    )
+
+    player = _player(21, capability=Capability.AS3)
+    session = memory_session("s21", player)
+    await engine.attach_session(session, player)
+    await engine.rooms.join(session, 100)
+    await engine.puffles.hydrate_player(player)
+
+    peer = _player(22, capability=Capability.AS2)
+    peer_session = memory_session("s22", peer)
+    await engine.attach_session(peer_session, peer)
+    await engine.rooms.join(peer_session, 100)
+
+    router = build_world_router()
+    deps = HandlerDeps().bind(session, engine)
+
+    for key in (
+        "p#getdigcooldown",
+        "p#puffledig",
+        "p#puffledigoncommand",
+        "p#revealgoldpuffle",
+        "p#puffleswap",
+        "p#pufflewalkswap",
+        "p#prp",
+        "p#puphi",
+        "p#carestationmenu",
+        "p#carestationmenuchoice",
+    ):
+        assert key in {k for (_phase, k) in router._handlers}  # noqa: SLF001
+
+    session.outbound.clear()
+    assert await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%p%getdigcooldown%100%"),
+        deps,
+        session=session,
+    )
+    assert session.outbound[-1] == "%xt%getdigcooldown%100%0%"
+
+    peer_session.outbound.clear()
+    session.outbound.clear()
+    assert await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%p%puffledigoncommand%100%"),
+        deps,
+        session=session,
+    )
+    combined = session.outbound + peer_session.outbound
+    dig_lines = [line for line in combined if line.startswith("%xt%puffledig%")]
+    assert dig_lines
+    assert await economy.balance(21) > 50
+
+    session.outbound.clear()
+    assert await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%p%getdigcooldown%100%"),
+        deps,
+        session=session,
+    )
+    assert session.outbound[-1].startswith("%xt%getdigcooldown%100%")
+    assert not session.outbound[-1].endswith("%0%")
+
+    # Gold path: O'Berry → nuggets → reveal.
+    await engine.puffles.deliver_care_item(21, 5, GOLD_OBERRY_ITEM_ID)
+    engine.puffles.nuggets[21] = GOLD_PUFFLE_NUGGET_THRESHOLD
+    peer_session.outbound.clear()
+    session.outbound.clear()
+    assert await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%p%revealgoldpuffle%100%"),
+        deps,
+        session=session,
+    )
+    assert any(
+        line == "%xt%revealgoldpuffle%100%21%"
+        for line in session.outbound + peer_session.outbound
+    )
+
+    peer_session.outbound.clear()
+    session.outbound.clear()
+    assert await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%p%puffleswap%100%6%backyard%"),
+        deps,
+        session=session,
+    )
+    assert any(
+        line == "%xt%puffleswap%100%6%backyard%"
+        for line in session.outbound + peer_session.outbound
+    )
+    parked = await store.get_owned(21, 6)
+    assert parked is not None and parked.backyard is True
+
+    peer_session.outbound.clear()
+    session.outbound.clear()
+    assert await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%p%pufflewalkswap%100%6%"),
+        deps,
+        session=session,
+    )
+    assert any(line.startswith("%xt%pufflewalkswap%100%21%6%") for line in session.outbound)
+    assert player.walking_puffle_id == 6
+
+    peer_session.outbound.clear()
+    session.outbound.clear()
+    assert await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%p%puphi%100%6%37%"),
+        deps,
+        session=session,
+    )
+    assert any(line == "%xt%puphi%100%6%37%" for line in session.outbound + peer_session.outbound)
+    hatted = await store.get_owned(21, 6)
+    assert hatted is not None and hatted.hat == 37
+
+    session.outbound.clear()
+    assert await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%p%carestationmenu%100%"),
+        deps,
+        session=session,
+    )
+    assert session.outbound[-1] == "%xt%carestationmenu%100%1|2%3%"
+
+    peer_session.outbound.clear()
+    session.outbound.clear()
+    assert await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%p%carestationmenuchoice%100%1%"),
+        deps,
+        session=session,
+    )
+    assert any(
+        line == "%xt%carestationmenuchoice%100%21%1%"
+        for line in session.outbound + peer_session.outbound
+    )
+
+    peer_session.outbound.clear()
+    session.outbound.clear()
+    assert await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%p%prp%100%6%"),
+        deps,
+        session=session,
+    )
+    assert any(line == "%xt%prp%100%6%" for line in session.outbound + peer_session.outbound)
+    assert await store.get_owned(21, 6) is None
+    assert player.walking_puffle_id == 0
 
 
 @pytest.mark.asyncio

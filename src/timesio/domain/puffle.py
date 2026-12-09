@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from typing import Protocol
@@ -11,7 +12,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.room import RoomService
-from timesio.enums import PuffleCareKind
+from timesio.enums import DigTreasureKind, PuffleCareKind
 from timesio.errors import DomainError, WireError
 from timesio.infra.models.puffle import OwnedPuffleCareItem, Puffle
 from timesio.infra.postgres import PostgresPort
@@ -24,6 +25,15 @@ BATH_COST = 5
 PUFFLE_NAME_MIN = 1
 PUFFLE_NAME_MAX = 12
 CARE_ITEM_MAX_QUANTITY = 100
+IGLOO_PUFFLE_CAP = 10
+DIG_COOLDOWN_SECONDS = 120
+DIG_SUCCESS_METER_FLOOR = 150
+DIG_COIN_BASE = 10
+DIG_COIN_MAX = 100
+DIG_GOLD_NUGGET_QTY = 1
+GOLD_PUFFLE_NUGGET_THRESHOLD = 15
+GOLD_OBERRY_ITEM_ID = 126
+CARE_STATION_MENU_OPTIONS: tuple[str, ...] = ("1|2", "3")
 
 
 class PuffleCareError(DomainError):
@@ -52,6 +62,12 @@ CARE_ITEM_CATALOG: dict[int, CareItemDef] = {
     2: CareItemDef(item_id=2, cost=TREAT_COST, hunger_delta=10),
     3: CareItemDef(item_id=3, cost=BATH_COST, rest_delta=15, health_delta=5),
     37: CareItemDef(item_id=37, cost=0, rest_delta=20),
+    # Gold O'Berry — enables gold nugget digs (clean-room; wire id from CP clients).
+    GOLD_OBERRY_ITEM_ID: CareItemDef(
+        item_id=GOLD_OBERRY_ITEM_ID,
+        cost=0,
+        health_delta=5,
+    ),
 }
 
 
@@ -70,6 +86,20 @@ class CareDeliveryOutcome:
     puffle: OwnedPuffle
     celebration: bool
     item_id: int
+    gold_oberry: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class DigOutcome:
+    """Result of a walking-puffle dig attempt."""
+
+    puffle_id: int
+    nodig: bool = False
+    treasure: DigTreasureKind | None = None
+    item_id: int = 0
+    quantity: int = 0
+    first_dig: bool = False
+    nuggets: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,6 +129,9 @@ class OwnedPuffle:
     care: PuffleCareMeters
     walked: bool
     adopted_at: datetime
+    backyard: bool = False
+    hat: int = 0
+    has_dug: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -186,6 +219,25 @@ class PuffleStore(Protocol):
         care: PuffleCareMeters,
     ) -> OwnedPuffle | None: ...
 
+    async def set_backyard(
+        self,
+        penguin_id: int,
+        puffle_id: int,
+        *,
+        backyard: bool,
+    ) -> OwnedPuffle | None: ...
+
+    async def set_hat(
+        self,
+        penguin_id: int,
+        puffle_id: int,
+        hat: int,
+    ) -> OwnedPuffle | None: ...
+
+    async def mark_dug(self, penguin_id: int, puffle_id: int) -> OwnedPuffle | None: ...
+
+    async def delete(self, penguin_id: int, puffle_id: int) -> bool: ...
+
     async def adopt(
         self,
         penguin_id: int,
@@ -268,12 +320,48 @@ class MemoryPuffleStore:
         puffle_id: int,
         care: PuffleCareMeters,
     ) -> OwnedPuffle | None:
+        return await self._replace(penguin_id, puffle_id, care=care.clamped())
+
+    async def set_backyard(
+        self,
+        penguin_id: int,
+        puffle_id: int,
+        *,
+        backyard: bool,
+    ) -> OwnedPuffle | None:
+        return await self._replace(penguin_id, puffle_id, backyard=backyard)
+
+    async def set_hat(
+        self,
+        penguin_id: int,
+        puffle_id: int,
+        hat: int,
+    ) -> OwnedPuffle | None:
+        return await self._replace(penguin_id, puffle_id, hat=max(0, int(hat)))
+
+    async def mark_dug(self, penguin_id: int, puffle_id: int) -> OwnedPuffle | None:
+        return await self._replace(penguin_id, puffle_id, has_dug=True)
+
+    async def delete(self, penguin_id: int, puffle_id: int) -> bool:
+        rows = self.puffles_by_penguin.get(penguin_id, [])
+        kept = [row for row in rows if row.puffle_id != puffle_id]
+        if len(kept) == len(rows):
+            return False
+        self.puffles_by_penguin[penguin_id] = kept
+        return True
+
+    async def _replace(
+        self,
+        penguin_id: int,
+        puffle_id: int,
+        **changes: object,
+    ) -> OwnedPuffle | None:
         rows = self.puffles_by_penguin.get(penguin_id, [])
         updated: list[OwnedPuffle] = []
         selected: OwnedPuffle | None = None
         for row in rows:
             if row.puffle_id == puffle_id:
-                selected = replace(row, care=care.clamped())
+                selected = replace(row, **changes)  # type: ignore[arg-type]
                 updated.append(selected)
             else:
                 updated.append(row)
@@ -326,6 +414,9 @@ class PostgresPuffleStore:
             ),
             walked=bool(row.walked),
             adopted_at=row.adopted_at,
+            backyard=bool(row.backyard),
+            hat=int(row.hat),
+            has_dug=bool(row.has_dug),
         )
 
     async def list_owned(self, penguin_id: int) -> list[OwnedPuffle]:
@@ -406,6 +497,52 @@ class PostgresPuffleStore:
             await session.flush()
             return self._to_owned(target)
 
+    async def set_backyard(
+        self,
+        penguin_id: int,
+        puffle_id: int,
+        *,
+        backyard: bool,
+    ) -> OwnedPuffle | None:
+        async with self.postgres.session() as session, session.begin():
+            target = await session.get(Puffle, puffle_id)
+            if target is None or int(target.penguin_id) != penguin_id:
+                return None
+            target.backyard = backyard
+            await session.flush()
+            return self._to_owned(target)
+
+    async def set_hat(
+        self,
+        penguin_id: int,
+        puffle_id: int,
+        hat: int,
+    ) -> OwnedPuffle | None:
+        async with self.postgres.session() as session, session.begin():
+            target = await session.get(Puffle, puffle_id)
+            if target is None or int(target.penguin_id) != penguin_id:
+                return None
+            target.hat = max(0, int(hat))
+            await session.flush()
+            return self._to_owned(target)
+
+    async def mark_dug(self, penguin_id: int, puffle_id: int) -> OwnedPuffle | None:
+        async with self.postgres.session() as session, session.begin():
+            target = await session.get(Puffle, puffle_id)
+            if target is None or int(target.penguin_id) != penguin_id:
+                return None
+            target.has_dug = True
+            await session.flush()
+            return self._to_owned(target)
+
+    async def delete(self, penguin_id: int, puffle_id: int) -> bool:
+        async with self.postgres.session() as session, session.begin():
+            target = await session.get(Puffle, puffle_id)
+            if target is None or int(target.penguin_id) != penguin_id:
+                return False
+            await session.delete(target)
+            return True
+
     async def adopt(
         self,
         penguin_id: int,
@@ -424,6 +561,9 @@ class PostgresPuffleStore:
                 hunger=meters.hunger,
                 rest=meters.rest,
                 walked=False,
+                backyard=False,
+                hat=0,
+                has_dug=False,
             )
             session.add(row)
             await session.flush()
@@ -531,12 +671,15 @@ class PostgresCareItemStore:
 
 @dataclass
 class PuffleService:
-    """Domain façade for puffle ownership, walking, care, care items, and adopt."""
+    """Domain façade for puffle ownership, walking, care, dig, backyard, and adopt."""
 
     rooms: RoomService
     store: PuffleStore = field(default_factory=MemoryPuffleStore)
     care_items: CareItemStore = field(default_factory=MemoryCareItemStore)
     handlers: dict[int, bool] = field(default_factory=dict)
+    can_dig_gold: dict[int, bool] = field(default_factory=dict)
+    nuggets: dict[int, int] = field(default_factory=dict)
+    dig_last_at: dict[int, float] = field(default_factory=dict)
 
     def bind_rooms(self, rooms: RoomService) -> None:
         self.rooms = rooms
@@ -567,6 +710,7 @@ class PuffleService:
         changed = await self.store.clear_walking(player.penguin_id)
         player.walking_puffle_id = 0
         player.walking_puffle_type = 0
+        self.can_dig_gold[player.penguin_id] = False
         return changed
 
     async def set_walking_flag(
@@ -581,7 +725,9 @@ class PuffleService:
         if owned is None:
             return None
         if walking:
-            return await self.set_walking(player, puffle_id)
+            result = await self.set_walking(player, puffle_id)
+            self.can_dig_gold[player.penguin_id] = False
+            return result
         current = await self.store.get_walking(player.penguin_id)
         if current is not None and current.puffle_id == puffle_id:
             await self.clear_walking(player)
@@ -642,10 +788,14 @@ class PuffleService:
             == updated.care.rest
             == CARE_METER_MAX
         )
+        gold_oberry = item_id == GOLD_OBERRY_ITEM_ID
+        if gold_oberry:
+            self.can_dig_gold[penguin_id] = True
         return CareDeliveryOutcome(
             puffle=updated,
             celebration=celebration,
             item_id=item_id,
+            gold_oberry=gold_oberry,
         )
 
     def is_puffle_handler(self, penguin_id: int) -> bool:
@@ -653,6 +803,169 @@ class PuffleService:
 
     def set_puffle_handler(self, penguin_id: int, *, enabled: bool = True) -> None:
         self.handlers[penguin_id] = enabled
+
+    def dig_cooldown_remaining(self, penguin_id: int, *, now: float | None = None) -> int:
+        """Seconds left on dig cooldown (0 when ready)."""
+        last = self.dig_last_at.get(penguin_id)
+        if last is None:
+            return 0
+        stamp = time.time() if now is None else now
+        remaining = DIG_COOLDOWN_SECONDS - (stamp - last)
+        return max(0, int(remaining))
+
+    def nugget_balance(self, penguin_id: int) -> int:
+        return int(self.nuggets.get(penguin_id, 0))
+
+    async def dig(
+        self,
+        penguin_id: int,
+        *,
+        on_command: bool = False,
+        now: float | None = None,
+    ) -> DigOutcome | None:
+        """Deterministic walking-puffle dig (clean-room coin / gold rewards)."""
+        walking = await self.store.get_walking(penguin_id)
+        if walking is None:
+            return None
+
+        meter_sum = walking.care.health + walking.care.hunger + walking.care.rest
+        if not on_command and meter_sum < DIG_SUCCESS_METER_FLOOR:
+            return DigOutcome(puffle_id=walking.puffle_id, nodig=True)
+
+        stamp = time.time() if now is None else now
+        self.dig_last_at[penguin_id] = stamp
+        first_dig = not walking.has_dug
+        await self.store.mark_dug(penguin_id, walking.puffle_id)
+
+        if self.can_dig_gold.get(penguin_id, False):
+            qty = DIG_GOLD_NUGGET_QTY
+            total = self.nugget_balance(penguin_id) + qty
+            self.nuggets[penguin_id] = total
+            return DigOutcome(
+                puffle_id=walking.puffle_id,
+                treasure=DigTreasureKind.GOLDEN,
+                item_id=1,
+                quantity=qty,
+                first_dig=first_dig,
+                nuggets=total,
+            )
+
+        quantity = min(DIG_COIN_MAX, DIG_COIN_BASE + meter_sum // 10)
+        return DigOutcome(
+            puffle_id=walking.puffle_id,
+            treasure=DigTreasureKind.COINS,
+            item_id=0,
+            quantity=quantity,
+            first_dig=first_dig,
+            nuggets=self.nugget_balance(penguin_id),
+        )
+
+    def can_reveal_gold_puffle(self, penguin_id: int) -> bool:
+        return (
+            bool(self.can_dig_gold.get(penguin_id, False))
+            and self.nugget_balance(penguin_id) >= GOLD_PUFFLE_NUGGET_THRESHOLD
+        )
+
+    async def igloo_puffle_count(
+        self,
+        penguin_id: int,
+        *,
+        exclude_puffle_id: int | None = None,
+    ) -> int:
+        rows = await self.store.list_owned(penguin_id)
+        return sum(
+            1
+            for row in rows
+            if not row.backyard and row.puffle_id != exclude_puffle_id
+        )
+
+    async def swap_place(
+        self,
+        penguin_id: int,
+        puffle_id: int,
+        *,
+        backyard: bool,
+    ) -> OwnedPuffle | None:
+        """Move an owned puffle between igloo and backyard."""
+        owned = await self.store.get_owned(penguin_id, puffle_id)
+        if owned is None:
+            return None
+        if not backyard:
+            count = await self.igloo_puffle_count(
+                penguin_id,
+                exclude_puffle_id=puffle_id,
+            )
+            if count >= IGLOO_PUFFLE_CAP:
+                raise PuffleCareError(
+                    "igloo puffle cap reached",
+                    wire=WireError.MAX_IGLOO_PUFFLES,
+                )
+        return await self.store.set_backyard(
+            penguin_id,
+            puffle_id,
+            backyard=backyard,
+        )
+
+    async def walk_swap(
+        self,
+        player: PlayerRuntime,
+        puffle_id: int,
+        *,
+        park_previous_in_backyard: bool,
+    ) -> OwnedPuffle | None:
+        """Switch the walking puffle; optionally park the previous walker in backyard."""
+        target = await self.store.get_owned(player.penguin_id, puffle_id)
+        if target is None:
+            return None
+        current = await self.store.get_walking(player.penguin_id)
+        if current is not None and current.puffle_id == puffle_id:
+            return current
+        if current is not None and park_previous_in_backyard:
+            await self.store.set_backyard(
+                player.penguin_id,
+                current.puffle_id,
+                backyard=True,
+            )
+        result = await self.set_walking(player, puffle_id)
+        self.can_dig_gold[player.penguin_id] = False
+        if result is None:
+            return None
+        # Leave backyard when taken for a walk.
+        if result.backyard:
+            parked = await self.store.set_backyard(
+                player.penguin_id,
+                result.puffle_id,
+                backyard=False,
+            )
+            return parked or result
+        return result
+
+    async def set_hat(
+        self,
+        penguin_id: int,
+        puffle_id: int,
+        hat: int,
+    ) -> OwnedPuffle | None:
+        if hat < 0:
+            return None
+        if hat > 0:
+            have = await self.care_items.quantity(penguin_id, hat)
+            if have <= 0:
+                return None
+        return await self.store.set_hat(penguin_id, puffle_id, hat)
+
+    async def return_puffle(
+        self,
+        player: PlayerRuntime,
+        puffle_id: int,
+    ) -> bool:
+        """Release an owned puffle (``prp``)."""
+        owned = await self.store.get_owned(player.penguin_id, puffle_id)
+        if owned is None:
+            return False
+        if owned.walked:
+            await self.clear_walking(player)
+        return await self.store.delete(player.penguin_id, puffle_id)
 
     async def adopt(
         self,
@@ -679,10 +992,20 @@ __all__ = [
     "CARE_ITEM_CATALOG",
     "CARE_ITEM_MAX_QUANTITY",
     "CARE_METER_MAX",
+    "CARE_STATION_MENU_OPTIONS",
+    "DIG_COOLDOWN_SECONDS",
+    "DIG_COIN_BASE",
+    "DIG_COIN_MAX",
+    "DIG_GOLD_NUGGET_QTY",
+    "DIG_SUCCESS_METER_FLOOR",
+    "GOLD_OBERRY_ITEM_ID",
+    "GOLD_PUFFLE_NUGGET_THRESHOLD",
+    "IGLOO_PUFFLE_CAP",
     "CareDeliveryOutcome",
     "CareItemDef",
     "CareItemStore",
     "CareOutcome",
+    "DigOutcome",
     "FEED_COST",
     "MemoryCareItemStore",
     "MemoryPuffleStore",

@@ -65,6 +65,9 @@ class Puffle(Base):
     hunger: Mapped[int] = mapped_column(Integer, nullable=False, default=100)
     rest: Mapped[int] = mapped_column(Integer, nullable=False, default=100)
     walked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    backyard: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    hat: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    has_dug: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     adopted_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

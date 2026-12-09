@@ -562,6 +562,80 @@ def test_player_transformation_packets() -> None:
     assert pkt.args == ("15",)
 
 
+def test_puffle_dig_gold_backyard_packets() -> None:
+    from timesio.protocol.packets import (
+        CareStationMenuChoicePacket,
+        CareStationMenuPacket,
+        GetDigCooldownPacket,
+        GoldNuggetCurrenciesPacket,
+        GoldOberryPacket,
+        NoDigPacket,
+        PuffleDigPacket,
+        PuffleSwapPacket,
+        PuffleWalkSwapPacket,
+        ReturnPufflePacket,
+        RevealGoldPufflePacket,
+        UpdatePuffleHatPacket,
+    )
+
+    assert GetDigCooldownPacket(seconds=12, room_id=1).encode() == "%xt%getdigcooldown%1%12%"
+    assert (
+        PuffleDigPacket(
+            penguin_id=9,
+            puffle_id=3,
+            treasure_type=0,
+            item_id=0,
+            quantity=40,
+            first_dig=1,
+            room_id=2,
+        ).encode()
+        == "%xt%puffledig%2%9%3%0%0%40%1%"
+    )
+    assert NoDigPacket(penguin_id=9, room_id=2).encode() == "%xt%nodig%2%9%1%"
+    assert (
+        RevealGoldPufflePacket(penguin_id=9, room_id=1).encode()
+        == "%xt%revealgoldpuffle%1%9%"
+    )
+    assert (
+        GoldNuggetCurrenciesPacket(nuggets=4, room_id=1).encode()
+        == "%xt%currencies%1%1|4%"
+    )
+    assert GoldOberryPacket(penguin_id=9, puffle_id=3, room_id=1).encode() == "%xt%oberry%1%9%3%"
+    assert (
+        PuffleSwapPacket(puffle_id=3, place="backyard", room_id=1).encode()
+        == "%xt%puffleswap%1%3%backyard%"
+    )
+    assert (
+        PuffleWalkSwapPacket(
+            penguin_id=9,
+            puffle_id=3,
+            puffle_type_id=1,
+            walked=1,
+            hat=37,
+            room_id=1,
+        ).encode()
+        == "%xt%pufflewalkswap%1%9%3%1%%1%37%"
+    )
+    assert ReturnPufflePacket(puffle_id=3, room_id=1).encode() == "%xt%prp%1%3%"
+    assert UpdatePuffleHatPacket(puffle_id=3, hat_id=37, room_id=1).encode() == "%xt%puphi%1%3%37%"
+    assert (
+        CareStationMenuPacket(options=("1|2", "3"), room_id=1).encode()
+        == "%xt%carestationmenu%1%1|2%3%"
+    )
+    assert (
+        CareStationMenuChoicePacket(penguin_id=9, item_id=1, room_id=1).encode()
+        == "%xt%carestationmenuchoice%1%9%1%"
+    )
+    dual = DualXtPacket(
+        category=XtCategory.PUFFLE,
+        handler=PuffleAction.PUFFLE_DIG_ON_COMMAND,
+        room_id=1,
+        args=(),
+    ).encode()
+    assert dual == "%xt%p%puffledigoncommand%1%"
+    assert decode_packet(dual).action == "p#puffledigoncommand"
+
+
 def test_puffle_care_ux_packets() -> None:
     assert (
         GetMyPuffleStatsPacket(stats="1|50|50|50|50", room_id=2).encode()

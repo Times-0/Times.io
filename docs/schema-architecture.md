@@ -190,6 +190,9 @@ Online/offline for friends UI stays **Redis** presence — this table is durable
 | `name` varchar(16) | |
 | `health`, `hunger`, `rest` | ints; care meters |
 | `walked` bool | currently walking |
+| `backyard` bool | parked in backyard vs igloo |
+| `hat` int | equipped puffle hat care-item id (0 = none) |
+| `has_dug` bool | has completed at least one dig |
 | `adopted_at` | |
 
 ### 5.7 `ninja_progress`
