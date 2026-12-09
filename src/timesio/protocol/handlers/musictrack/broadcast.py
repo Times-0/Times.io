@@ -1,8 +1,8 @@
-"""Studio playlist broadcast stub (`broadcastingmusictracks`)."""
+"""Studio playlist broadcast (`broadcastingmusictracks`) + Dance Club engine."""
 
 from __future__ import annotations
 
-from timesio.domain.music import MusicTrackRecord, broadcast_tracks_payload
+from timesio.domain.music import broadcast_tracks_payload
 from timesio.domain.session import Session
 from timesio.domain.world import WorldEngine
 from timesio.enums import MusicTrackAction
@@ -12,27 +12,50 @@ from timesio.protocol.handlers.musictrack.router import musictrack_router
 from timesio.protocol.packets import BroadcastingMusicTracksPacket
 
 
-def _playlist_position(owner_id: int, tracks: list[MusicTrackRecord]) -> int:
-    for index, track in enumerate(tracks):
-        if track.owner_id == owner_id:
-            return index + 1
-    return -1
-
-
 @musictrack_router.on(MusicTrackAction.BROADCASTING_MUSIC_TRACKS)
 async def broadcasting_music_tracks(
     packet: DecodedPacket,
     session: Session,
     engine: WorldEngine,
 ) -> None:
-    """``musictrack#broadcastingmusictracks`` — shared playlist snapshot stub.
+    """``musictrack#broadcastingmusictracks`` — Dance Club timed playlist.
 
-    Full timed broadcast loop / Dance Club queue lands with the Sound Studio
-    engine; this stub returns the current shared tracks of online penguins.
+    In Sound Studio (room 120): start / join the :class:`DanceClubBroadcastService`
+    loop (Houdini ``SoundStudio`` parity). Outside the studio: return a one-shot
+    shared-track snapshot of online owners (XT stub fallback).
     """
     player = session.player
     if player is None or engine.music is None:
         return
+
+    room = engine.rooms.room_of(player.penguin_id)
+    dance = engine.dance_club
+    in_studio = (
+        room is not None
+        and dance is not None
+        and room.ext_id == dance.studio_ext_id
+    )
+
+    if in_studio and dance is not None:
+        if not dance.broadcasting:
+            # Fan-out includes the requester; do not double-write.
+            await dance.start_broadcasting(run_loop=True)
+            return
+        if not dance.playlist:
+            await session.write(
+                BroadcastingMusicTracksPacket(
+                    track_count=0,
+                    playlist_position=-1,
+                    tracks="",
+                    room_id=room_id_for(session, packet),
+                )
+            )
+            return
+        await session.write(
+            dance.packet_for(player.penguin_id, room_id=room_id_for(session, packet))
+        )
+        return
+
     nicknames = {
         pid: (sess.player.nickname if sess.player is not None else str(pid))
         for pid, sess in engine.players.items()
@@ -48,10 +71,15 @@ async def broadcasting_music_tracks(
             )
         )
         return
+    position = -1
+    for index, track in enumerate(tracks):
+        if track.owner_id == player.penguin_id:
+            position = index + 1
+            break
     await session.write(
         BroadcastingMusicTracksPacket(
             track_count=len(tracks),
-            playlist_position=_playlist_position(player.penguin_id, tracks),
+            playlist_position=position,
             tracks=broadcast_tracks_payload(tracks, nicknames),
             room_id=room_id_for(session, packet),
         )

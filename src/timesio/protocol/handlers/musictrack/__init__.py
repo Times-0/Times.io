@@ -1,4 +1,4 @@
-"""Music-track category (`musictrack#`) — Sound Studio XT stubs.
+"""Music-track category (`musictrack#`) — Sound Studio XT + Dance Club broadcast.
 
 Holds shared category body types and re-exports the public surface.
 Per-opcode handlers register from sibling modules.

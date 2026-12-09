@@ -28,13 +28,20 @@ async def share_my_music_track(
         track_id = parse_track_wire_id(body.track_wire_id)
     except ValueError:
         return
+    sharing = bool(body.sharing)
     updated = await engine.music.set_sharing(
         player.penguin_id,
         track_id,
-        bool(body.sharing),
+        sharing,
     )
     if updated is None:
         return
+    if engine.dance_club is not None:
+        await engine.dance_club.on_share_changed(
+            track_id,
+            player.penguin_id,
+            sharing,
+        )
     await session.write(
         ShareMyMusicTrackPacket(success=1, room_id=room_id_for(session, packet))
     )
