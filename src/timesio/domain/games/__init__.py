@@ -8,7 +8,11 @@ from __future__ import annotations
 
 from timesio.domain.game_session import MiniGameDefinition
 from timesio.domain.games.aqua_grabber import AQUA_GRABBER
-from timesio.domain.games.bean_counters import BEAN_COUNTERS
+from timesio.domain.games.bean_counters import (
+    BEAN_COUNTERS,
+    BEAN_COUNTERS_RULES,
+    BeanCountersRules,
+)
 from timesio.domain.games.bits_and_bolts import BITS_AND_BOLTS
 from timesio.domain.games.cart_surfer import CART_SURFER
 from timesio.domain.games.catchin_waves import CATCHIN_WAVES
@@ -54,8 +58,10 @@ BUILTIN_MINI_GAMES: tuple[MiniGameDefinition, ...] = (
 __all__ = [
     "AQUA_GRABBER",
     "BEAN_COUNTERS",
+    "BEAN_COUNTERS_RULES",
     "BITS_AND_BOLTS",
     "BUILTIN_MINI_GAMES",
+    "BeanCountersRules",
     "CART_SURFER",
     "CATCHIN_WAVES",
     "DANCE_CONTEST",

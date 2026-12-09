@@ -394,6 +394,17 @@ def test_waddle_and_match_packets() -> None:
     assert GameStatePacket(room_id=900, state=(0, -1, 3, 2)).encode() == "%xt%gz%900%0%-1%3%2%"
     assert GameMovePacket(room_id=900, seat_index=0, move=3).encode() == "%xt%zm%900%0%3%"
     assert GameOverPacket(room_id=900, coins=12).encode() == "%xt%zo%900%12%"
+    assert (
+        GameOverPacket(
+            room_id=901,
+            coins=6,
+            recent_stamp_ids="",
+            stamps_collected=0,
+            stamps_total=0,
+            total_stamps=0,
+        ).encode()
+        == "%xt%zo%901%6%%0%0%0%"
+    )
     assert JoinGamePacket(room_id=1, ext_id=900).encode() == "%xt%jx%1%900%"
 
     dual = DualXtPacket(

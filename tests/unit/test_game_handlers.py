@@ -169,7 +169,17 @@ async def test_bean_counters_join_score_divide_as2_as3(capability: Capability) -
         ),
         deps,
     )
-    assert GameOverPacket(room_id=901, coins=6).encode() in session.outbound
+    assert (
+        GameOverPacket(
+            room_id=901,
+            coins=6,
+            recent_stamp_ids="",
+            stamps_collected=0,
+            stamps_total=0,
+            total_stamps=0,
+        ).encode()
+        in session.outbound
+    )
     assert engine.economy is not None
     assert await engine.economy.balance(1) == 6
 

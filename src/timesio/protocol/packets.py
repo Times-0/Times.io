@@ -395,13 +395,37 @@ class CardJitsuWaterGameMovePacket(XtPacket):
 
 
 class GameOverPacket(XtPacket):
-    """Game-over settle: ``%xt%zo%<room>%<coins>%``."""
+    """Game-over settle: ``%xt%zo%<room>%<coins>%`` (+ optional stamp end-screen).
+
+    Houdini solo ``zo`` appends stamp fields when present:
+    ``%<recent_ids>%<owned_in_group>%<group_total>%<owned_all>%``.
+    Stub titles omit them (short form); Bean Counters always emits the long form.
+    """
 
     room_id: int
     coins: int
+    recent_stamp_ids: str | None = None
+    stamps_collected: int | None = None
+    stamps_total: int | None = None
+    total_stamps: int | None = None
 
     def parts(self) -> tuple[object, ...]:
-        return ("zo", self.room_id, self.coins)
+        if (
+            self.recent_stamp_ids is None
+            or self.stamps_collected is None
+            or self.stamps_total is None
+            or self.total_stamps is None
+        ):
+            return ("zo", self.room_id, self.coins)
+        return (
+            "zo",
+            self.room_id,
+            self.coins,
+            self.recent_stamp_ids,
+            self.stamps_collected,
+            self.stamps_total,
+            self.total_stamps,
+        )
 
 
 class JoinGamePacket(XtPacket):

@@ -6,8 +6,9 @@ Clean-room wire (not Timeline GPL):
 - Leave via ``z#lz`` (project behavior inventory leave-game token) restoring
   the previous place room
 
-Full per-title engines (Card-Jitsu mats, …) stay deferred beyond the stub
-catalog; this module is a thin shared session + catalog of stub titles.
+Per-title engines bind via ``MiniGameDefinition.rules_key`` (Bean Counters
+first). Remaining arcade titles stay on the shared stub score path until
+scheduled under deferred-pipeline 6b.
 
 Astro Barrier (CP room 900) is intentionally omitted: stub match arena owns
 ``ext_id`` 900 as ``RoomKind.MATCH_ARENA``. Registering a solo
@@ -27,7 +28,14 @@ from timesio.domain.economy import EconomyService, LedgerEntry, MemoryEconomySto
 from timesio.domain.match import DEFAULT_MAX_SETTLE_COINS, DEFAULT_SCORE_COIN_DIVISOR
 from timesio.domain.room import JoinResult, RoomDefinition, RoomService
 from timesio.domain.session import Session
-from timesio.enums import CoinLedgerReason, MatchFailureKind, MatchPhase, RoomKind
+from timesio.domain.stamp import StampService
+from timesio.enums import (
+    CoinLedgerReason,
+    MatchFailureKind,
+    MatchPhase,
+    RoomKind,
+    SoloGameRulesKey,
+)
 from timesio.errors import MatchError, WireError
 from timesio.protocol.packets import GameOverPacket, WireEncodable
 
@@ -49,6 +57,8 @@ class MiniGameDefinition(BaseModel):
     room_ext_id: int = Field(ge=1)
     score_mode: ScoreCreditMode = ScoreCreditMode.DIVIDE_BY_TEN
     max_coins: int = Field(default=DEFAULT_MAX_SETTLE_COINS, ge=0)
+    rules_key: str | None = None
+    stamp_ids: tuple[int, ...] = ()
 
 
 @dataclass(slots=True)
@@ -91,11 +101,13 @@ class GameSessionService:
         rooms: RoomService,
         *,
         economy: EconomyService | None = None,
+        stamps: StampService | None = None,
         definitions: Sequence[MiniGameDefinition] | None = None,
         seed_builtin: bool = True,
     ) -> None:
         self.rooms = rooms
         self.economy = economy or EconomyService(store=MemoryEconomyStore())
+        self.stamps = stamps
         self._definitions: dict[int, MiniGameDefinition] = {}
         self._by_penguin: dict[int, MiniGameSession] = {}
         if definitions is not None:
@@ -110,6 +122,9 @@ class GameSessionService:
 
     def bind_economy(self, economy: EconomyService) -> None:
         self.economy = economy
+
+    def bind_stamps(self, stamps: StampService | None) -> None:
+        self.stamps = stamps
 
     def register(self, definition: MiniGameDefinition) -> MiniGameDefinition:
         self._definitions[definition.room_ext_id] = definition
@@ -214,8 +229,16 @@ class GameSessionService:
         if room is None or room.ext_id != game.definition.room_ext_id:
             return MatchError(MatchFailureKind.WRONG_ROOM, wire=WireError.WRONG_TYPE)
 
+        stamp_fields: tuple[str, int, int, int] | None = None
         try:
-            coins = self.coins_for_score(game.definition, score)
+            if game.definition.rules_key == SoloGameRulesKey.BEAN_COUNTERS.value:
+                coins, stamp_fields = await self._bean_counters_settle(
+                    player.penguin_id,
+                    score,
+                    stamp_ids=game.definition.stamp_ids,
+                )
+            else:
+                coins = self.coins_for_score(game.definition, score)
         except MatchError as exc:
             return exc
 
@@ -229,7 +252,18 @@ class GameSessionService:
             )
 
         room_id = player.room_id if player.room_id is not None else -1
-        packet = GameOverPacket(room_id=room_id, coins=coins)
+        if stamp_fields is None:
+            packet = GameOverPacket(room_id=room_id, coins=coins)
+        else:
+            recent, collected, group_total, owned_all = stamp_fields
+            packet = GameOverPacket(
+                room_id=room_id,
+                coins=coins,
+                recent_stamp_ids=recent,
+                stamps_collected=collected,
+                stamps_total=group_total,
+                total_stamps=owned_all,
+            )
         await session.write(packet)
         # End-screen stays in arcade until leave / room transfer.
         game.phase = MatchPhase.ACTIVE
@@ -240,6 +274,30 @@ class GameSessionService:
             entry=entry,
             packet=packet,
         )
+
+    async def _bean_counters_settle(
+        self,
+        penguin_id: int,
+        score: int,
+        *,
+        stamp_ids: tuple[int, ...],
+    ) -> tuple[int, tuple[str, int, int, int]]:
+        from timesio.domain.games.bean_counters import BeanCountersRules
+
+        rules = BeanCountersRules(stamp_ids=stamp_ids)
+        owned: list[int] = []
+        recent: list[int] = []
+        if self.stamps is not None:
+            earned = await self.stamps.list_earned(penguin_id)
+            owned = [row.stamp_id for row in earned]
+            recent = [row.stamp_id for row in earned if row.is_recent]
+        settle = rules.settle(
+            score,
+            owned_stamp_ids=owned,
+            recent_stamp_ids=recent,
+            total_stamps=len(owned),
+        )
+        return settle.coins, settle.stamp_info.as_parts()
 
     async def leave(
         self,

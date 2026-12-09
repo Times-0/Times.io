@@ -1,11 +1,16 @@
-"""Bean Counters sibling module — registers room 901 via ``GameSessionService``.
+"""Bean Counters sibling module — room 901 rules engine via shared XT path.
 
-Handler surface is shared (`session.py`); this module documents the
-title and re-exports its definition for tests / mounts.
+Handler surface stays shared (`session.py` ``j#jg`` / ``z#zo`` / ``z#lz``).
+Domain settle uses :class:`~timesio.domain.games.bean_counters.BeanCountersRules`
+(wiki scoring + Houdini-shaped stamp end-screen on ``zo``).
 """
 
 from __future__ import annotations
 
-from timesio.domain.games.bean_counters import BEAN_COUNTERS
+from timesio.domain.games.bean_counters import (
+    BEAN_COUNTERS,
+    BEAN_COUNTERS_RULES,
+    BeanCountersRules,
+)
 
-__all__ = ["BEAN_COUNTERS"]
+__all__ = ["BEAN_COUNTERS", "BEAN_COUNTERS_RULES", "BeanCountersRules"]

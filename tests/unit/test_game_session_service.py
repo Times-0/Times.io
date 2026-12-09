@@ -143,6 +143,7 @@ async def test_bean_counters_divide_by_ten_coins() -> None:
     assert not isinstance(scored, MatchError)
     assert scored.coins == 6  # round(55 / 10)
     assert await engine.economy.balance(1) == 6  # type: ignore[union-attr]
+    assert scored.packet.encode() == "%xt%zo%901%6%%0%0%0%"
 
 
 @pytest.mark.asyncio

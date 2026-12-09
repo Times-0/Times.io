@@ -99,6 +99,42 @@ class MatchRulesKey(StrEnum):
     TREASURE_HUNT = "treasure_hunt"
 
 
+class SoloGameRulesKey(StrEnum):
+    """Trusted ``rules_key`` values for solo arcade title engines.
+
+    Bound on :class:`~timesio.domain.game_session.MiniGameDefinition`; titles
+    without a key keep the shared stub score path.
+    """
+
+    BEAN_COUNTERS = "bean_counters"
+
+
+class BeanCountersMode(StrEnum):
+    """Bean Counters / Jellybean Counters difficulty modes (wiki)."""
+
+    NORMAL = "normal"
+    JELLYBEAN_HARD = "jellybean_hard"
+    JELLYBEAN_EXPERT = "jellybean_expert"
+    JELLYBEAN_EXTREME = "jellybean_extreme"
+
+
+class BeanCountersStampKind(StrEnum):
+    """Remake / private-server Bean Counters stamp kinds (wiki descriptions).
+
+    Classic Disney Club Penguin awarded **no** Bean Counters stamps
+    (``Stamps awarded: No``). These kinds document remake criteria so a catalog
+    can bind ``stamp_ids`` later; they are not Disney stamp-id claims.
+    """
+
+    COFFEE_MAKER = "coffee_maker"  # Beat normal mode
+    PERFECT_EMPLOYEE = "perfect_employee"  # Beat with five lives
+    FLOOR_IS_JAVA = "floor_is_java"  # Beat a level without dropping a bag
+    JELLYBEANS = "jellybeans"  # Find Jellybean Counters
+    JELLYBEAN_ENTHUSIAST = "jellybean_enthusiast"  # Beat hard Jellybean
+    JELLYBEAN_PROFESSIONAL = "jellybean_professional"  # Beat expert Jellybean
+    TERTIARY_JELLYBEAN = "tertiary_jellybean"  # Beat extreme Jellybean
+
+
 class FindFourCell(IntEnum):
     """Board cell occupancy for Find Four (Connect Four)."""
 
