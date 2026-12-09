@@ -7,11 +7,13 @@ from datetime import UTC, datetime
 from typing import Protocol
 
 from sqlalchemy import select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.room import RoomService
 from timesio.enums import PuffleCareKind
-from timesio.infra.models.puffle import Puffle
+from timesio.errors import DomainError, WireError
+from timesio.infra.models.puffle import OwnedPuffleCareItem, Puffle
 from timesio.infra.postgres import PostgresPort
 
 CARE_METER_MAX = 100
@@ -19,6 +21,55 @@ ADOPT_COST = 800
 FEED_COST = 10
 TREAT_COST = 5
 BATH_COST = 5
+PUFFLE_NAME_MIN = 1
+PUFFLE_NAME_MAX = 12
+CARE_ITEM_MAX_QUANTITY = 100
+
+
+class PuffleCareError(DomainError):
+    """Puffle care-item / name-check failure with optional wire mapping."""
+
+    def __init__(self, message: str, *, wire: WireError | None = None) -> None:
+        self.wire = wire
+        super().__init__(message)
+
+
+@dataclass(frozen=True, slots=True)
+class CareItemDef:
+    """Code-seeded care-item catalog row (clean-room deltas on Times.io meters)."""
+
+    item_id: int
+    cost: int
+    hunger_delta: int = 0
+    health_delta: int = 0
+    rest_delta: int = 0
+    max_quantity: int = CARE_ITEM_MAX_QUANTITY
+
+
+# Minimal care-item catalog (ids aligned with common client care-station items).
+CARE_ITEM_CATALOG: dict[int, CareItemDef] = {
+    1: CareItemDef(item_id=1, cost=FEED_COST, hunger_delta=15, health_delta=5),
+    2: CareItemDef(item_id=2, cost=TREAT_COST, hunger_delta=10),
+    3: CareItemDef(item_id=3, cost=BATH_COST, rest_delta=15, health_delta=5),
+    37: CareItemDef(item_id=37, cost=0, rest_delta=20),
+}
+
+
+@dataclass(frozen=True, slots=True)
+class OwnedCareItem:
+    """Owned care-item stack snapshot."""
+
+    item_id: int
+    quantity: int
+
+
+@dataclass(frozen=True, slots=True)
+class CareDeliveryOutcome:
+    """Result of delivering a care item to an owned puffle."""
+
+    puffle: OwnedPuffle
+    celebration: bool
+    item_id: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,6 +144,28 @@ def apply_care(care: PuffleCareMeters, kind: PuffleCareKind) -> tuple[PuffleCare
     return PuffleCareMeters(health=health, hunger=hunger, rest=rest).clamped(), cost, play_type
 
 
+def apply_care_item(
+    care: PuffleCareMeters,
+    item: CareItemDef,
+) -> PuffleCareMeters:
+    """Apply catalog deltas to meters (deterministic, clamped)."""
+    return PuffleCareMeters(
+        health=care.health + item.health_delta,
+        hunger=care.hunger + item.hunger_delta,
+        rest=care.rest + item.rest_delta,
+    ).clamped()
+
+
+def check_puffle_name(name: str) -> bool:
+    """Clean-room adopt-name gate: letters only, length in [1, 12]."""
+    cleaned = name.strip()
+    return PUFFLE_NAME_MIN <= len(cleaned) <= PUFFLE_NAME_MAX and cleaned.isalpha()
+
+
+def care_item(item_id: int) -> CareItemDef | None:
+    return CARE_ITEM_CATALOG.get(item_id)
+
+
 class PuffleStore(Protocol):
     """Persistence port for puffle ownership + walking + care."""
 
@@ -121,6 +194,18 @@ class PuffleStore(Protocol):
         name: str,
         care: PuffleCareMeters | None = None,
     ) -> OwnedPuffle: ...
+
+
+class CareItemStore(Protocol):
+    """Persistence port for owned puffle care-item stacks."""
+
+    async def list_items(self, penguin_id: int) -> list[OwnedCareItem]: ...
+
+    async def quantity(self, penguin_id: int, item_id: int) -> int: ...
+
+    async def add(self, penguin_id: int, item_id: int, amount: int = 1) -> int: ...
+
+    async def consume(self, penguin_id: int, item_id: int, amount: int = 1) -> bool: ...
 
 
 @dataclass
@@ -346,11 +431,112 @@ class PostgresPuffleStore:
 
 
 @dataclass
+class MemoryCareItemStore:
+    """Process-local care-item stacks for tests / early scaffolding."""
+
+    items: dict[int, dict[int, int]] = field(default_factory=dict)
+
+    async def list_items(self, penguin_id: int) -> list[OwnedCareItem]:
+        bag = self.items.get(penguin_id, {})
+        return [
+            OwnedCareItem(item_id=item_id, quantity=qty)
+            for item_id, qty in sorted(bag.items())
+            if qty > 0
+        ]
+
+    async def quantity(self, penguin_id: int, item_id: int) -> int:
+        return int(self.items.get(penguin_id, {}).get(item_id, 0))
+
+    async def add(self, penguin_id: int, item_id: int, amount: int = 1) -> int:
+        bag = self.items.setdefault(penguin_id, {})
+        bag[item_id] = int(bag.get(item_id, 0)) + amount
+        return bag[item_id]
+
+    async def consume(self, penguin_id: int, item_id: int, amount: int = 1) -> bool:
+        bag = self.items.get(penguin_id)
+        if bag is None:
+            return False
+        have = int(bag.get(item_id, 0))
+        if have < amount:
+            return False
+        remaining = have - amount
+        if remaining <= 0:
+            bag.pop(item_id, None)
+        else:
+            bag[item_id] = remaining
+        return True
+
+
+@dataclass
+class PostgresCareItemStore:
+    """Postgres-backed care-item stacks (``owned_puffle_care_items``)."""
+
+    postgres: PostgresPort
+
+    async def list_items(self, penguin_id: int) -> list[OwnedCareItem]:
+        async with self.postgres.session() as session:
+            rows = (
+                await session.scalars(
+                    select(OwnedPuffleCareItem)
+                    .where(
+                        OwnedPuffleCareItem.penguin_id == penguin_id,
+                        OwnedPuffleCareItem.quantity > 0,
+                    )
+                    .order_by(OwnedPuffleCareItem.item_id.asc())
+                )
+            ).all()
+        return [
+            OwnedCareItem(item_id=int(row.item_id), quantity=int(row.quantity))
+            for row in rows
+        ]
+
+    async def quantity(self, penguin_id: int, item_id: int) -> int:
+        async with self.postgres.session() as session:
+            row = await session.get(OwnedPuffleCareItem, (penguin_id, item_id))
+        if row is None:
+            return 0
+        return int(row.quantity)
+
+    async def add(self, penguin_id: int, item_id: int, amount: int = 1) -> int:
+        async with self.postgres.session() as session, session.begin():
+            stmt = (
+                pg_insert(OwnedPuffleCareItem)
+                .values(penguin_id=penguin_id, item_id=item_id, quantity=amount)
+                .on_conflict_do_update(
+                    index_elements=["penguin_id", "item_id"],
+                    set_={
+                        "quantity": OwnedPuffleCareItem.quantity + amount,
+                        "updated_at": datetime.now(tz=UTC),
+                    },
+                )
+                .returning(OwnedPuffleCareItem.quantity)
+            )
+            result = await session.execute(stmt)
+            return int(result.scalar_one())
+
+    async def consume(self, penguin_id: int, item_id: int, amount: int = 1) -> bool:
+        async with self.postgres.session() as session, session.begin():
+            row = await session.get(OwnedPuffleCareItem, (penguin_id, item_id))
+            if row is None or int(row.quantity) < amount:
+                return False
+            remaining = int(row.quantity) - amount
+            if remaining <= 0:
+                await session.delete(row)
+            else:
+                row.quantity = remaining
+                row.updated_at = datetime.now(tz=UTC)
+            await session.flush()
+            return True
+
+
+@dataclass
 class PuffleService:
-    """Domain façade for puffle ownership, walking, care, and adopt."""
+    """Domain façade for puffle ownership, walking, care, care items, and adopt."""
 
     rooms: RoomService
     store: PuffleStore = field(default_factory=MemoryPuffleStore)
+    care_items: CareItemStore = field(default_factory=MemoryCareItemStore)
+    handlers: dict[int, bool] = field(default_factory=dict)
 
     def bind_rooms(self, rooms: RoomService) -> None:
         self.rooms = rooms
@@ -417,6 +603,57 @@ class PuffleService:
             return None
         return CareOutcome(puffle=updated, cost=cost, play_type=play_type)
 
+    async def list_care_items(self, penguin_id: int) -> list[OwnedCareItem]:
+        return await self.care_items.list_items(penguin_id)
+
+    async def buy_care_item(self, penguin_id: int, item_id: int) -> OwnedCareItem:
+        """Add one catalog care item to the penguin's stack (caller debits coins)."""
+        item = care_item(item_id)
+        if item is None:
+            raise PuffleCareError("unknown care item", wire=WireError.ITEM_NOT_FOUND)
+        have = await self.care_items.quantity(penguin_id, item_id)
+        if have >= item.max_quantity:
+            raise PuffleCareError("care item at max quantity", wire=WireError.MAX_QUANTITY)
+        quantity = await self.care_items.add(penguin_id, item_id, 1)
+        return OwnedCareItem(item_id=item_id, quantity=quantity)
+
+    async def deliver_care_item(
+        self,
+        penguin_id: int,
+        puffle_id: int,
+        item_id: int,
+    ) -> CareDeliveryOutcome | None:
+        """Consume a care item (unless free) and apply meter deltas."""
+        item = care_item(item_id)
+        if item is None:
+            return None
+        owned = await self.store.get_owned(penguin_id, puffle_id)
+        if owned is None:
+            return None
+        if item.cost > 0 and not await self.care_items.consume(penguin_id, item_id, 1):
+            return None
+        meters = apply_care_item(owned.care, item)
+        updated = await self.store.update_care(penguin_id, puffle_id, meters)
+        if updated is None:
+            return None
+        celebration = (
+            updated.care.health
+            == updated.care.hunger
+            == updated.care.rest
+            == CARE_METER_MAX
+        )
+        return CareDeliveryOutcome(
+            puffle=updated,
+            celebration=celebration,
+            item_id=item_id,
+        )
+
+    def is_puffle_handler(self, penguin_id: int) -> bool:
+        return bool(self.handlers.get(penguin_id, False))
+
+    def set_puffle_handler(self, penguin_id: int, *, enabled: bool = True) -> None:
+        self.handlers[penguin_id] = enabled
+
     async def adopt(
         self,
         penguin_id: int,
@@ -439,15 +676,29 @@ class PuffleService:
 __all__ = [
     "ADOPT_COST",
     "BATH_COST",
+    "CARE_ITEM_CATALOG",
+    "CARE_ITEM_MAX_QUANTITY",
     "CARE_METER_MAX",
+    "CareDeliveryOutcome",
+    "CareItemDef",
+    "CareItemStore",
     "CareOutcome",
     "FEED_COST",
+    "MemoryCareItemStore",
     "MemoryPuffleStore",
+    "OwnedCareItem",
     "OwnedPuffle",
+    "PUFFLE_NAME_MAX",
+    "PUFFLE_NAME_MIN",
+    "PostgresCareItemStore",
     "PostgresPuffleStore",
+    "PuffleCareError",
     "PuffleCareMeters",
     "PuffleService",
     "PuffleStore",
     "TREAT_COST",
     "apply_care",
+    "apply_care_item",
+    "care_item",
+    "check_puffle_name",
 ]

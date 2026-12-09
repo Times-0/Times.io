@@ -74,8 +74,21 @@ EXPECTED_TABLES = frozenset(
         "epf_agents",
         "epf_com_messages",
         "owned_toys",
+        "owned_puffle_care_items",
     }
 )
+
+
+def test_owned_puffle_care_items_mapped() -> None:
+    from timesio.infra.models import OwnedPuffleCareItem
+
+    assert OwnedPuffleCareItem.__tablename__ == "owned_puffle_care_items"
+    assert "owned_puffle_care_items" in Base.metadata.tables
+    fks = {
+        fk.parent.name: fk.column.table.name
+        for fk in OwnedPuffleCareItem.__table__.foreign_keys
+    }
+    assert fks["penguin_id"] == "penguins"
 
 
 def test_mapped_tables_registered() -> None:

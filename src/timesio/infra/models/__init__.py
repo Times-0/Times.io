@@ -17,7 +17,7 @@ from timesio.infra.models.ninja import NinjaCardOwnership, NinjaProgress
 from timesio.infra.models.penguin import Penguin
 from timesio.infra.models.place import Place
 from timesio.infra.models.profile import PenguinProfile
-from timesio.infra.models.puffle import Puffle, PuffleType
+from timesio.infra.models.puffle import OwnedPuffleCareItem, Puffle, PuffleType
 from timesio.infra.models.redeem import (
     PenguinRedemptionBook,
     PenguinRedemptionCode,
@@ -50,6 +50,7 @@ __all__ = [
     "OwnedFloor",
     "OwnedFurniture",
     "OwnedIglooType",
+    "OwnedPuffleCareItem",
     "OwnedToy",
     "Penguin",
     "PenguinMail",
