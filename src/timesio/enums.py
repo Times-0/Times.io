@@ -59,6 +59,7 @@ class MatchRulesKey(StrEnum):
 
     STUB = "stub"
     FIND_FOUR = "find_four"
+    MANCALA = "mancala"
     CARD_JITSU = "card_jitsu"
 
 
@@ -76,6 +77,22 @@ class FindFourOutcome(StrEnum):
     ONGOING = "ongoing"
     WIN = "win"
     DRAW = "draw"
+
+
+class MancalaOutcome(StrEnum):
+    """Terminal / in-progress outcome of a Mancala match."""
+
+    ONGOING = "ongoing"
+    WIN = "win"
+    DRAW = "draw"
+
+
+class MancalaMoveFlag(StrEnum):
+    """Authoritative Mancala sow result flags (Houdini ``zm`` third arg shape)."""
+
+    NONE = "none"
+    CAPTURE = "c"
+    FREE_TURN = "f"
 
 
 class CardJitsuElement(StrEnum):

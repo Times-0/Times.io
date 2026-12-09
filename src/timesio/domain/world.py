@@ -357,6 +357,15 @@ class WorldEngine:
         )
         self.rooms.register(
             RoomDefinition(
+                internal_id=111,
+                ext_id=111,
+                name="book",
+                kind=RoomKind.PLACE,
+                max_users=80,
+            )
+        )
+        self.rooms.register(
+            RoomDefinition(
                 internal_id=3,
                 ext_id=200,
                 name="member_lounge",
