@@ -1,11 +1,16 @@
-"""Aqua Grabber sibling module — registers room 916 via ``GameSessionService``.
+"""Aqua Grabber sibling module — room 916 rules engine via shared XT path.
 
-Handler surface is shared (`session.py`); this module documents the
-title and re-exports its definition for tests / mounts.
+Handler surface stays shared (`session.py` ``j#jg`` / ``z#zo`` / ``z#lz``).
+Domain settle uses :class:`~timesio.domain.games.aqua_grabber.AquaGrabberRules`
+(Timeline ÷10 + wiki treasures/missions; Houdini-shaped stamp end-screen on ``zo``).
 """
 
 from __future__ import annotations
 
-from timesio.domain.games.aqua_grabber import AQUA_GRABBER
+from timesio.domain.games.aqua_grabber import (
+    AQUA_GRABBER,
+    AQUA_GRABBER_RULES,
+    AquaGrabberRules,
+)
 
-__all__ = ["AQUA_GRABBER"]
+__all__ = ["AQUA_GRABBER", "AQUA_GRABBER_RULES", "AquaGrabberRules"]

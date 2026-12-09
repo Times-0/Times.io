@@ -7,7 +7,11 @@ Representative titles ship here; remaining arcade titles stay deferred
 from __future__ import annotations
 
 from timesio.domain.game_session import MiniGameDefinition
-from timesio.domain.games.aqua_grabber import AQUA_GRABBER
+from timesio.domain.games.aqua_grabber import (
+    AQUA_GRABBER,
+    AQUA_GRABBER_RULES,
+    AquaGrabberRules,
+)
 from timesio.domain.games.bean_counters import (
     BEAN_COUNTERS,
     BEAN_COUNTERS_RULES,
@@ -89,6 +93,8 @@ BUILTIN_MINI_GAMES: tuple[MiniGameDefinition, ...] = (
 
 __all__ = [
     "AQUA_GRABBER",
+    "AQUA_GRABBER_RULES",
+    "AquaGrabberRules",
     "BEAN_COUNTERS",
     "BEAN_COUNTERS_RULES",
     "BITS_AND_BOLTS",
