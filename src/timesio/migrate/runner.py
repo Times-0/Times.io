@@ -13,9 +13,14 @@ from timesio.migrate.config import MigrationSettings
 from timesio.migrate.errors import MigrationError, MigrationFault
 from timesio.migrate.framework import EntityReport, MappedRow, MigrationReport
 from timesio.migrate.mappers.assets import AssetsMapper
+from timesio.migrate.mappers.avatars import AvatarsMapper
+from timesio.migrate.mappers.bans import BansMapper
+from timesio.migrate.mappers.coins import CoinsMapper
+from timesio.migrate.mappers.friendship_requests import FriendshipRequestsMapper
 from timesio.migrate.mappers.friendships import FriendshipsMapper
 from timesio.migrate.mappers.igloo_homes import IglooHomesMapper
 from timesio.migrate.mappers.igloo_placements import IglooPlacementsMapper
+from timesio.migrate.mappers.ignores import IgnoresMapper
 from timesio.migrate.mappers.inventory import InventoryMapper
 from timesio.migrate.mappers.penguins import PenguinMapper
 from timesio.migrate.source import AsyncMysqlSource, MysqlSourcePort
@@ -115,4 +120,11 @@ def build_default_registry(
         MigrationEntity.IGLOO_HOMES.value: IglooHomesMapper(source, target),
         MigrationEntity.IGLOO_PLACEMENTS.value: IglooPlacementsMapper(source, target),
         MigrationEntity.FRIENDSHIPS.value: FriendshipsMapper(source, target),
+        MigrationEntity.AVATARS.value: AvatarsMapper(source, target),
+        MigrationEntity.COINS.value: CoinsMapper(source, target),
+        MigrationEntity.BANS.value: BansMapper(source, target),
+        MigrationEntity.IGNORES.value: IgnoresMapper(source, target),
+        MigrationEntity.FRIENDSHIP_REQUESTS.value: FriendshipRequestsMapper(
+            source, target
+        ),
     }

@@ -33,6 +33,11 @@ class MigrationEntity(StrEnum):
     IGLOO_HOMES = "igloo_homes"
     IGLOO_PLACEMENTS = "igloo_placements"
     FRIENDSHIPS = "friendships"
+    AVATARS = "avatars"
+    COINS = "coins"
+    BANS = "bans"
+    IGNORES = "ignores"
+    FRIENDSHIP_REQUESTS = "friendship_requests"
 
 
 class TimelineAssetKind(StrEnum):

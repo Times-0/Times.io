@@ -37,7 +37,8 @@ def _build_parser() -> argparse.ArgumentParser:
         default=None,
         help=(
             "Comma-separated entity keys "
-            "(penguins,inventory,assets,igloo_homes,igloo_placements,friendships)"
+            "(penguins,inventory,assets,igloo_homes,igloo_placements,friendships,"
+            "avatars,coins,bans,ignores,friendship_requests)"
         ),
     )
     parser.add_argument(

@@ -72,6 +72,11 @@ def test_registry_exposes_adjacent_mappers() -> None:
         "igloo_homes",
         "igloo_placements",
         "friendships",
+        "avatars",
+        "coins",
+        "bans",
+        "ignores",
+        "friendship_requests",
     }
     assert isinstance(registry["inventory"], InventoryMapper)
     assert isinstance(registry["friendships"], FriendshipsMapper)
