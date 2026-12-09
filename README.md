@@ -45,6 +45,7 @@ src/timesio/
   domain/       # OOP world + room engines (priority); module registry in extensions.py
   extensions/   # Trusted in-tree ExtensionModule packages (explicit startup register)
   sync/         # SYNC_MODE dispatcher (Postgres LISTEN/NOTIFY; Kafka/NATS → domain/event_bus stubs)
+  migrate/      # Timeline MySQL → Times.io Postgres offline migration (dry-run default)
   infra/        # Postgres / Redis / typed rate limits / config
     models/     # SQLAlchemy mapped table classes
   content/      # crumbs loaders (stub)

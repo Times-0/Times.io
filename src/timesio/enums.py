@@ -17,6 +17,19 @@ class SyncMode(StrEnum):
     BOTH = "both"
 
 
+class MigrationMode(StrEnum):
+    """Timeline → Times.io offline migration CLI mode."""
+
+    DRY_RUN = "dry_run"
+    APPLY = "apply"
+
+
+class MigrationEntity(StrEnum):
+    """Registered migration entity keys (scaffold expands over time)."""
+
+    PENGUINS = "penguins"
+
+
 class Capability(StrEnum):
     AS2 = "as2"
     AS3 = "as3"
