@@ -236,7 +236,8 @@ async def test_ice_fishing_score_rejected_over_cap() -> None:
     await engine.rooms.join(session, 100)
     await engine.games.enter(session, 904)
 
-    err = await engine.games.score(session, 50_000)
+    # Rules path: soft client-score ceiling (Timeline ÷10 settle).
+    err = await engine.games.score(session, 500_001)
     assert isinstance(err, MatchError)
     assert err.kind is MatchFailureKind.SCORE_REJECTED
 

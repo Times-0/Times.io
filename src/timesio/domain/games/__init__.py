@@ -23,7 +23,11 @@ from timesio.domain.games.hydro_hopper import (
     HYDRO_HOPPER_RULES,
     HydroHopperRules,
 )
-from timesio.domain.games.ice_fishing import ICE_FISHING
+from timesio.domain.games.ice_fishing import (
+    ICE_FISHING,
+    ICE_FISHING_RULES,
+    IceFishingRules,
+)
 from timesio.domain.games.jet_pack import JET_PACK
 from timesio.domain.games.paint_by_letters import PAINT_BY_LETTERS
 from timesio.domain.games.paint_by_letters_book2 import PAINT_BY_LETTERS_BOOK2
@@ -78,6 +82,8 @@ __all__ = [
     "HYDRO_HOPPER_RULES",
     "HydroHopperRules",
     "ICE_FISHING",
+    "ICE_FISHING_RULES",
+    "IceFishingRules",
     "JET_PACK",
     "MiniGameDefinition",
     "PAINT_BY_LETTERS",

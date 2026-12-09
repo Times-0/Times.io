@@ -109,6 +109,7 @@ class SoloGameRulesKey(StrEnum):
     BEAN_COUNTERS = "bean_counters"
     PUFFLE_ROUNDUP = "puffle_roundup"
     HYDRO_HOPPER = "hydro_hopper"
+    ICE_FISHING = "ice_fishing"
 
 
 class BeanCountersMode(StrEnum):
@@ -198,6 +199,44 @@ class HydroHopperStampKind(StrEnum):
     SMOOTH_SAILING = "smooth_sailing"  # Reach level 5 without a single jump
     GRAND_GLIDER = "grand_glider"  # Reach level 10 without losing a ring
     MASTER_NAVIGATOR = "master_navigator"  # Reach level 16
+
+
+class IceFishingCatch(StrEnum):
+    """Ice Fishing catch kinds (wiki coin table)."""
+
+    YELLOW_FISH = "yellow_fish"
+    GRAY_FISH = "gray_fish"
+    MULLET = "mullet"
+
+
+class IceFishingHazard(StrEnum):
+    """Ice Fishing hazards / knock-offs (wiki unlock by fish caught)."""
+
+    JELLYFISH = "jellyfish"  # from 5 fish — shocks, loses worm
+    SHARK = "shark"  # from 19 fish — bites worm / hooked fish
+    CRAB = "crab"  # from 37 fish — cuts line, loses worm
+    BARREL = "barrel"  # knocks fish off hook
+    BOOT = "boot"  # knocks fish off hook
+
+
+class IceFishingStampKind(StrEnum):
+    """Classic Disney Ice Fishing stamp kinds (wiki + CP stamp group 52).
+
+    Unlike Bean Counters / Hydro-Hopper / Puffle Round-Up (``stamp_group_id`` 0),
+    Ice Fishing shipped a Disney stamp group. Kind → id mapping uses public CP
+    stamp crumbs (372–390); clients still earn via existing ``st#sse``.
+    """
+
+    SNACK_ATTACK = "snack_attack"  # Feed a fish to a shark
+    SHOCK_KING = "shock_king"  # 3 jellyfish shocks and finish
+    FISHTASTIC = "fishtastic"  # Catch 15 fish without mistakes
+    WORM_WIN = "worm_win"  # Finish without losing a worm
+    CRAB_CUTS = "crab_cuts"  # 3 crab cuts and finish
+    AFISHIONADO = "afishionado"  # Catch 45 fish without mistakes
+    GRAY_GOODIES = "gray_goodies"  # Catch 15 gray fish
+    FLY_FISHER = "fly_fisher"  # Catch 63 fish in under 5 minutes
+    PRIZE_MULLET = "prize_mullet"  # Capture Mullet
+    ACE_ANGLER = "ace_angler"  # 15 gray + Mullet, no worm lost
 
 
 class FindFourCell(IntEnum):
