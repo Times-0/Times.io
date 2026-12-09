@@ -9,6 +9,9 @@ import pytest
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.puffle import (
     CARE_ITEM_MAX_QUANTITY,
+    GOLD_OBERRY_ITEM_ID,
+    GOLD_PUFFLE_NUGGET_THRESHOLD,
+    IGLOO_PUFFLE_CAP,
     MemoryCareItemStore,
     MemoryPuffleStore,
     OwnedPuffle,
@@ -18,7 +21,7 @@ from timesio.domain.puffle import (
     check_puffle_name,
 )
 from timesio.domain.room import RoomService
-from timesio.enums import PuffleCareKind
+from timesio.enums import DigTreasureKind, PuffleCareKind
 from timesio.errors import WireError
 
 
@@ -210,3 +213,72 @@ async def test_care_item_buy_deliver_and_handler_flag() -> None:
     assert service.is_puffle_handler(4) is False
     service.set_puffle_handler(4, enabled=True)
     assert service.is_puffle_handler(4) is True
+
+
+@pytest.mark.asyncio
+async def test_dig_gold_backyard_and_hat() -> None:
+    store = MemoryPuffleStore(
+        puffles_by_penguin={
+            8: [
+                _owned(puffle_id=1, penguin_id=8, puffle_type_id=1, walked=True),
+                _owned(puffle_id=2, penguin_id=8, puffle_type_id=2, walked=False),
+            ]
+        }
+    )
+    care = MemoryCareItemStore()
+    service = PuffleService(rooms=RoomService(), store=store, care_items=care)
+    player = PlayerRuntime(penguin_id=8, nickname="eight")
+    await service.hydrate_player(player)
+
+    # Passive dig fails when meters are too low; on-command always yields coins.
+    low = await service.store.update_care(
+        8, 1, PuffleCareMeters(health=10, hunger=10, rest=10)
+    )
+    assert low is not None
+    miss = await service.dig(8, on_command=False)
+    assert miss is not None and miss.nodig is True
+
+    await service.store.update_care(8, 1, PuffleCareMeters(100, 100, 100))
+    hit = await service.dig(8, on_command=True)
+    assert hit is not None
+    assert hit.nodig is False
+    assert hit.treasure is DigTreasureKind.COINS
+    assert hit.quantity >= 10
+    assert service.dig_cooldown_remaining(8, now=service.dig_last_at[8]) == 120
+
+    # Gold O'Berry enables nugget digs; reveal needs threshold.
+    berry = await service.deliver_care_item(8, 1, GOLD_OBERRY_ITEM_ID)
+    assert berry is not None and berry.gold_oberry is True
+    assert service.can_dig_gold[8] is True
+    gold = await service.dig(8, on_command=True)
+    assert gold is not None
+    assert gold.treasure is DigTreasureKind.GOLDEN
+    assert gold.nuggets == 1
+    assert service.can_reveal_gold_puffle(8) is False
+    service.nuggets[8] = GOLD_PUFFLE_NUGGET_THRESHOLD
+    assert service.can_reveal_gold_puffle(8) is True
+
+    parked = await service.swap_place(8, 2, backyard=True)
+    assert parked is not None and parked.backyard is True
+    swapped = await service.walk_swap(player, 2, park_previous_in_backyard=True)
+    assert swapped is not None and swapped.puffle_id == 2
+    assert player.walking_puffle_id == 2
+    prev = await store.get_owned(8, 1)
+    assert prev is not None and prev.backyard is True
+
+    await care.add(8, 37, 1)
+    hatted = await service.set_hat(8, 2, 37)
+    assert hatted is not None and hatted.hat == 37
+    cleared = await service.set_hat(8, 2, 0)
+    assert cleared is not None and cleared.hat == 0
+
+    # Cap: filling igloo blocks move from backyard.
+    for idx in range(3, 3 + IGLOO_PUFFLE_CAP):
+        await store.adopt(8, puffle_type_id=1, name=f"n{idx}")
+    with pytest.raises(PuffleCareError) as exc:
+        await service.swap_place(8, 1, backyard=False)
+    assert exc.value.wire is WireError.MAX_IGLOO_PUFFLES
+
+    assert await service.return_puffle(player, 2) is True
+    assert await store.get_owned(8, 2) is None
+    assert player.walking_puffle_id == 0

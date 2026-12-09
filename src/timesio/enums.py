@@ -230,11 +230,10 @@ class RedeemAction(XtAction):
 
 
 class PuffleAction(XtAction):
-    """Puffle category (`p#`) — AS2/AS3 walk, care, list, adopt, interact, care UX.
+    """Puffle category (`p#`) — AS2/AS3 walk, care, dig, backyard, care-station.
 
     Clean-room: public Club Penguin Protocol wiki Standard Packets + MIT Houdini
-    ``houdini/handlers/play/pet.py`` contracts (not Timeline GPL). Dig / gold /
-    backyard / care-station extras stay deferred.
+    ``houdini/handlers/play/pet.py`` contracts (not Timeline GPL).
     """
 
     GET_PLAYER_PUFFLES = "pg"
@@ -262,6 +261,16 @@ class PuffleAction(XtAction):
     GET_PUFFLE_HANDLER = "phg"
     SET_PUFFLE_HANDLER = "phs"
     PUFFLE_TRICK = "puffletrick"
+    GET_DIG_COOLDOWN = "getdigcooldown"
+    PUFFLE_DIG = "puffledig"
+    PUFFLE_DIG_ON_COMMAND = "puffledigoncommand"
+    REVEAL_GOLD_PUFFLE = "revealgoldpuffle"
+    PUFFLE_SWAP = "puffleswap"
+    PUFFLE_WALK_SWAP = "pufflewalkswap"
+    RETURN_PUFFLE = "prp"
+    UPDATE_PUFFLE_HAT = "puphi"
+    CARE_STATION_MENU = "carestationmenu"
+    CARE_STATION_MENU_CHOICE = "carestationmenuchoice"
 
 
 class IglooAction(XtAction):
@@ -588,6 +597,7 @@ class CoinLedgerReason(StrEnum):
     PUFFLE_CARE = "puffle_care"
     PUFFLE_CARE_ITEM = "puffle_care_item"
     PUFFLE_ADOPT = "puffle_adopt"
+    PUFFLE_DIG = "puffle_dig"
     FURNITURE_BUY = "furniture_buy"
     POSTAL_STAMP = "postal_stamp"
     REDEMPTION = "redemption"
@@ -603,6 +613,26 @@ class PuffleCareKind(StrEnum):
     REST = "rest"
     TREAT = "treat"
     BATH = "bath"
+
+
+class DigTreasureKind(StrEnum):
+    """Puffle-dig treasure categories (wire type ids 0–4)."""
+
+    COINS = "coins"
+    FOOD = "food"
+    FURNITURE = "furniture"
+    CLOTHING = "clothing"
+    GOLDEN = "golden"
+
+    @property
+    def wire_id(self) -> int:
+        return {
+            DigTreasureKind.COINS: 0,
+            DigTreasureKind.FOOD: 1,
+            DigTreasureKind.FURNITURE: 2,
+            DigTreasureKind.CLOTHING: 3,
+            DigTreasureKind.GOLDEN: 4,
+        }[self]
 
 
 class ItemKind(StrEnum):

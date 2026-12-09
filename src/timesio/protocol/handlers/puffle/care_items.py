@@ -15,6 +15,8 @@ from timesio.protocol.packets import (
     AddPuffleCareItemPacket,
     CareItemDeliveredPacket,
     GetPuffleCareItemsPacket,
+    GoldNuggetCurrenciesPacket,
+    GoldOberryPacket,
     WireEncodable,
 )
 
@@ -132,6 +134,7 @@ async def care_item_delivered(
     )
     if outcome is None:
         return
+    room_id = _room_id(session, packet)
     await _broadcast(
         engine,
         session,
@@ -141,9 +144,26 @@ async def care_item_delivered(
                 outcome.puffle,
                 celebration=outcome.celebration,
             ),
-            room_id=_room_id(session, packet),
+            room_id=room_id,
         ),
     )
+    if outcome.gold_oberry:
+        walking_id = player.walking_puffle_id or outcome.puffle.puffle_id
+        await _broadcast(
+            engine,
+            session,
+            GoldOberryPacket(
+                penguin_id=player.penguin_id,
+                puffle_id=walking_id,
+                room_id=room_id,
+            ),
+        )
+        await session.write(
+            GoldNuggetCurrenciesPacket(
+                nuggets=engine.puffles.nugget_balance(player.penguin_id),
+                room_id=room_id,
+            )
+        )
 
 
 __all__ = [
