@@ -7,8 +7,10 @@ import pytest
 from timesio.domain.economy import MemoryEconomyStore
 from timesio.domain.game_session import GameSessionService, ScoreCreditMode
 from timesio.domain.games import (
+    AQUA_GRABBER,
     BEAN_COUNTERS,
     CART_SURFER,
+    CATCHIN_WAVES,
     HYDRO_HOPPER,
     ICE_FISHING,
     JET_PACK,
@@ -40,11 +42,13 @@ async def test_seed_registers_builtin_arcade_rooms() -> None:
     assert engine.games.get(906) == JET_PACK
     assert engine.games.get(909) == THIN_ICE
     assert engine.games.get(910) == PIZZATRON
+    assert engine.games.get(912) == CATCHIN_WAVES
+    assert engine.games.get(916) == AQUA_GRABBER
     # Stub match arena keeps room 900; Astro Barrier deferred until remap.
     assert engine.games.get(900) is None
     match_room = engine.rooms.get_by_ext(900)
     assert match_room is not None and match_room.kind is RoomKind.MATCH_ARENA
-    for ext_id in (901, 902, 903, 904, 905, 906, 909, 910):
+    for ext_id in (901, 902, 903, 904, 905, 906, 909, 910, 912, 916):
         room = engine.rooms.get_by_ext(ext_id)
         assert room is not None and room.kind is RoomKind.ARCADE
 
@@ -140,6 +144,35 @@ async def test_jet_pack_raw_score_coins() -> None:
     assert not isinstance(scored, MatchError)
     assert scored.coins == 75  # raw_score mode (Houdini default_score_games)
     assert await engine.economy.balance(1) == 75  # type: ignore[union-attr]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("ext_id", "definition", "score", "coins"),
+    [
+        (912, CATCHIN_WAVES, 88, 88),
+        (916, AQUA_GRABBER, 64, 64),
+    ],
+)
+async def test_waves_aqua_raw_score_coins(
+    ext_id: int,
+    definition: object,
+    score: int,
+    coins: int,
+) -> None:
+    engine = WorldEngine(world_id="1", capacity=50)
+    assert engine.games is not None
+    session = memory_session("a", _player(1))
+    await engine.rooms.join(session, 100)
+
+    entered = await engine.games.enter(session, ext_id)
+    assert not isinstance(entered, MatchError)
+    assert entered.session.definition == definition
+
+    scored = await engine.games.score(session, score)
+    assert not isinstance(scored, MatchError)
+    assert scored.coins == coins
+    assert await engine.economy.balance(1) == coins  # type: ignore[union-attr]
 
 
 @pytest.mark.asyncio

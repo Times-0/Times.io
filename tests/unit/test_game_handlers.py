@@ -265,6 +265,63 @@ async def test_jet_pack_join_score_raw_as2_as3(capability: Capability) -> None:
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("capability", [Capability.AS2, Capability.AS3])
+@pytest.mark.parametrize(
+    ("room_ext_id", "score", "coins"),
+    [
+        (912, 50, 50),  # Catchin' Waves — raw
+        (916, 33, 33),  # Aqua Grabber — raw
+    ],
+)
+async def test_waves_aqua_join_score_raw_as2_as3(
+    capability: Capability,
+    room_ext_id: int,
+    score: int,
+    coins: int,
+) -> None:
+    engine = WorldEngine(world_id="1", capacity=50)
+    router = build_world_router()
+    session = memory_session("a", _player(1, capability=capability))
+    session.phase = ConnectionPhase.WORLD
+    await engine.rooms.join(session, 100)
+    session.outbound.clear()
+    deps = HandlerDeps().bind(session, engine)
+
+    await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet(
+            DualXtPacket(
+                category=XtCategory.JOIN,
+                handler=JoinAction.JOIN_GAME,
+                room_id=-1,
+                args=(room_ext_id,),
+            ).encode()
+        ),
+        deps,
+    )
+    assert session.player is not None
+    assert session.player.playing is True
+    assert engine.rooms.room_of(1) is engine.rooms.get_by_ext(room_ext_id)
+
+    session.outbound.clear()
+    await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet(
+            DualXtPacket(
+                category=XtCategory.WADDLE,
+                handler=WaddleAction.GAME_OVER,
+                room_id=-1,
+                args=(score,),
+            ).encode()
+        ),
+        deps,
+    )
+    assert GameOverPacket(room_id=room_ext_id, coins=coins).encode() in session.outbound
+    assert engine.economy is not None
+    assert await engine.economy.balance(1) == coins
+
+
+@pytest.mark.asyncio
 async def test_unknown_jg_sends_wrong_type() -> None:
     engine = WorldEngine(world_id="1", capacity=50)
     router = build_world_router()

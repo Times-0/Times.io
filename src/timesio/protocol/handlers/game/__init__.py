@@ -2,8 +2,9 @@
 
 Category package: shared enter / score / leave surface with sibling modules
 per title (Cart Surfer, Ice Fishing, Bean Counters, Puffle Round-Up,
-Hydro-Hopper, Jet Pack Adventure, Thin Ice, Pizzatron 3000). Wire spans
-``j#jg`` and ``z#zo`` / ``z#lz`` (handlers register onto join + waddle routers).
+Hydro-Hopper, Jet Pack Adventure, Thin Ice, Pizzatron 3000, Catchin' Waves,
+Aqua Grabber). Wire spans ``j#jg`` and ``z#zo`` / ``z#lz`` (handlers register
+onto join + waddle routers).
 
 Opcode discovery (clean-room; no GPL Timeline copy):
 - Club Penguin Protocol wiki Standard Packets ``j#jg`` (Join Game)
@@ -29,8 +30,10 @@ class GameOverBody(BaseModel):
 
 
 # Handlers + sibling title modules register after shared bodies exist.
+from timesio.protocol.handlers.game import aqua_grabber as aqua_grabber  # noqa: E402
 from timesio.protocol.handlers.game import bean_counters as bean_counters  # noqa: E402
 from timesio.protocol.handlers.game import cart_surfer as cart_surfer  # noqa: E402
+from timesio.protocol.handlers.game import catchin_waves as catchin_waves  # noqa: E402
 from timesio.protocol.handlers.game import hydro_hopper as hydro_hopper  # noqa: E402
 from timesio.protocol.handlers.game import ice_fishing as ice_fishing  # noqa: E402
 from timesio.protocol.handlers.game import jet_pack as jet_pack  # noqa: E402
@@ -46,8 +49,10 @@ from timesio.protocol.handlers.game.session import (  # noqa: E402
 __all__ = [
     "GameOverBody",
     "JoinArcadeGameBody",
+    "aqua_grabber",
     "bean_counters",
     "cart_surfer",
+    "catchin_waves",
     "game_over",
     "hydro_hopper",
     "ice_fishing",
