@@ -354,8 +354,8 @@ class BuddyAction(XtAction):
 
     Clean-room: public Club Penguin Protocol wiki Standard Packets + MIT Houdini
     ``b#gb`` / ``b#bf`` / ``b#br`` / ``b#ba`` / ``b#rb`` contracts (not Timeline GPL).
-    Friends-cp social plane stays deferred; this is the classic buddy surface on
-    the existing FriendService / presence spine.
+    This remains the **only** XT surface for friends; Friends-cp is a side-channel
+    social plane (see ``domain/friends_cp.py`` + ``docs/friends-cp-firebase-stubs.md``).
     """
 
     GET_BUDDIES = "gb"
@@ -696,6 +696,29 @@ class FriendshipStatus(StrEnum):
     PENDING = "pending"
     ACCEPTED = "accepted"
     BLOCKED = "blocked"
+
+
+class FriendsCpPresenceState(StrEnum):
+    """Friends-cp side-channel presence card state (not Redis SoR)."""
+
+    OFFLINE = "offline"
+    ONLINE = "online"
+    AWAY = "away"
+
+
+class FriendsCpEventKind(StrEnum):
+    """Events emitted by the in-memory Friends-cp plane stub."""
+
+    PRESENCE_CHANGED = "presence_changed"
+    BEST_FRIEND_CHANGED = "best_friend_changed"
+    CHARACTER_BUDDY_ADDED = "character_buddy_added"
+
+
+class FirebaseAuthStubStatus(StrEnum):
+    """Outcome of the deferred ``$fire`` Firebase login stub."""
+
+    DEFERRED = "deferred"
+    REJECTED = "rejected"
 
 
 class IglooPrivacy(StrEnum):

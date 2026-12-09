@@ -9,6 +9,7 @@ from timesio.domain.chat import ChatService
 from timesio.domain.economy import EconomyService, MemoryEconomyStore
 from timesio.domain.epf import EpfService
 from timesio.domain.friends import FriendService
+from timesio.domain.friends_presence_bridge import FriendsPresenceBridge
 from timesio.domain.furniture import FurnitureService
 from timesio.domain.game_session import GameSessionService
 from timesio.domain.igloo import IglooService
@@ -74,6 +75,7 @@ class WorldEngine:
     inventory: InventoryService | None = None
     mail: MailService | None = None
     friends: FriendService | None = None
+    friends_presence: FriendsPresenceBridge | None = None
     ignore: IgnoreService | None = None
     stamps: StampService | None = None
     epf: EpfService | None = None
@@ -184,6 +186,11 @@ class WorldEngine:
                 self.friends.presence = self.presence
             if self.friends.registry is None and self.registry is not None:
                 self.friends.registry = self.registry
+
+        if self.friends_presence is None:
+            self.friends_presence = FriendsPresenceBridge(friends=self.friends)
+        else:
+            self.friends_presence.bind_friends(self.friends)
 
         if self.ignore is None:
             self.ignore = IgnoreService()

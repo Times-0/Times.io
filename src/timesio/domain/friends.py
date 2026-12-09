@@ -1,7 +1,9 @@
 """Friends presence spine + classic buddy-list domain façade.
 
-Full Friends-cp social plane stays deferred; this module is the typed store +
-presence query used by admin jump-target routes and ``b#`` XT buddy handlers.
+Friends-cp social plane + Firebase presence mirrors live in
+``friends_cp`` / ``firebase_bridge`` / ``friends_presence_bridge`` (stubs).
+This module remains the typed store + Redis presence query used by admin
+jump-target routes and ``b#`` XT buddy handlers.
 """
 
 from __future__ import annotations
