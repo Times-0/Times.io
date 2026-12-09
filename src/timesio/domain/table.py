@@ -1,32 +1,69 @@
-"""Table seat engine: join / leave / get population for room game tables.
+"""Table seat engine + active Find Four (table) match XT loop.
 
-Clean-room behavior from MIT Houdini ``RoomTable`` + ``a#jt`` / ``lt`` / ``gt``
-(not Timeline GPL). Tables stay seated until leave/disconnect; fill does **not**
-auto-start a match (unlike waddles). Each table binds a
-:class:`~timesio.domain.match.MatchRules` variant via ``rules_key`` (Coffee Shop
-defaults to Find Four; Book Room to Mancala; Cove to Treasure Hunt; unknown keys
-fall back to stub).
+Clean-room behavior from Timeline table logic + Club Penguin wiki / protocol
+inventory as primary; MIT Houdini ``RoomTable`` + ``ConnectFourLogic`` secondary
+(not GPL Timeline source).
+
+Seat population: ``a#jt`` / ``lt`` / ``gt`` (``jt`` / ``ut`` / ``lt``).
+Active loop: ``z#jz`` → ``jz`` / ``uz``; when both seats have joined → ``sz``;
+moves via ``z#zm`` / ``z#gz``; leave / disconnect mid-match → ``cz`` + settle
+``zo``. Tables do **not** auto-start on seat fill (unlike waddles) — both
+players must send ``jz``.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from timesio.domain.match import MatchRules, get_match_rules
+from timesio.domain.economy import EconomyService, MemoryEconomyStore
+from timesio.domain.match import (
+    Match,
+    MatchInputResult,
+    MatchRules,
+    MatchSettler,
+    MatchSettleResult,
+    Participant,
+    WaddleDefinition,
+    get_match_rules,
+)
 from timesio.domain.room import RoomService
 from timesio.domain.session import Session
-from timesio.enums import MatchFailureKind, MatchKind, MatchRulesKey
+from timesio.enums import (
+    MatchFailureKind,
+    MatchKind,
+    MatchPhase,
+    MatchRulesKey,
+)
 from timesio.errors import MatchError, WireError
 from timesio.protocol.packets import (
+    CloseTableGamePacket,
+    GameMovePacket,
+    GameOverPacket,
+    GameStatePacket,
     GetTablesPacket,
+    JoinTableGamePacket,
     JoinTablePacket,
     LeaveTablePacket,
+    StartTableGamePacket,
+    UpdateTableGamePacket,
     UpdateTablePacket,
     WireEncodable,
 )
+
+# Timeline Find Four ``sz`` name token (Houdini emits bare ``sz`` as secondary).
+_TABLE_GAME_WIRE_NAMES: Mapping[str, str] = {
+    MatchRulesKey.FIND_FOUR.value: "FindFour",
+    MatchRulesKey.MANCALA.value: "Mancala",
+    MatchRulesKey.TREASURE_HUNT.value: "TreasureHunt",
+}
+
+
+def table_game_wire_name(rules_key: str) -> str:
+    """Wire name for ``sz`` from a table ``rules_key``."""
+    return _TABLE_GAME_WIRE_NAMES.get(rules_key, rules_key)
 
 
 class TableDefinition(BaseModel):
@@ -48,6 +85,7 @@ class TableSeat:
     penguin_id: int
     nickname: str
     session: Session
+    game_joined: bool = False
 
 
 @dataclass
@@ -58,6 +96,7 @@ class GameTable:
     seats: list[TableSeat] = field(default_factory=list)
     host_room_internal_id: int | None = None
     rules: MatchRules = field(default_factory=lambda: get_match_rules(MatchRulesKey.STUB.value))
+    active_match: Match | None = None
 
     @property
     def table_id(self) -> int:
@@ -70,6 +109,14 @@ class GameTable:
     @property
     def rules_key(self) -> str:
         return self.definition.rules_key
+
+    @property
+    def phase(self) -> MatchPhase:
+        if self.active_match is not None:
+            return self.active_match.phase
+        if any(seat.game_joined for seat in self.seats):
+            return MatchPhase.READY
+        return MatchPhase.LOBBY
 
     def is_full(self) -> bool:
         return self.occupied_count >= self.definition.seat_count
@@ -88,6 +135,9 @@ class GameTable:
         names = ",".join(self.nicknames())
         return f"{self.table_id}|{names}"
 
+    def game_joined_count(self) -> int:
+        return sum(1 for seat in self.seats if seat.game_joined)
+
 
 @dataclass(slots=True, frozen=True)
 class TableJoinResult:
@@ -105,17 +155,41 @@ class TableLeaveResult:
     room_messages: list[WireEncodable]
 
 
+@dataclass(slots=True, frozen=True)
+class TableJoinGameResult:
+    """Outcome of ``z#jz`` — enter active table game from a seat."""
+
+    table: GameTable
+    seat_index: int
+    started: bool
+    joiner_messages: list[WireEncodable]
+    table_messages: list[WireEncodable]
+    start_messages: list[WireEncodable] = field(default_factory=list)
+
+
+@dataclass(slots=True, frozen=True)
+class TableMoveResult:
+    table: GameTable
+    input: MatchInputResult
+    settled: list[MatchSettleResult] = field(default_factory=list)
+    messages: list[WireEncodable] = field(default_factory=list)
+
+
 class TableService:
-    """Typed in-memory table seats (MVP; durable catalog later)."""
+    """Typed in-memory table seats + active match session (MVP)."""
 
     def __init__(
         self,
         rooms: RoomService,
         *,
         rules_lookup: Callable[[str], MatchRules] | None = None,
+        economy: EconomyService | None = None,
+        settler: MatchSettler | None = None,
     ) -> None:
         self.rooms = rooms
         self.rules_lookup: Callable[[str], MatchRules] = rules_lookup or get_match_rules
+        self.economy = economy or EconomyService(store=MemoryEconomyStore())
+        self.settler = settler or MatchSettler(economy=self.economy)
         self._definitions: dict[int, TableDefinition] = {}
         self._tables: dict[int, GameTable] = {}
         self._by_penguin: dict[int, int] = {}
@@ -127,6 +201,11 @@ class TableService:
     def bind_rules_lookup(self, lookup: Callable[[str], MatchRules] | None) -> None:
         """Point table registration at a trusted module-registry lookup."""
         self.rules_lookup = lookup or get_match_rules
+
+    def bind_economy(self, economy: EconomyService) -> None:
+        """Re-bind coin settle after world economy remount."""
+        self.economy = economy
+        self.settler = MatchSettler(economy=economy)
 
     def register(self, definition: TableDefinition) -> GameTable:
         self._definitions[definition.table_id] = definition
@@ -220,6 +299,9 @@ class TableService:
         ):
             return MatchError(MatchFailureKind.BUSY, wire=WireError.BUSY)
 
+        if table.active_match is not None and table.active_match.phase is MatchPhase.ACTIVE:
+            return MatchError(MatchFailureKind.WRONG_PHASE, wire=WireError.BUSY)
+
         room = self.rooms.room_of(player.penguin_id)
         if room is None or room.ext_id != table.definition.room_ext_id:
             return MatchError(MatchFailureKind.WRONG_ROOM)
@@ -255,6 +337,133 @@ class TableService:
             room_messages=[update_pkt],
         )
 
+    async def join_table_game(self, session: Session) -> TableJoinGameResult | MatchError:
+        """``z#jz`` — move from table seat into the active game (Timeline primary)."""
+        player = session.player
+        if player is None:
+            raise RuntimeError("join_table_game requires a bound player")
+
+        table = self.table_of(player.penguin_id)
+        if table is None:
+            return MatchError(MatchFailureKind.NOT_SEATED)
+
+        seat_index = table.seat_of_penguin(player.penguin_id)
+        if seat_index is None:
+            return MatchError(MatchFailureKind.NOT_SEATED)
+
+        if table.active_match is not None and table.active_match.phase is MatchPhase.ACTIVE:
+            return MatchError(MatchFailureKind.WRONG_PHASE, wire=WireError.BUSY)
+
+        seat = table.seats[seat_index]
+        if seat.game_joined:
+            # Idempotent re-ack of seat for late client retries.
+            join_pkt = JoinTableGamePacket(seat_index=seat_index)
+            await session.write(join_pkt)
+            return TableJoinGameResult(
+                table=table,
+                seat_index=seat_index,
+                started=False,
+                joiner_messages=[join_pkt],
+                table_messages=[],
+            )
+
+        seat.game_joined = True
+        player.playing = True
+        player.waddling = False
+
+        join_pkt = JoinTableGamePacket(seat_index=seat_index)
+        update_pkt = UpdateTableGamePacket(seat_index=seat_index, nickname=player.nickname)
+        await session.write(join_pkt)
+        await self._broadcast_table(table, update_pkt, exclude_penguin_id=None)
+
+        started = False
+        start_messages: list[WireEncodable] = []
+        # Timeline Find Four: start once two players have joined the game.
+        if table.game_joined_count() > 1 and table.is_full():
+            start_messages = await self._start_active_match(table)
+            started = True
+
+        return TableJoinGameResult(
+            table=table,
+            seat_index=seat_index,
+            started=started,
+            joiner_messages=[join_pkt],
+            table_messages=[update_pkt],
+            start_messages=start_messages,
+        )
+
+    async def get_game_state(self, session: Session) -> GameStatePacket | MatchError:
+        """``z#gz`` while seated in an active table match."""
+        player = session.player
+        if player is None:
+            return MatchError(MatchFailureKind.NOT_IN_MATCH)
+        table = self.table_of(player.penguin_id)
+        if table is None or table.active_match is None:
+            return MatchError(MatchFailureKind.NOT_IN_MATCH)
+        match = table.active_match
+        if match.phase is not MatchPhase.ACTIVE:
+            return MatchError(MatchFailureKind.NOT_IN_MATCH)
+        room_id = player.room_id if player.room_id is not None else -1
+        cached = match.state.get("_payload")
+        payload: tuple[object, ...] = (
+            cached if isinstance(cached, tuple) else match.rules.wire_state(match.state)
+        )
+        packet = GameStatePacket(room_id=room_id, state=payload)
+        await session.write(packet)
+        return packet
+
+    async def apply_move(self, session: Session, move: str) -> TableMoveResult | MatchError:
+        """``z#zm`` against the active table match rules."""
+        player = session.player
+        if player is None:
+            return MatchError(MatchFailureKind.NOT_IN_MATCH)
+        table = self.table_of(player.penguin_id)
+        if table is None or table.active_match is None:
+            return MatchError(MatchFailureKind.NOT_IN_MATCH)
+        match = table.active_match
+        if match.phase is not MatchPhase.ACTIVE:
+            return MatchError(MatchFailureKind.WRONG_PHASE)
+        seat_index = table.seat_of_penguin(player.penguin_id)
+        if seat_index is None:
+            return MatchError(MatchFailureKind.NOT_IN_MATCH)
+
+        result = match.rules.apply_input(
+            match.state,
+            seat_index=seat_index,
+            penguin_id=player.penguin_id,
+            move=move,
+        )
+        if not result.accepted:
+            return MatchError(result.reason or MatchFailureKind.INVALID_MOVE)
+
+        match.state["_payload"] = result.state_payload
+        room_id = player.room_id if player.room_id is not None else -1
+        move_token = self._move_token_from_args(result.move_args, fallback=move)
+        seat_token = (
+            int(result.move_args[0])
+            if result.move_args and isinstance(result.move_args[0], int)
+            else seat_index
+        )
+        move_pkt = GameMovePacket(
+            room_id=room_id,
+            seat_index=seat_token,
+            move=move_token,
+        )
+        messages: list[WireEncodable] = [move_pkt]
+        await self._broadcast_table(table, move_pkt)
+
+        settled: list[MatchSettleResult] = []
+        if result.finished:
+            settled, settle_messages = await self._settle_and_reset(table, result.scores)
+            messages.extend(settle_messages)
+
+        return TableMoveResult(
+            table=table,
+            input=result,
+            settled=settled,
+            messages=messages,
+        )
+
     async def leave_table(
         self,
         session: Session,
@@ -286,8 +495,19 @@ class TableService:
             self._by_penguin.pop(player.penguin_id, None)
             return MatchError(MatchFailureKind.NOT_SEATED)
 
+        # Mid-match leave → forfeit (Timeline ``leaveGame`` / Houdini ``cz`` + reset).
+        if table.active_match is not None and table.active_match.phase is MatchPhase.ACTIVE:
+            await self._forfeit_participant(table, session, seat_index)
+            return TableLeaveResult(
+                table=table,
+                seat_index=seat_index,
+                messages_to_leaver=[],
+                room_messages=[],
+            )
+
         table.seats.pop(seat_index)
         player.table_id = None
+        player.playing = False
         self._by_penguin.pop(player.penguin_id, None)
 
         room_id = table.host_room_internal_id or (player.room_id or -1)
@@ -327,12 +547,140 @@ class TableService:
         """Clear table seat on world disconnect (room leave path also calls leave)."""
         await self.leave_table(session, notify=True)
 
+    async def _start_active_match(self, table: GameTable) -> list[WireEncodable]:
+        definition = WaddleDefinition(
+            waddle_id=table.table_id,
+            room_ext_id=table.definition.room_ext_id,
+            seat_count=table.definition.seat_count,
+            kind=MatchKind.TABLE,
+            arena_ext_id=None,
+            rules_key=table.rules_key,
+        )
+        match = Match.from_definition(definition, rules=table.rules)
+        match.host_room_internal_id = table.host_room_internal_id
+        for index, seat in enumerate(table.seats):
+            if index >= len(match.seats):
+                break
+            match.seats[index].occupant = Participant.from_session(seat.session)
+            if seat.session.player is not None:
+                seat.session.player.playing = True
+
+        match.state = match.rules.initial_state(table.definition.seat_count)
+        match.state["_payload"] = match.rules.wire_state(match.state)
+        match.phase = MatchPhase.ACTIVE
+        table.active_match = match
+
+        start_pkt = StartTableGamePacket(game_name=table_game_wire_name(table.rules_key))
+        await self._broadcast_table(table, start_pkt)
+        return [start_pkt]
+
+    async def _forfeit_participant(
+        self,
+        table: GameTable,
+        session: Session,
+        seat_index: int,
+    ) -> None:
+        match = table.active_match
+        player = session.player
+        if match is None or player is None:
+            return
+        result = match.rules.forfeit(
+            match.state,
+            seat_index=seat_index,
+            penguin_id=player.penguin_id,
+        )
+        match.state["_payload"] = result.state_payload
+        close_pkt = CloseTableGamePacket(nickname=player.nickname)
+        await self._broadcast_table(table, close_pkt)
+        await self._settle_and_reset(table, result.scores)
+
+    async def _settle_and_reset(
+        self,
+        table: GameTable,
+        seat_scores: Mapping[int, int],
+    ) -> tuple[list[MatchSettleResult], list[WireEncodable]]:
+        match = table.active_match
+        if match is None:
+            return [], []
+        match.phase = MatchPhase.SETTLE
+
+        by_index: list[Participant] = []
+        for seat in match.seats:
+            if seat.occupant is None:
+                by_index.append(Participant(penguin_id=None, nickname="", is_npc=True))
+            else:
+                by_index.append(seat.occupant)
+
+        settled = await self.settler.settle_scores(seat_scores, by_index)
+        messages: list[WireEncodable] = []
+        coins_by_penguin = {row.penguin_id: row.coins for row in settled}
+
+        for seat in match.seats:
+            occupant = seat.occupant
+            if occupant is None or occupant.session is None or occupant.penguin_id is None:
+                continue
+            player = occupant.session.player
+            room_id = player.room_id if player is not None and player.room_id is not None else -1
+            coins = coins_by_penguin.get(occupant.penguin_id, 0)
+            over = GameOverPacket(room_id=room_id, coins=coins)
+            messages.append(over)
+            await occupant.session.write(over)
+
+        await self._reset_table(table)
+        return settled, messages
+
+    async def _reset_table(self, table: GameTable) -> None:
+        """Clear seats + active match after settle / forfeit (stay in host room)."""
+        room_id = table.host_room_internal_id or -1
+        for seat in list(table.seats):
+            self._by_penguin.pop(seat.penguin_id, None)
+            if seat.session.player is not None:
+                seat.session.player.table_id = None
+                seat.session.player.playing = False
+                seat.session.player.waddling = False
+        table.seats.clear()
+        table.active_match = None
+        room = self.rooms.get_by_internal(room_id)
+        if room is not None:
+            await self.rooms.broadcast(room, self.update_table_packet(table, room_id))
+
+    async def _broadcast_table(
+        self,
+        table: GameTable,
+        packet: WireEncodable,
+        *,
+        exclude_penguin_id: int | None = None,
+    ) -> None:
+        for seat in table.seats:
+            if exclude_penguin_id is not None and seat.penguin_id == exclude_penguin_id:
+                continue
+            await seat.session.write(packet)
+
+    @staticmethod
+    def _move_token_from_args(
+        move_args: tuple[object, ...],
+        *,
+        fallback: str,
+    ) -> str | int | tuple[object, ...]:
+        extras = move_args[1:]
+        if len(extras) == 0:
+            return fallback
+        if len(extras) == 1:
+            raw = extras[0]
+            if isinstance(raw, (str, int)) and not isinstance(raw, bool):
+                return raw
+            return fallback
+        return extras
+
 
 __all__ = [
     "GameTable",
     "TableDefinition",
+    "TableJoinGameResult",
     "TableJoinResult",
     "TableLeaveResult",
+    "TableMoveResult",
     "TableSeat",
     "TableService",
+    "table_game_wire_name",
 ]

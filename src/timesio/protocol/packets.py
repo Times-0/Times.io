@@ -354,13 +354,19 @@ class GameStatePacket(XtPacket):
 
 
 class GameMovePacket(XtPacket):
-    """Authoritative move broadcast: ``%xt%zm%<room>%<seat>%<move>%``."""
+    """Authoritative move broadcast: ``%xt%zm%<room>%<seat>%<move…>%``.
+
+    ``move`` may be a single token or a tuple of tokens (Find Four ``col,row``;
+    Mancala pit + flag).
+    """
 
     room_id: int
     seat_index: int
-    move: str | int
+    move: str | int | tuple[object, ...]
 
     def parts(self) -> tuple[object, ...]:
+        if isinstance(self.move, tuple):
+            return ("zm", self.room_id, self.seat_index, *self.move)
         return ("zm", self.room_id, self.seat_index, self.move)
 
 
@@ -426,6 +432,53 @@ class GetTablesPacket(XtPacket):
 
     def parts(self) -> tuple[object, ...]:
         return ("gt", self.room_id, *self.entries)
+
+
+class JoinTableGamePacket(XtPacket):
+    """Table active-game join ack: ``%xt%jz%<seat>%`` (0-based seat).
+
+    Clean-room: Timeline table ``jz`` seat index + MIT Houdini Connect Four
+    ``jz`` seat_id (not Card-Jitsu's nick/color/belt form).
+    """
+
+    seat_index: int
+
+    def parts(self) -> tuple[object, ...]:
+        return ("jz", self.seat_index)
+
+
+class UpdateTableGamePacket(XtPacket):
+    """Table active-game seat announce: ``%xt%uz%<seat>%<nickname>%``."""
+
+    seat_index: int
+    nickname: str
+
+    def parts(self) -> tuple[object, ...]:
+        return ("uz", self.seat_index, self.nickname)
+
+
+class StartTableGamePacket(XtPacket):
+    """Table game start: ``%xt%sz%<name>%`` (Timeline Find Four name token).
+
+    Houdini emits a bare ``sz``; Timeline primary uses the game name
+    (``FindFour``). Empty ``game_name`` yields bare ``sz``.
+    """
+
+    game_name: str = "FindFour"
+
+    def parts(self) -> tuple[object, ...]:
+        if self.game_name:
+            return ("sz", self.game_name)
+        return ("sz",)
+
+
+class CloseTableGamePacket(XtPacket):
+    """Table opponent-left / forfeit close: ``%xt%cz%<nickname>%``."""
+
+    nickname: str
+
+    def parts(self) -> tuple[object, ...]:
+        return ("cz", self.nickname)
 
 
 # --- Puffle (single-form outbound; inbound is ``p#…``) ---

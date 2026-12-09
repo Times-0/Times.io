@@ -77,7 +77,7 @@ def test_gravity_drop_and_vertical_win() -> None:
     assert state["winner_seat"] == 0
     assert win.scores[0] == FIND_FOUR_WIN_SCORE
     assert win.scores[1] == FIND_FOUR_LOSS_SCORE
-    assert win.move_args == (0, "0,2")
+    assert win.move_args == (0, 0, 2)
 
     after = rules.apply_input(state, seat_index=1, penguin_id=2, move="2")
     assert after.accepted is False

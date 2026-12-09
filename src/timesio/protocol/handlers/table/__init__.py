@@ -4,6 +4,7 @@ Shared category body types live here; per-opcode handlers stay in sibling module
 
 Opcode discovery (clean-room; no GPL Timeline copy):
 MIT Houdini ``XTPacket('a', 'jt'|'lt'|'gt')`` — AS2 and AS3 share the opcodes.
+Active Find Four play uses ``z#jz`` / ``zm`` / ``gz`` (waddle category).
 """
 
 from __future__ import annotations

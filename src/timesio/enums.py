@@ -365,11 +365,12 @@ class WaddleAction(XtAction):
 
     Lobby seats + active match moves share this category with solo mini-game
     score / leave stubs (MIT Houdini ``zo``; leave-game ``lz`` from the
-    project behavior inventory). EPF mission entry stubs also land here:
-    Spy Drills ``zr`` / ``zc`` and medal-stamp check ``epfsf``. Card-Jitsu mat
-    entry stubs also land here: matchmaking ``jmm`` / ``lmm``, Sensei ``jsen``,
-    igloo mat ``gwcj`` (MIT Houdini ``XTPacket(..., ext='z')``). AS2 and AS3
-    share these opcodes.
+    project behavior inventory). Table active-game entry ``jz`` (Find Four /
+    Mancala / Treasure Hunt) also lands here — seat join stays on ``a#jt``.
+    EPF mission entry stubs also land here: Spy Drills ``zr`` / ``zc`` and
+    medal-stamp check ``epfsf``. Card-Jitsu mat entry stubs also land here:
+    matchmaking ``jmm`` / ``lmm``, Sensei ``jsen``, igloo mat ``gwcj``
+    (MIT Houdini ``XTPacket(..., ext='z')``). AS2 and AS3 share these opcodes.
     """
 
     JOIN_WADDLE = "jw"
@@ -377,6 +378,7 @@ class WaddleAction(XtAction):
     GET_WADDLE = "gw"
     GET_GAME = "gz"
     SEND_MOVE = "zm"
+    JOIN_TABLE_GAME = "jz"
     GAME_OVER = "zo"
     LEAVE_GAME = "lz"
     GET_SPY_DRILLS = "zr"
@@ -403,7 +405,8 @@ class TableAction(XtAction):
     """Table-seat category (`a#`) — join / leave / get room game tables.
 
     Clean-room: MIT Houdini ``XTPacket('a', 'jt'|'lt'|'gt')`` (not Timeline GPL).
-    AS2 and AS3 share the opcodes. Game rules stay deferred; this surface is seats only.
+    AS2 and AS3 share the opcodes. Active play uses ``z#jz`` / ``zm`` / ``gz``
+    (see :class:`WaddleAction`); this surface is seat population only.
     """
 
     JOIN_TABLE = "jt"

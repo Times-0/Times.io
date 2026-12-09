@@ -245,7 +245,7 @@ class FindFourMatchRules:
                 accepted=True,
                 finished=True,
                 state_payload=self.wire_state(state),
-                move_args=(seat_index, f"{column},{row}"),
+                move_args=(seat_index, column, row),
                 scores=scores,
             )
 
@@ -262,7 +262,7 @@ class FindFourMatchRules:
                 accepted=True,
                 finished=True,
                 state_payload=self.wire_state(state),
-                move_args=(seat_index, f"{column},{row}"),
+                move_args=(seat_index, column, row),
                 scores=scores,
             )
 
@@ -271,7 +271,7 @@ class FindFourMatchRules:
             accepted=True,
             finished=False,
             state_payload=self.wire_state(state),
-            move_args=(seat_index, f"{column},{row}"),
+            move_args=(seat_index, column, row),
             scores={0: 0, 1: 0},
         )
 

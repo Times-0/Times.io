@@ -165,9 +165,10 @@ class WorldEngine:
             self.matchmaking.bind_world(self.world_id)
 
         if self.tables is None:
-            self.tables = TableService(rooms=self.rooms)
+            self.tables = TableService(rooms=self.rooms, economy=self.economy)
         else:
             self.tables.bind_rooms(self.rooms)
+            self.tables.bind_economy(self.economy)
         # Builtin tables seed after ``extensions`` wires ``rules_lookup``.
 
         if self.games is None:
