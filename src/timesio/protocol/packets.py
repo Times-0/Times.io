@@ -458,10 +458,10 @@ class UpdateTableGamePacket(XtPacket):
 
 
 class StartTableGamePacket(XtPacket):
-    """Table game start: ``%xt%sz%<name>%`` (Timeline Find Four name token).
+    """Table game start: ``%xt%sz%<name>%`` (Timeline name token).
 
     Houdini emits a bare ``sz``; Timeline primary uses the game name
-    (``FindFour``). Empty ``game_name`` yields bare ``sz``.
+    (``FindFour``, ``Mancala``, …). Empty ``game_name`` yields bare ``sz``.
     """
 
     game_name: str = "FindFour"
