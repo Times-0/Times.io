@@ -111,6 +111,7 @@ class SoloGameRulesKey(StrEnum):
     HYDRO_HOPPER = "hydro_hopper"
     ICE_FISHING = "ice_fishing"
     CART_SURFER = "cart_surfer"
+    THIN_ICE = "thin_ice"
 
 
 class BeanCountersMode(StrEnum):
@@ -283,6 +284,25 @@ class CartSurferStampKind(StrEnum):
     FLIP_MANIA = "flip_mania"  # Flip 20 times in a row without crashing (224)
     ULTIMATE_DUO = "ultimate_duo"  # Perform 20 tricks with your puffle (226)
     CART_MASTER = "cart_master"  # Earn 350 coins in one game (210)
+
+
+class ThinIceStampKind(StrEnum):
+    """Classic Disney Thin Ice stamp kinds (wiki + Timeline group 16).
+
+    Timeline ``games.json`` binds Thin Ice ``stamp_group_id`` **16**; crumb
+    stamp ids 63–71. Times.io maps these kinds onto that group for settle
+    doubling / ``zo`` fields.
+    """
+
+    ONE_COIN_BAG = "one_coin_bag"  # Collect 1 coin bag (63)
+    THREE_COIN_BAGS = "three_coin_bags"  # Collect 3 coin bags (64)
+    SIX_COIN_BAGS = "six_coin_bags"  # Collect 6 coin bags (65)
+    ICED_TREASURE = "iced_treasure"  # Find the hidden treasure room (66)
+    TEN_COIN_BAGS = "ten_coin_bags"  # Collect 10 coin bags (67)
+    ICE_BONUS = "ice_bonus"  # Completely melt 480 ice tiles (68)
+    ICE_TREKKER = "ice_trekker"  # Push all blocks to the correct position (69)
+    ALL_COIN_BAGS = "all_coin_bags"  # Collect all coin bags on every level (70)
+    ICE_MASTER = "ice_master"  # Master all the mazes (71)
 
 
 class FindFourCell(IntEnum):

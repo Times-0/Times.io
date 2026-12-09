@@ -46,7 +46,11 @@ from timesio.domain.games.puffle_roundup import (
 from timesio.domain.games.pufflescape import PUFFLESCAPE
 from timesio.domain.games.smoothie_smash import SMOOTHIE_SMASH
 from timesio.domain.games.system_defender import SYSTEM_DEFENDER_ARCADE
-from timesio.domain.games.thin_ice import THIN_ICE
+from timesio.domain.games.thin_ice import (
+    THIN_ICE,
+    THIN_ICE_RULES,
+    ThinIceRules,
+)
 
 BUILTIN_MINI_GAMES: tuple[MiniGameDefinition, ...] = (
     BEAN_COUNTERS,
@@ -104,4 +108,6 @@ __all__ = [
     "SMOOTHIE_SMASH",
     "SYSTEM_DEFENDER_ARCADE",
     "THIN_ICE",
+    "THIN_ICE_RULES",
+    "ThinIceRules",
 ]

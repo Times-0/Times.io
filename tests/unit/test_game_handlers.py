@@ -234,7 +234,17 @@ async def test_thin_ice_join_score_divide_as2_as3(capability: Capability) -> Non
         ),
         deps,
     )
-    assert GameOverPacket(room_id=909, coins=6).encode() in session.outbound
+    assert (
+        GameOverPacket(
+            room_id=909,
+            coins=6,
+            recent_stamp_ids="",
+            stamps_collected=0,
+            stamps_total=9,
+            total_stamps=0,
+        ).encode()
+        in session.outbound
+    )
     assert engine.economy is not None
     assert await engine.economy.balance(1) == 6
 
