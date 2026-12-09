@@ -110,6 +110,7 @@ class SoloGameRulesKey(StrEnum):
     PUFFLE_ROUNDUP = "puffle_roundup"
     HYDRO_HOPPER = "hydro_hopper"
     ICE_FISHING = "ice_fishing"
+    CART_SURFER = "cart_surfer"
 
 
 class BeanCountersMode(StrEnum):
@@ -237,6 +238,51 @@ class IceFishingStampKind(StrEnum):
     FLY_FISHER = "fly_fisher"  # Catch 63 fish in under 5 minutes
     PRIZE_MULLET = "prize_mullet"  # Capture Mullet
     ACE_ANGLER = "ace_angler"  # 15 gray + Mullet, no worm lost
+
+
+class CartSurferTrick(StrEnum):
+    """Cart Surfer trick kinds (wiki + Timeline Mine cart stunts).
+
+    Left/right variants are distinct for Trick Master (14 non-Jump tricks).
+    """
+
+    JUMP = "jump"  # 0 points; not counted for Trick Master
+    SURF_JUMP = "surf_jump"
+    TURN_LEFT = "turn_left"
+    TURN_RIGHT = "turn_right"
+    SURF_TURN_LEFT = "surf_turn_left"  # duration-scaled
+    SURF_TURN_RIGHT = "surf_turn_right"
+    CART_GRIND_LEFT = "cart_grind_left"  # duration-scaled; no repeat-halving
+    CART_GRIND_RIGHT = "cart_grind_right"
+    SPIN_LEFT = "spin_left"
+    SPIN_RIGHT = "spin_right"
+    LEAP = "leap"
+    CART_SLAM = "cart_slam"
+    FLIP = "flip"
+    HANDSTAND = "handstand"
+    RUN_ON_TRACKS = "run_on_tracks"
+
+
+class CartSurferStampKind(StrEnum):
+    """Classic Disney Cart Surfer stamp kinds (wiki + Timeline group 28).
+
+    Timeline ``games.json`` binds Cart Surfer ``stamp_group_id`` **28**; crumb
+    stamp ids 206–228. Times.io maps these kinds onto that group for settle
+    doubling / ``zo`` fields.
+    """
+
+    GREAT_BALANCE = "great_balance"  # Recover from a wobble (212)
+    CART_PRO = "cart_pro"  # Earn 150 coins in one game (206)
+    MINE_MARVEL = "mine_marvel"  # Perform 10 tricks in the cart (214)
+    MINE_MISSION = "mine_mission"  # Perform 10 tricks out of the cart (216)
+    TRICK_MASTER = "trick_master"  # Perform 14 different tricks (218)
+    PUFFLE_POWER = "puffle_power"  # Recover from a wobble with a puffle (228)
+    CART_EXPERT = "cart_expert"  # Earn 250 coins in one game (208)
+    MINE_GRIND = "mine_grind"  # Grind around 8 corners (220)
+    SURFS_UP = "surfs_up"  # Surf around 8 corners (222)
+    FLIP_MANIA = "flip_mania"  # Flip 20 times in a row without crashing (224)
+    ULTIMATE_DUO = "ultimate_duo"  # Perform 20 tricks with your puffle (226)
+    CART_MASTER = "cart_master"  # Earn 350 coins in one game (210)
 
 
 class FindFourCell(IntEnum):

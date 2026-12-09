@@ -14,7 +14,11 @@ from timesio.domain.games.bean_counters import (
     BeanCountersRules,
 )
 from timesio.domain.games.bits_and_bolts import BITS_AND_BOLTS
-from timesio.domain.games.cart_surfer import CART_SURFER
+from timesio.domain.games.cart_surfer import (
+    CART_SURFER,
+    CART_SURFER_RULES,
+    CartSurferRules,
+)
 from timesio.domain.games.catchin_waves import CATCHIN_WAVES
 from timesio.domain.games.dance_contest import DANCE_CONTEST
 from timesio.domain.games.dj3k import DJ3K
@@ -75,7 +79,9 @@ __all__ = [
     "BUILTIN_MINI_GAMES",
     "BeanCountersRules",
     "CART_SURFER",
+    "CART_SURFER_RULES",
     "CATCHIN_WAVES",
+    "CartSurferRules",
     "DANCE_CONTEST",
     "DJ3K",
     "HYDRO_HOPPER",

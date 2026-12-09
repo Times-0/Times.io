@@ -87,9 +87,19 @@ async def test_join_score_leave_surface_as2_as3(capability: Capability) -> None:
         ).encode()
     )
     await router.dispatch(ConnectionPhase.WORLD, zo_pkt, deps)
-    assert GameOverPacket(room_id=905, coins=42).encode() in session.outbound
+    assert (
+        GameOverPacket(
+            room_id=905,
+            coins=4,
+            recent_stamp_ids="",
+            stamps_collected=0,
+            stamps_total=12,
+            total_stamps=0,
+        ).encode()
+        in session.outbound
+    )
     assert engine.economy is not None
-    assert await engine.economy.balance(1) == 42
+    assert await engine.economy.balance(1) == 4
 
     session.outbound.clear()
     lz_pkt = decode_packet(

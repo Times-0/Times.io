@@ -96,7 +96,7 @@ async def test_seed_registers_builtin_arcade_rooms() -> None:
 
 
 @pytest.mark.asyncio
-async def test_enter_score_leave_cart_surfer_raw_coins() -> None:
+async def test_enter_score_leave_cart_surfer_divide_by_ten() -> None:
     engine = WorldEngine(world_id="1", capacity=50)
     assert engine.games is not None
     store = engine.economy.store if engine.economy is not None else None
@@ -111,14 +111,14 @@ async def test_enter_score_leave_cart_surfer_raw_coins() -> None:
     assert session.player.playing is True
     assert engine.rooms.room_of(1) is engine.rooms.get_by_ext(905)
     assert entered.session.return_ext_id == 100
+    assert entered.session.definition == CART_SURFER
 
     session.outbound.clear()
     scored = await engine.games.score(session, 80)
     assert not isinstance(scored, MatchError)
-    assert scored.coins == 80  # raw_score mode
-    assert await engine.economy.balance(1) == 80  # type: ignore[union-attr]
-    assert any(p.startswith("%xt%zo%") for p in session.outbound)
-    assert "%xt%zo%" in session.outbound[0] or session.outbound[0].startswith("%xt%zo%")
+    assert scored.coins == 8  # Timeline round(score/10)
+    assert await engine.economy.balance(1) == 8  # type: ignore[union-attr]
+    assert scored.packet.encode() == "%xt%zo%905%8%%0%12%0%"
 
     left = await engine.games.leave(session, restore_room=True)
     assert left.session is not None
