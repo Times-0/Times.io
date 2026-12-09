@@ -183,19 +183,26 @@ def test_wire_state_shape() -> None:
 
 
 def test_registry_exposes_find_four_and_stub_default() -> None:
+    from timesio.domain.extensions import unwrap_match_rules
+
     registry = build_default_module_registry(freeze=True)
     assert registry.has_match_rules(MatchRulesKey.FIND_FOUR.value)
     assert registry.has_match_rules(MatchRulesKey.STUB.value)
     assert "timesio.match.rules.find_four" in registry.module_ids()
     assert isinstance(
-        registry.get_match_rules(MatchRulesKey.FIND_FOUR.value),
+        unwrap_match_rules(registry.get_match_rules(MatchRulesKey.FIND_FOUR.value)),
         FindFourMatchRules,
     )
     assert isinstance(registry.get_match_rules("missing"), StubMatchRules)
-    assert isinstance(get_match_rules(MatchRulesKey.FIND_FOUR.value), FindFourMatchRules)
+    assert isinstance(
+        unwrap_match_rules(get_match_rules(MatchRulesKey.FIND_FOUR.value)),
+        FindFourMatchRules,
+    )
 
 
 def test_coffee_shop_tables_bind_find_four() -> None:
+    from timesio.domain.extensions import unwrap_match_rules
+
     engine = WorldEngine(world_id="1", capacity=20)
     assert engine.tables is not None
     for table_id in (1, 2):
@@ -203,16 +210,18 @@ def test_coffee_shop_tables_bind_find_four() -> None:
         assert table is not None
         assert table.definition.rules_key == MatchRulesKey.FIND_FOUR.value
         assert table.rules_key == MatchRulesKey.FIND_FOUR.value
-        assert isinstance(table.rules, FindFourMatchRules)
+        assert isinstance(unwrap_match_rules(table.rules), FindFourMatchRules)
 
 
 def test_default_waddle_still_stub() -> None:
+    from timesio.domain.extensions import unwrap_match_rules
+
     engine = WorldEngine(world_id="1", capacity=20)
     assert engine.matches is not None
     match = engine.matches.get(1)
     assert match is not None
     assert match.definition.rules_key == MatchRulesKey.STUB.value
-    assert isinstance(match.rules, StubMatchRules)
+    assert isinstance(unwrap_match_rules(match.rules), StubMatchRules)
 
 
 @pytest.mark.asyncio

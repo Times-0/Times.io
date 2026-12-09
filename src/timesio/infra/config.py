@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from pydantic import AfterValidator, Field, TypeAdapter
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from timesio.domain.plugin_config import PluginConfig, resolve_plugin_config
 from timesio.enums import (
     ClientMode,
     ModerationTimeoutPolicy,
@@ -131,6 +132,16 @@ class Settings(BaseSettings):
     admin_rate_limit_algorithm: RateLimitAlgorithm = RateLimitAlgorithm.TOKEN_BUCKET
     admin_rate_limit_fail_policy: RateLimitFailPolicy = RateLimitFailPolicy.FAIL_CLOSED
 
+    # Trusted in-tree plugin enable/list (TI-65). Catalog keys only — no path import.
+    plugin_config_path: str | None = Field(
+        default=None,
+        description="Optional TOML (or YAML if PyYAML installed) plugin enable/list path",
+    )
+    plugin_modules: str = Field(
+        default="",
+        description="CSV of in-tree catalog keys to enable (e.g. 'echo'); merges over file",
+    )
+
     def allowed_login_arenas(self) -> frozenset[str]:
         return frozenset(part.strip() for part in self.login_arenas.split(",") if part.strip())
 
@@ -139,3 +150,10 @@ class Settings(BaseSettings):
 
     def validated_redis_url(self) -> str:
         return _redis_adapter.validate_python(self.redis_url)
+
+    def resolved_plugin_config(self) -> PluginConfig:
+        """Merge ``plugin_config_path`` + ``plugin_modules`` into a PluginConfig."""
+        return resolve_plugin_config(
+            path=self.plugin_config_path,
+            modules_csv=self.plugin_modules,
+        )

@@ -147,8 +147,10 @@ def test_deal_stub_and_forfeit() -> None:
 
 
 def test_registry_and_dojo_mat_bind() -> None:
+    from timesio.domain.extensions import unwrap_match_rules
+
     registry = build_default_module_registry()
-    rules = registry.get_match_rules(MatchRulesKey.CARD_JITSU.value)
+    rules = unwrap_match_rules(registry.get_match_rules(MatchRulesKey.CARD_JITSU.value))
     assert isinstance(rules, CardJitsuMatchRules)
     assert not isinstance(rules, StubMatchRules)
     assert get_match_rules(MatchRulesKey.CARD_JITSU.value)  # fallback path still works
@@ -160,7 +162,7 @@ def test_registry_and_dojo_mat_bind() -> None:
     assert mat is not None
     assert mat.definition.rules_key == MatchRulesKey.CARD_JITSU.value
     assert mat.definition.room_ext_id == 320
-    assert isinstance(mat.rules, CardJitsuMatchRules)
+    assert isinstance(unwrap_match_rules(mat.rules), CardJitsuMatchRules)
 
 
 async def test_match_service_apply_pick_through_card_rules() -> None:

@@ -25,6 +25,9 @@ def test_defaults() -> None:
     assert settings.chat_enabled is True
     assert settings.chat_moderation_timeout_policy is ModerationTimeoutPolicy.FAIL_OPEN
     assert settings.chat_llm_url is None
+    assert settings.plugin_config_path is None
+    assert settings.plugin_modules == ""
+    assert settings.resolved_plugin_config().enabled_keys() == ()
 
 
 def test_rejects_bad_dsn_schemes() -> None:

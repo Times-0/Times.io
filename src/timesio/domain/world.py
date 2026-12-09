@@ -38,6 +38,7 @@ from timesio.domain.ninja import NinjaService
 from timesio.domain.object_store import MemoryObjectStore, ObjectStorePort
 from timesio.domain.party import PartyService
 from timesio.domain.player import PlayerRuntime
+from timesio.domain.plugin_config import PluginConfig
 from timesio.domain.presence import PresenceService
 from timesio.domain.puffle import PuffleService
 from timesio.domain.redeem import RedeemService
@@ -82,6 +83,7 @@ class WorldEngine:
     matchmaking: MatchmakingBridge | None = None
     event_bus: EventBusPort | None = None
     extensions: ModuleRegistry | None = None
+    plugin_config: PluginConfig | None = None
     seed_builtin_waddles: bool = True
     tables: TableService | None = None
     seed_builtin_tables: bool = True
@@ -198,6 +200,7 @@ class WorldEngine:
                 economy=self.economy,
                 commands=self.chat.commands,
                 mod_tools=self.mod_tools,
+                plugin_config=self.plugin_config,
             )
         else:
             if self.extensions.commands is None and self.chat is not None:
