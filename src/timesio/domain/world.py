@@ -17,6 +17,7 @@ from timesio.domain.ignore import IgnoreService
 from timesio.domain.inventory import InventoryService
 from timesio.domain.mail import MailService
 from timesio.domain.match import MatchService, MatchSettler
+from timesio.domain.matchmaking import MatchmakingBridge
 from timesio.domain.moderation_tools import ModerationToolsService
 from timesio.domain.music import MusicTrackService
 from timesio.domain.ninja import NinjaService
@@ -63,6 +64,7 @@ class WorldEngine:
     chat: ChatService | None = None
     chat_moderation: ChatModerationService | None = None
     matches: MatchService | None = None
+    matchmaking: MatchmakingBridge | None = None
     seed_builtin_waddles: bool = True
     tables: TableService | None = None
     seed_builtin_tables: bool = True
@@ -125,6 +127,15 @@ class WorldEngine:
             self.matches.settler = MatchSettler(economy=self.economy)
         if self.seed_builtin_waddles:
             self.matches.seed_default_waddles()
+
+        if self.matchmaking is None:
+            self.matchmaking = MatchmakingBridge(
+                matches=self.matches,
+                world_id=self.world_id,
+            )
+        else:
+            self.matchmaking.bind_matches(self.matches)
+            self.matchmaking.bind_world(self.world_id)
 
         if self.tables is None:
             self.tables = TableService(rooms=self.rooms)

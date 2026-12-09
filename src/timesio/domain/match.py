@@ -432,6 +432,10 @@ class MatchService:
     def get(self, waddle_id: int) -> Match | None:
         return self._matches.get(waddle_id)
 
+    def iter_matches(self) -> list[Match]:
+        """Stable snapshot of live match instances (lobby + active)."""
+        return [self._matches[key] for key in sorted(self._matches)]
+
     def match_of(self, penguin_id: int) -> Match | None:
         waddle_id = self._by_penguin.get(penguin_id)
         if waddle_id is None:
@@ -609,9 +613,7 @@ class MatchService:
         already_here = self._by_penguin.get(player.penguin_id) == waddle_id
 
         # Already in this match (lobby seat or active arena): ack ``jx`` only.
-        if already_here and (
-            player.waddling or player.playing or match.phase is MatchPhase.ACTIVE
-        ):
+        if already_here and (player.waddling or player.playing or match.phase is MatchPhase.ACTIVE):
             allowed_ext = {definition.room_ext_id}
             if definition.arena_ext_id is not None:
                 allowed_ext.add(definition.arena_ext_id)

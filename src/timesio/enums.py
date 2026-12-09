@@ -85,6 +85,31 @@ class MatchFailureKind(StrEnum):
     SCORE_REJECTED = "score_rejected"
 
 
+class MatchmakingTicketStatus(StrEnum):
+    """Lifecycle of a deferred matchmaking-cluster ticket."""
+
+    QUEUED = "queued"
+    MATCHED = "matched"
+    CANCELLED = "cancelled"
+    EXPIRED = "expired"
+
+
+class MatchmakingEventKind(StrEnum):
+    """Events emitted by the in-memory matchmaking cluster stub."""
+
+    TICKET_ENQUEUED = "ticket_enqueued"
+    TICKET_CANCELLED = "ticket_cancelled"
+    MATCH_FORMED = "match_formed"
+    ASSIGNMENT_PUBLISHED = "assignment_published"
+
+
+class MatchmakingBusTopic(StrEnum):
+    """Thin pub/sub topics for matchmaking signals (not Kafka/NATS)."""
+
+    TICKETS = "matchmaking.tickets"
+    ASSIGNMENTS = "matchmaking.assignments"
+
+
 class PacketKind(StrEnum):
     XML = "xml"
     XT = "xt"

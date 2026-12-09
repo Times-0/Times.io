@@ -94,6 +94,18 @@ from timesio.domain.match import (
     StubMatchRules,
     WaddleDefinition,
 )
+from timesio.domain.matchmaking import (
+    MatchAssignment,
+    MatchmakingBridge,
+    MatchmakingBusMessage,
+    MatchmakingEnqueueRequest,
+    MatchmakingError,
+    MatchmakingEvent,
+    MatchmakingTicket,
+    MatchPartyMember,
+    MemoryMatchmaker,
+    MemoryMatchmakingBus,
+)
 from timesio.domain.moderation_tools import ModerationToolResult, ModerationToolsService
 from timesio.domain.ninja import (
     FIRE_LEVELS,
@@ -227,8 +239,18 @@ __all__ = [
     "MailService",
     "MailboxCounts",
     "Match",
+    "MatchAssignment",
     "MatchService",
     "MatchSettler",
+    "MatchmakingBridge",
+    "MatchmakingBusMessage",
+    "MatchmakingEnqueueRequest",
+    "MatchmakingError",
+    "MatchmakingEvent",
+    "MatchmakingTicket",
+    "MatchPartyMember",
+    "MemoryMatchmaker",
+    "MemoryMatchmakingBus",
     "MiniGameDefinition",
     "MiniGameEnterResult",
     "MiniGameLeaveResult",
