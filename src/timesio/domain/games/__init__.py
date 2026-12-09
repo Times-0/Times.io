@@ -12,6 +12,7 @@ from timesio.domain.games.bean_counters import BEAN_COUNTERS
 from timesio.domain.games.bits_and_bolts import BITS_AND_BOLTS
 from timesio.domain.games.cart_surfer import CART_SURFER
 from timesio.domain.games.catchin_waves import CATCHIN_WAVES
+from timesio.domain.games.dance_contest import DANCE_CONTEST
 from timesio.domain.games.dj3k import DJ3K
 from timesio.domain.games.hydro_hopper import HYDRO_HOPPER
 from timesio.domain.games.ice_fishing import ICE_FISHING
@@ -22,6 +23,7 @@ from timesio.domain.games.puffle_launch import PUFFLE_LAUNCH
 from timesio.domain.games.puffle_roundup import PUFFLE_ROUNDUP
 from timesio.domain.games.pufflescape import PUFFLESCAPE
 from timesio.domain.games.smoothie_smash import SMOOTHIE_SMASH
+from timesio.domain.games.system_defender import SYSTEM_DEFENDER_ARCADE
 from timesio.domain.games.thin_ice import THIN_ICE
 
 BUILTIN_MINI_GAMES: tuple[MiniGameDefinition, ...] = (
@@ -41,6 +43,8 @@ BUILTIN_MINI_GAMES: tuple[MiniGameDefinition, ...] = (
     SMOOTHIE_SMASH,
     BITS_AND_BOLTS,
     PUFFLESCAPE,
+    DANCE_CONTEST,
+    SYSTEM_DEFENDER_ARCADE,
 )
 
 __all__ = [
@@ -50,6 +54,7 @@ __all__ = [
     "BUILTIN_MINI_GAMES",
     "CART_SURFER",
     "CATCHIN_WAVES",
+    "DANCE_CONTEST",
     "DJ3K",
     "HYDRO_HOPPER",
     "ICE_FISHING",
@@ -61,5 +66,6 @@ __all__ = [
     "PUFFLE_ROUNDUP",
     "PUFFLESCAPE",
     "SMOOTHIE_SMASH",
+    "SYSTEM_DEFENDER_ARCADE",
     "THIN_ICE",
 ]
