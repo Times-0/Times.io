@@ -3,7 +3,7 @@
 Beyond Sensei ``ni#`` rank/card queries ([#31](https://github.com/Times-0/Times.io/pull/31)):
 typed ``z#jmm`` / ``lmm`` / ``jsen`` / ``gwcj`` surfaces that bind temporary
 waddles to :class:`~timesio.domain.match_rules.card_jitsu.CardJitsuMatchRules`
-(color-bank win conditions; deal/power engines still deferred).
+(color-bank win + deal/hand + power-card effects; Fire/Water/Snow boards deferred).
 
 Dojo Court mats ``310–313`` live on :class:`~timesio.domain.table.TableService`
 (same ``jt`` → ``jz`` → ``sz`` → ``zm`` loop as Find Four / Mancala). Temporary

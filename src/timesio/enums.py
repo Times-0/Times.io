@@ -174,6 +174,35 @@ class CardJitsuMoveKind(StrEnum):
     POWER = "power"
 
 
+class CardJitsuPowerId(IntEnum):
+    """Classic Card-Jitsu power-card effect ids (client / wiki contract).
+
+    Timing: ``on_played`` effects resolve when the card is thrown;
+    ``on_scored`` effects resolve only if that seat wins the round.
+    Current-round effects apply before judge; next-round effects arm
+    ``powers`` for the following hand (Houdini ``CardJitsuLogic`` secondary).
+    """
+
+    REVERSE_VALUES = 1
+    OWN_PLUS_TWO = 2
+    OPPONENT_MINUS_TWO = 3
+    DISCARD_SNOW = 4
+    DISCARD_WATER = 5
+    DISCARD_FIRE = 6
+    DISCARD_RED = 7
+    DISCARD_BLUE = 8
+    DISCARD_GREEN = 9
+    DISCARD_YELLOW = 10
+    DISCARD_ORANGE = 11
+    DISCARD_PURPLE = 12
+    BLOCK_SNOW = 13
+    BLOCK_FIRE = 14
+    BLOCK_WATER = 15
+    WATER_TO_FIRE = 16
+    SNOW_TO_WATER = 17
+    FIRE_TO_SNOW = 18
+
+
 class SledMoveKind(StrEnum):
     """Authoritative move kinds for Sled Racing ``z#zm`` stub tokens."""
 

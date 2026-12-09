@@ -467,6 +467,22 @@ class TableService:
         )
         messages: list[WireEncodable] = [move_pkt]
         await self._broadcast_table(table, move_pkt)
+        for follow in result.follow_up_moves:
+            follow_seat = (
+                int(follow[0])
+                if follow and isinstance(follow[0], int)
+                else seat_token
+            )
+            follow_token = self._move_token_from_args(follow, fallback="")
+            if follow_token == "":
+                continue
+            follow_pkt = GameMovePacket(
+                room_id=room_id,
+                seat_index=follow_seat,
+                move=follow_token,
+            )
+            messages.append(follow_pkt)
+            await self._broadcast_table(table, follow_pkt)
 
         settled: list[MatchSettleResult] = []
         if result.finished:
