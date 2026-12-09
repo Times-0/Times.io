@@ -115,6 +115,7 @@ class SoloGameRulesKey(StrEnum):
     THIN_ICE = "thin_ice"
     PIZZATRON = "pizzatron"
     CATCHIN_WAVES = "catchin_waves"
+    AQUA_GRABBER = "aqua_grabber"
 
 
 class BeanCountersMode(StrEnum):
@@ -440,6 +441,69 @@ class CatchinWavesStampKind(StrEnum):
     MAX_SPIN = "max_spin"  # 10 spin jump (112)
     SHARK = "shark"  # Spot the shark (113)
     SURVIVOR = "survivor"  # Complete Survival Mode (114)
+
+
+class AquaGrabberArea(StrEnum):
+    """Aqua Grabber dive areas (wiki)."""
+
+    CLAM_WATERS = "clam_waters"
+    SODA_SEAS = "soda_seas"
+
+
+class AquaGrabberMission(StrEnum):
+    """Aqua Grabber mission modes unlocked in order (wiki)."""
+
+    MAIN_TREASURE = "main_treasure"
+    RARE_TREASURE = "rare_treasure"
+    NO_LIFE_LOSS = "no_life_loss"
+    TIME_TRIAL = "time_trial"
+    COMPRESSED_AIR = "compressed_air"
+
+
+class AquaGrabberTreasure(StrEnum):
+    """Collectible Aqua Grabber treasures (wiki coin table)."""
+
+    PEARL_SHAPED_ROCK = "pearl_shaped_rock"  # 1 coin (clears without objectives)
+    WHITE_PEARL = "white_pearl"  # 25
+    BLACK_PEARL = "black_pearl"  # 50 (Clam rare)
+    GRAND_PEARL = "grand_pearl"  # 300 (Clam main)
+    CREAM_SODA_BARREL = "cream_soda_barrel"  # 50
+    AMETHYST = "amethyst"  # 600 (Soda main)
+    EMERALD = "emerald"  # 500 (Soda rare; crab path)
+    CRAB_GOLD = "crab_gold"  # 20 each, up to 10 grabs
+    WORM = "worm"  # stamp bait; wiki lists no coin value
+    FLUFFY = "fluffy"  # 200
+    MULLET = "mullet"  # 1000
+
+
+class AquaGrabberStampKind(StrEnum):
+    """Classic Disney Aqua Grabber stamp kinds (wiki + Timeline group 13).
+
+    Timeline ``games.json`` binds Aqua Grabber ``stamp_group_id`` **13**; crumb
+    stamp ids 72–89 and 91–92 (20 stamps). Times.io maps these kinds onto that
+    group for settle doubling / ``zo`` fields.
+    """
+
+    SQUID_SPOTTER = "squid_spotter"  # 72
+    AQUA_PUFFLE = "aqua_puffle"  # 73
+    SODA_SUCCESS = "soda_success"  # 74
+    CLAM_SUCCESS = "clam_success"  # 75
+    SODA_MASTER = "soda_master"  # 76
+    CLAM_MASTER = "clam_master"  # 77
+    GET_FLUFFY = "get_fluffy"  # 78
+    GET_THE_WORM = "get_the_worm"  # 79
+    BUBBLE_CATCH = "bubble_catch"  # 80
+    PEARL_CAPTURE = "pearl_capture"  # 81
+    CLAM_TREASURE = "clam_treasure"  # 82
+    SODA_TREASURE = "soda_treasure"  # 83
+    CLAM_COMPRESS = "clam_compress"  # 84
+    SODA_COMPRESS = "soda_compress"  # 85
+    CLAM_PRESSURE = "clam_pressure"  # 86
+    SODA_PRESSURE = "soda_pressure"  # 87
+    CLAM_TIMER = "clam_timer"  # 88
+    SODA_TIMER = "soda_timer"  # 89
+    CRABS_TREASURE = "crabs_treasure"  # 91
+    MULLET_CAPTURE = "mullet_capture"  # 92
 
 
 class FindFourCell(IntEnum):

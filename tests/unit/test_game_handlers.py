@@ -309,7 +309,6 @@ async def test_jet_pack_join_score_divide_stamp_zo_as2_as3(
 @pytest.mark.parametrize(
     ("room_ext_id", "score", "coins"),
     [
-        (916, 33, 33),  # Aqua Grabber — raw
         (917, 40, 40),  # Paint By Letters book 1 — raw
         (918, 22, 22),  # Paint By Letters book 2 — raw
         (919, 28, 28),  # Paint By Letters book 3 — raw
@@ -317,7 +316,7 @@ async def test_jet_pack_join_score_divide_stamp_zo_as2_as3(
         (950, 45, 45),  # System Defender arcade — raw (medals stay f#epfgrantreward)
     ],
 )
-async def test_aqua_paint_join_score_raw_as2_as3(
+async def test_paint_dance_defender_join_score_raw_as2_as3(
     capability: Capability,
     room_ext_id: int,
     score: int,
