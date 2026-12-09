@@ -114,6 +114,7 @@ class SoloGameRulesKey(StrEnum):
     JET_PACK = "jet_pack"
     THIN_ICE = "thin_ice"
     PIZZATRON = "pizzatron"
+    CATCHIN_WAVES = "catchin_waves"
 
 
 class BeanCountersMode(StrEnum):
@@ -379,6 +380,66 @@ class PizzatronStampKind(StrEnum):
     PIZZA_CHEF = "pizza_chef"  # 30 pizzas without mistakes (406)
     PIZZA_MASTER = "pizza_master"  # 40 pizzas without mistakes (408)
     DESSERT_CHEF = "dessert_chef"  # 40 candy pizzas without mistakes (410)
+
+class CatchinWavesMode(StrEnum):
+    """Catchin' Waves game modes (wiki)."""
+
+    SURF_LESSON = "surf_lesson"
+    FREESTYLE = "freestyle"
+    COMPETITION = "competition"
+    SURVIVAL = "survival"
+
+
+class CatchinWavesTrick(StrEnum):
+    """Named Catchin' Waves tricks (wiki / Help Force fifteen-trick set)."""
+
+    AERIAL_UP = "aerial_up"  # single-key 10 pts
+    AERIAL_DOWN = "aerial_down"
+    AERIAL_LEFT = "aerial_left"
+    AERIAL_RIGHT = "aerial_right"
+    ICEBREAKER = "icebreaker"  # two-key 20 pts
+    COASTAL_KICK = "coastal_kick"
+    BLENDER = "blender"
+    LAZY_WAVE = "lazy_wave"
+    BACKSTAND = "backstand"
+    SURF_FEVER = "surf_fever"
+    FRONTFLIP = "frontflip"  # duration-scaled
+    BACKFLIP = "backflip"
+    GRIND = "grind"  # duration-scaled combo
+    TUBE = "tube"  # shooting the tube; duration-scaled
+    SPIN = "spin"  # aerial spin jump; duration / spin count
+
+
+class CatchinWavesStampKind(StrEnum):
+    """Classic Disney Catchin' Waves stamp kinds (wiki + Timeline group 15).
+
+    Timeline ``games.json`` binds Catchin' Waves ``stamp_group_id`` **15**;
+    crumb stamp ids 93–114. Times.io maps these kinds onto that group for
+    settle doubling / ``zo`` fields.
+    """
+
+    FIRST_TRICK = "first_trick"  # Master first trick (93)
+    PUFFLE_SURFIN = "puffle_surfin"  # Red puffle surf lesson (94)
+    EASY_FLIP = "easy_flip"  # Perform 1 flip (95)
+    EASY_TUBE = "easy_tube"  # 100 point tube combo (96)
+    EASY_GRIND = "easy_grind"  # 100 point grind combo (97)
+    GRADUATE = "graduate"  # Finish surf lesson (98)
+    TRICK_STAR = "trick_star"  # 13 different tricks (99)
+    PODIUM_PUFFLE = "podium_puffle"  # 1st–3rd with puffle (100)
+    FLIP_STAR = "flip_star"  # Jump and flip 3 times (101)
+    EASY_JUMP = "easy_jump"  # Jump height of 8 penguins (102)
+    SUPER_TUBE = "super_tube"  # 1000 point tube combo (103)
+    EASY_SPIN = "easy_spin"  # 3 spin jump (104)
+    SUPER_SPIN = "super_spin"  # 7 spin jump (105)
+    SUPER_GRIND = "super_grind"  # 700 point grind combo (106)
+    MAX_GRIND = "max_grind"  # 1200 point grind combo (107)
+    FIRST_PLACE = "first_place"  # Win competition (108)
+    MAX_FLIPS = "max_flips"  # Flip 10 times (109)
+    HIGH_JUMP = "high_jump"  # Jump height of 20 penguins (110)
+    MAX_TUBE = "max_tube"  # 5000 point tube combo (111)
+    MAX_SPIN = "max_spin"  # 10 spin jump (112)
+    SHARK = "shark"  # Spot the shark (113)
+    SURVIVOR = "survivor"  # Complete Survival Mode (114)
 
 
 class FindFourCell(IntEnum):
