@@ -25,6 +25,15 @@ from timesio.domain.event_bus import (
     matchmaking_topic_for_event_bus,
     new_event_id,
 )
+from timesio.domain.extensions import (
+    BuiltinChatCommandsModule,
+    BuiltinMatchRulesModule,
+    BuiltinModToolsModule,
+    ExtensionError,
+    ExtensionManifest,
+    ModuleRegistry,
+    build_default_module_registry,
+)
 from timesio.domain.firebase_bridge import (
     FIRE_NICK_PREFIX,
     FirebaseBridgeError,
@@ -217,9 +226,14 @@ __all__ = [
     "EconomyService",
     "EarnedStamp",
     "EquipResult",
+    "BuiltinChatCommandsModule",
+    "BuiltinMatchRulesModule",
+    "BuiltinModToolsModule",
     "EventBusError",
     "EventBusMatchmakingAdapter",
     "EventEnvelope",
+    "ExtensionError",
+    "ExtensionManifest",
     "FIRE_NICK_PREFIX",
     "FirebaseBridgeError",
     "FirebasePresenceRecord",
@@ -279,6 +293,7 @@ __all__ = [
     "CatalogPreviewResult",
     "JoinRedeemResult",
     "MATCHMAKING_EVENT_SCHEMA",
+    "ModuleRegistry",
     "MemoryEconomyStore",
     "MemoryEventBus",
     "MemoryFirebasePresence",
@@ -373,4 +388,5 @@ __all__ = [
     "WorldRegistry",
     "apply_care",
     "build_default_commands",
+    "build_default_module_registry",
 ]

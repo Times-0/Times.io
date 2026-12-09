@@ -42,7 +42,8 @@ src/timesio/
   auth/         # Argon2id, confirm mint, profile PlayerRuntime load
   gateway/      # login + world TCP (NUL framing)
   protocol/     # XT packets, codec, typed router/handlers, adapters
-  domain/       # OOP world + room engines (priority)
+  domain/       # OOP world + room engines (priority); module registry in extensions.py
+  extensions/   # Trusted in-tree ExtensionModule packages (explicit startup register)
   sync/         # SYNC_MODE dispatcher (stub; Kafka/NATS → domain/event_bus stubs)
   infra/        # Postgres / Redis / typed rate limits / config
     models/     # SQLAlchemy mapped table classes
