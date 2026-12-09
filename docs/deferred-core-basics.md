@@ -68,6 +68,6 @@ Login XML, protocol validation, presence seams, settings/admin, gateway phases, 
 | Inventory / friends / igloo / stamps **handlers** | Tables/models present; feature services later |
 | Timeline→Times.io data migration script | Separate, later |
 | Jump-line confirm (`q#sj`) | Later; reuse Redis confirm helpers |
-| Live LISTEN/NOTIFY wiring (dispatcher already OOP) | Infra polish |
+| Live LISTEN/NOTIFY wiring (dispatcher already OOP) | **Done** — `sync/pg_listen.py` + `docs/sync-listen-notify.md` |
 
 Feature-gated opcodes beyond the world+room spine stay in `docs/deferred-pipeline.md`.

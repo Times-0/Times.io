@@ -35,7 +35,7 @@ from timesio.content.service import ContentCatalogService
 from timesio.domain.economy import EconomyService
 from timesio.domain.friends import FriendService
 from timesio.domain.moderation_tools import ModerationToolsService
-from timesio.enums import ModeratorLevel, SyncChannel
+from timesio.enums import ModeratorLevel, SyncChannel, SyncMode
 from timesio.errors import InsufficientFundsError
 from timesio.infra.config import Settings
 from timesio.infra.postgres import FakePostgres, PostgresPort
@@ -84,6 +84,18 @@ def create_admin_app(
     sync_bus = sync
     if sync_bus is None and catalog is not None and catalog.sync is not None:
         sync_bus = catalog.sync
+    if sync_bus is None and not isinstance(db, FakePostgres):
+        # Standalone admin + real SoR: notify-capable dispatcher for LISTEN/NOTIFY.
+        sync_bus = SyncDispatcher(mode=SyncMode(settings.sync_mode))
+        if sync_bus.uses_db_listen:
+            sync_bus.attach_postgres_dsn(settings.validated_postgres_dsn())
+    elif (
+        sync_bus is not None
+        and sync_bus.uses_db_listen
+        and sync_bus.listen_bridge is None
+        and not isinstance(db, FakePostgres)
+    ):
+        sync_bus.attach_postgres_dsn(settings.validated_postgres_dsn())
 
     admin_limiter = rate_limiter
     if admin_limiter is None:
