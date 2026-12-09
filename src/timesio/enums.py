@@ -153,6 +153,14 @@ class EventBusTopic(StrEnum):
     MATCHMAKING_ASSIGNMENTS = "matchmaking.assignments"
 
 
+class ObjectStoreBackend(StrEnum):
+    """Deferred object/blob backends — ``MEMORY`` / ``LOCAL_FS`` are stub-ready."""
+
+    MEMORY = "memory"
+    LOCAL_FS = "local_fs"
+    S3 = "s3"
+
+
 class PacketKind(StrEnum):
     XML = "xml"
     XT = "xt"
@@ -581,8 +589,8 @@ class MusicTrackAction(XtAction):
     Clean-room: MIT Houdini ``XTPacket('musictrack', …)`` + ProtocolCP / Club Penguin
     Protocol wiki Music Track Handlers (not Timeline GPL). Wire category is the
     long-form ``musictrack`` token — **not** ``m#`` (chat). Houdini gated Vanilla;
-    Times.io serves AS2 + AS3 with the same opcodes. Blob/object-store for large
-    patterns remains deferred; stubs keep pattern text in Postgres.
+    Times.io serves AS2 + AS3 with the same opcodes. Pattern text stays in Postgres;
+    large patterns may mirror through ``ObjectStorePort`` (see domain/object_store).
     """
 
     BROADCASTING_MUSIC_TRACKS = "broadcastingmusictracks"

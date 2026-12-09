@@ -1,4 +1,4 @@
-"""Sound Studio owned tracks + likes (UGC stubs; blob store deferred)."""
+"""Sound Studio owned tracks + likes (pattern text SoR; optional object-store mirror)."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 
 
 class MusicTrack(Base):
-    """One Sound Studio score owned by a penguin (pattern text interim SoR)."""
+    """One Sound Studio score owned by a penguin (pattern text in Postgres)."""
 
     __tablename__ = "music_tracks"
 

@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from timesio.domain.chat import ChatService
+from timesio.domain.dance_club import DanceClubBroadcastService
 from timesio.domain.economy import EconomyService, MemoryEconomyStore
 from timesio.domain.epf import EpfService
 from timesio.domain.event_bus import EventBusPort, MemoryEventBus
@@ -22,8 +23,13 @@ from timesio.domain.mail import MailService
 from timesio.domain.match import MatchService, MatchSettler
 from timesio.domain.matchmaking import MatchmakingBridge
 from timesio.domain.moderation_tools import ModerationToolsService
-from timesio.domain.music import MusicTrackService
+from timesio.domain.music import (
+    SOUND_STUDIO_DECK_EXT_ID,
+    SOUND_STUDIO_ROOM_EXT_ID,
+    MusicTrackService,
+)
 from timesio.domain.ninja import NinjaService
+from timesio.domain.object_store import MemoryObjectStore, ObjectStorePort
 from timesio.domain.party import PartyService
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.presence import PresenceService
@@ -92,6 +98,8 @@ class WorldEngine:
     toys: ToyService | None = None
     ninja: NinjaService | None = None
     music: MusicTrackService | None = None
+    object_store: ObjectStorePort | None = None
+    dance_club: DanceClubBroadcastService | None = None
     redeem: RedeemService | None = None
     party: PartyService | None = None
     transform: TransformService | None = None
@@ -269,8 +277,23 @@ class WorldEngine:
         if self.ninja is None:
             self.ninja = NinjaService()
 
+        if self.object_store is None:
+            self.object_store = MemoryObjectStore()
+
         if self.music is None:
-            self.music = MusicTrackService()
+            self.music = MusicTrackService(blobs=self.object_store)
+        elif self.music.blobs is None:
+            self.music.blobs = self.object_store
+
+        if self.dance_club is None:
+            self.dance_club = DanceClubBroadcastService(
+                music=self.music,
+                rooms=self.rooms,
+                studio_ext_id=SOUND_STUDIO_ROOM_EXT_ID,
+            )
+        else:
+            self.dance_club.music = self.music
+            self.dance_club.rooms = self.rooms
 
         if self.redeem is None:
             self.redeem = RedeemService(
@@ -334,6 +357,24 @@ class WorldEngine:
                 max_users=4,
             )
         )
+        self.rooms.register(
+            RoomDefinition(
+                internal_id=SOUND_STUDIO_ROOM_EXT_ID,
+                ext_id=SOUND_STUDIO_ROOM_EXT_ID,
+                name="sound_studio",
+                kind=RoomKind.PLACE,
+                max_users=80,
+            )
+        )
+        self.rooms.register(
+            RoomDefinition(
+                internal_id=SOUND_STUDIO_DECK_EXT_ID,
+                ext_id=SOUND_STUDIO_DECK_EXT_ID,
+                name="sound_studio_deck",
+                kind=RoomKind.PLACE,
+                max_users=40,
+            )
+        )
 
     def hydrate_places(
         self,
@@ -367,6 +408,8 @@ class WorldEngine:
                 self.igloos.bind_rooms(self.rooms)
             if self.puffles is not None:
                 self.puffles.bind_rooms(self.rooms)
+            if self.dance_club is not None:
+                self.dance_club.rooms = self.rooms
             for definition in definitions:
                 self.rooms.register(definition)
             return
@@ -379,6 +422,8 @@ class WorldEngine:
             self.igloos.bind_rooms(self.rooms)
         if self.puffles is not None:
             self.puffles.bind_rooms(self.rooms)
+        if self.dance_club is not None:
+            self.dance_club.rooms = self.rooms
 
     @property
     def population(self) -> int:

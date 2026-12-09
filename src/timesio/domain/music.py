@@ -1,8 +1,9 @@
-"""Sound Studio music-track domain: owned scores, sharing, likes (stubs).
+"""Sound Studio music-track domain: owned scores, sharing, likes.
 
 Clean-room contracts from MIT Houdini ``music.py`` + ProtocolCP Music Track
-shapes (not Timeline GPL). Large blob/object-store for patterns is deferred;
-stubs keep pattern text in the SoR.
+shapes (not Timeline GPL). Pattern text remains in Postgres; optional
+``ObjectStorePort`` mirrors large patterns via :class:`MusicPatternBlobService`.
+Timed Dance Club broadcast lives in :mod:`timesio.domain.dance_club`.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from typing import Protocol
 
 from sqlalchemy import delete, func, select
 
+from timesio.domain.object_store import MusicPatternBlobService, ObjectStorePort
 from timesio.errors import DomainError, WireError
 from timesio.infra.models.music import MusicTrack, MusicTrackLike
 from timesio.infra.postgres import PostgresPort
@@ -430,9 +432,17 @@ class PostgresMusicTrackStore:
 
 @dataclass
 class MusicTrackService:
-    """Domain façade for Sound Studio XT stubs."""
+    """Domain façade for Sound Studio music tracks (+ optional pattern blobs)."""
 
     store: MusicTrackStore = field(default_factory=MemoryMusicTrackStore)
+    blobs: ObjectStorePort | None = None
+    mirror_patterns_to_blobs: bool = False
+
+    @property
+    def pattern_blobs(self) -> MusicPatternBlobService | None:
+        if self.blobs is None:
+            return None
+        return MusicPatternBlobService(store=self.blobs)
 
     async def list_owned(self, owner_id: int) -> list[MusicTrackRecord]:
         return await self.store.list_owned(owner_id)
@@ -453,10 +463,14 @@ class MusicTrackService:
         name = name.strip()
         if not name or not pattern or not pattern_hash:
             raise MusicTrackError("invalid track", wire=WireError.ITEM_NOT_FOUND)
-        # Stub: accept any non-empty client hash. Strict MD5-swap verify lands
-        # with the Sound Studio engine / blob path.
+        # Stub: accept any non-empty client hash. Strict MD5-swap verify can
+        # reuse ObjectStore etags when blob mirroring is enabled.
         _ = pattern_hash
-        return await self.store.save(owner_id, name, pattern)
+        record = await self.store.save(owner_id, name, pattern)
+        archive = self.pattern_blobs
+        if archive is not None and self.mirror_patterns_to_blobs:
+            await archive.put_pattern(owner_id, record.track_id, pattern)
+        return record
 
     async def set_sharing(
         self,
@@ -469,7 +483,11 @@ class MusicTrackService:
         return await self.store.set_sharing(owner_id, track_id, sharing)
 
     async def delete(self, owner_id: int, track_id: int) -> bool:
-        return await self.store.delete(owner_id, track_id)
+        ok = await self.store.delete(owner_id, track_id)
+        archive = self.pattern_blobs
+        if ok and archive is not None:
+            await archive.delete_pattern(owner_id, track_id)
+        return ok
 
     async def can_like(self, penguin_id: int, track_id: int) -> bool:
         return await self.store.can_like_today(penguin_id, track_id)
