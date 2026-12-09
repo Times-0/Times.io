@@ -63,6 +63,21 @@ async def test_live_postgres_events_mode_skips_listen() -> None:
         await dispatcher.stop()
 
 
+async def _wait_for_event_source(
+    dispatcher: SyncDispatcher,
+    source: str,
+    *,
+    timeout: float,
+) -> None:
+    """Poll the diagnostic event log until ``source`` appears (handlers may be deduped)."""
+    deadline = asyncio.get_running_loop().time() + timeout
+    while asyncio.get_running_loop().time() < deadline:
+        if any(event.source == source for event in dispatcher.events()):
+            return
+        await asyncio.sleep(0.05)
+    raise TimeoutError(f"timed out waiting for sync source={source!r}")
+
+
 @pytest.mark.asyncio
 async def test_live_postgres_both_mode_dedupes_events_and_notify() -> None:
     dsn = os.environ.get(
@@ -76,19 +91,17 @@ async def test_live_postgres_both_mode_dedupes_events_and_notify() -> None:
         dedupe_window_seconds=2.0,
     )
     calls: list[str] = []
-    notify_done = asyncio.Event()
 
     async def on_invalidate(channel: str, payload: str) -> None:
         calls.append(f"{channel}:{payload}")
-        if dispatcher.events()[-1].source == "db_listen":
-            notify_done.set()
 
     dispatcher.subscribe(on_invalidate)
     await dispatcher.start()
     try:
         await dispatcher.publish_invalidate(SyncChannel.PLAYER_INVALIDATE.value, "55")
         await dispatcher.notify_db_change(SyncChannel.PLAYER_INVALIDATE.value, "55")
-        await asyncio.wait_for(notify_done.wait(), timeout=5.0)
+        # BOTH dedupe skips the complementary handler call; wait on the event log.
+        await _wait_for_event_source(dispatcher, "db_listen", timeout=5.0)
         assert calls == [f"{SyncChannel.PLAYER_INVALIDATE.value}:55"]
         assert [e.source for e in dispatcher.events()] == ["events", "db_listen"]
     finally:
