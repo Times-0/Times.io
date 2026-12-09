@@ -269,11 +269,42 @@ async def test_aqua_grabber_divide_by_ten_stamp_settle() -> None:
         (917, PAINT_BY_LETTERS, 90, 90),
         (918, PAINT_BY_LETTERS_BOOK2, 55, 55),
         (919, PAINT_BY_LETTERS_BOOK3, 61, 61),
+    ],
+)
+async def test_paint_by_letters_raw_rules_stamp_zo(
+    ext_id: int,
+    definition: object,
+    score: int,
+    coins: int,
+) -> None:
+    engine = WorldEngine(world_id="1", capacity=50)
+    assert engine.games is not None
+    session = memory_session("a", _player(1))
+    await engine.rooms.join(session, 100)
+
+    entered = await engine.games.enter(session, ext_id)
+    assert not isinstance(entered, MatchError)
+    assert entered.session.definition == definition
+    assert entered.session.definition.score_mode.value == "raw_score"
+    assert entered.session.definition.rules_key == "paint_by_letters"
+
+    session.outbound.clear()
+    scored = await engine.games.score(session, score)
+    assert not isinstance(scored, MatchError)
+    assert scored.coins == coins
+    assert scored.packet.encode() == f"%xt%zo%{ext_id}%{coins}%%0%0%0%"
+    assert await engine.economy.balance(1) == coins  # type: ignore[union-attr]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("ext_id", "definition", "score", "coins"),
+    [
         (952, DANCE_CONTEST, 70, 70),
         (950, SYSTEM_DEFENDER_ARCADE, 45, 45),
     ],
 )
-async def test_paint_dance_defender_raw_score_coins(
+async def test_dance_defender_raw_score_coins(
     ext_id: int,
     definition: object,
     score: int,
