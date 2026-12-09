@@ -9,34 +9,55 @@ Extension points today:
 * chat ``!`` commands → :class:`~timesio.domain.commands.ChatCommandRegistry`
 * match rule variants → :class:`~timesio.domain.match.MatchRules`
 * moderation tools → named handlers over ``ModerationToolsService``
+
+Isolation (TI-65): ``register_module`` / extension dispatch catch plugin
+exceptions and **fail closed** for that hook so the main game process stays up.
 """
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Mapping
+import logging
+from collections.abc import Awaitable, Callable, Mapping, MutableMapping
 from dataclasses import dataclass, field
 from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from timesio.domain.commands import ChatCommandHandler, ChatCommandRegistry, build_default_commands
+from timesio.domain.commands import (
+    ChatCommandContext,
+    ChatCommandHandler,
+    ChatCommandRegistry,
+    ChatCommandResult,
+    build_default_commands,
+)
 from timesio.domain.economy import EconomyService
-from timesio.domain.match import MatchRules, StubMatchRules, register_builtin_match_rules
+from timesio.domain.match import (
+    MatchInputResult,
+    MatchRules,
+    StubMatchRules,
+    register_builtin_match_rules,
+)
 from timesio.domain.match_rules.card_jitsu import CardJitsuMatchRules
 from timesio.domain.match_rules.find_four import FindFourMatchRules
 from timesio.domain.moderation_tools import ModerationToolResult, ModerationToolsService
+from timesio.domain.plugin_config import PluginConfig
 from timesio.domain.room import RoomService
 from timesio.domain.session import Session
 from timesio.enums import (
     ChatCommandName,
+    ChatCommandStatus,
     ExtensionKind,
     ExtensionSource,
+    MatchFailureKind,
     MatchRulesKey,
     ModerationAction,
+    ModerationToolStatus,
 )
 from timesio.errors import DomainError
 
 ModToolHandler = Callable[["ModToolContext"], Awaitable[ModerationToolResult]]
+
+logger = logging.getLogger(__name__)
 
 
 class ExtensionError(DomainError):
@@ -101,6 +122,72 @@ class ExtensionModule(Protocol):
     def register(self, registry: ModuleRegistry) -> None: ...
 
 
+def unwrap_match_rules(rules: MatchRules) -> MatchRules:
+    """Return the inner rules object when wrapped by :class:`IsolatedMatchRules`."""
+    current: MatchRules = rules
+    while isinstance(current, IsolatedMatchRules):
+        current = current.inner
+    return current
+
+
+@dataclass(slots=True)
+class IsolatedMatchRules:
+    """Fail-closed proxy: match-rule exceptions never escape into the world loop."""
+
+    inner: MatchRules
+    rules_key: str
+
+    def initial_state(self, seat_count: int) -> MutableMapping[str, object]:
+        try:
+            return self.inner.initial_state(seat_count)
+        except Exception:
+            logger.exception("match rules extension failed (initial_state) key=%s", self.rules_key)
+            return StubMatchRules().initial_state(seat_count)
+
+    def apply_input(
+        self,
+        state: MutableMapping[str, object],
+        *,
+        seat_index: int,
+        penguin_id: int,
+        move: str,
+    ) -> MatchInputResult:
+        try:
+            return self.inner.apply_input(
+                state, seat_index=seat_index, penguin_id=penguin_id, move=move
+            )
+        except Exception:
+            logger.exception("match rules extension failed (apply_input) key=%s", self.rules_key)
+            return MatchInputResult(
+                accepted=False,
+                reason=MatchFailureKind.INVALID_MOVE,
+            )
+
+    def forfeit(
+        self,
+        state: MutableMapping[str, object],
+        *,
+        seat_index: int,
+        penguin_id: int,
+    ) -> MatchInputResult:
+        try:
+            return self.inner.forfeit(state, seat_index=seat_index, penguin_id=penguin_id)
+        except Exception:
+            logger.exception("match rules extension failed (forfeit) key=%s", self.rules_key)
+            return MatchInputResult(
+                accepted=False,
+                finished=True,
+                reason=MatchFailureKind.INVALID_MOVE,
+            )
+
+    def wire_state(self, state: Mapping[str, object]) -> tuple[object, ...]:
+        try:
+            return self.inner.wire_state(state)
+        except Exception:
+            logger.exception("match rules extension failed (wire_state) key=%s", self.rules_key)
+            return ()
+
+
 @dataclass
 class ModuleRegistry:
     """Startup-only registry for independent extension points.
@@ -108,14 +195,20 @@ class ModuleRegistry:
     Call :meth:`freeze` after bootstrap. Late registration raises
     :class:`ExtensionError`. This type never imports arbitrary paths or loads
     user-supplied plugin code.
+
+    When ``isolate`` is true (default), plugin exceptions during
+    :meth:`register_module` or extension dispatch are caught and fail closed for
+    that hook only — the host process continues.
     """
 
     commands: ChatCommandRegistry | None = None
     mod_tools: ModerationToolsService | None = None
+    isolate: bool = True
     _match_rules: dict[str, MatchRules] = field(default_factory=dict, repr=False)
     _mod_handlers: dict[str, ModToolHandler] = field(default_factory=dict, repr=False)
     _modules: dict[str, ExtensionManifest] = field(default_factory=dict, repr=False)
     _entries: list[ExtensionManifest] = field(default_factory=list, repr=False)
+    _failed: dict[str, str] = field(default_factory=dict, repr=False)
     _frozen: bool = field(default=False, repr=False)
 
     @property
@@ -127,6 +220,12 @@ class ModuleRegistry:
 
     def module_ids(self) -> tuple[str, ...]:
         return tuple(sorted(self._modules))
+
+    def failed_module_ids(self) -> tuple[str, ...]:
+        return tuple(sorted(self._failed))
+
+    def failure_reason(self, extension_id: str) -> str | None:
+        return self._failed.get(extension_id)
 
     def match_rules_keys(self) -> tuple[str, ...]:
         return tuple(sorted(self._match_rules))
@@ -152,12 +251,89 @@ class ModuleRegistry:
         self._modules[manifest.extension_id] = manifest
         self._entries.append(manifest)
 
-    def register_module(self, module: ExtensionModule) -> ExtensionManifest:
-        """Record ``module.manifest`` then let the module register its ports."""
+    def _unrecord(self, extension_id: str) -> None:
+        self._modules.pop(extension_id, None)
+        self._entries = [m for m in self._entries if m.extension_id != extension_id]
+
+    def _note_failure(self, extension_id: str, exc: BaseException) -> None:
+        reason = f"{type(exc).__name__}: {exc}"
+        self._failed[extension_id] = reason
+        logger.exception("extension failed closed id=%s reason=%s", extension_id, reason)
+
+    def _isolate_chat_handler(self, name: str, handler: ChatCommandHandler) -> ChatCommandHandler:
+        if not self.isolate:
+            return handler
+
+        async def guarded(ctx: ChatCommandContext) -> ChatCommandResult:
+            try:
+                return await handler(ctx)
+            except Exception:
+                logger.exception("chat command extension failed name=%s", name)
+                return ChatCommandResult(
+                    status=ChatCommandStatus.ERROR,
+                    name=name,
+                    reply=None,
+                )
+
+        return guarded
+
+    def _isolate_mod_handler(self, key: str, handler: ModToolHandler) -> ModToolHandler:
+        if not self.isolate:
+            return handler
+
+        async def guarded(ctx: ModToolContext) -> ModerationToolResult:
+            try:
+                return await handler(ctx)
+            except Exception:
+                logger.exception("mod tool extension failed name=%s", key)
+                actor_id = ctx.actor.player.penguin_id if ctx.actor.player is not None else None
+                return ModerationToolResult(
+                    status=ModerationToolStatus.DENIED,
+                    action=ctx.action,
+                    actor_id=actor_id,
+                    target_id=ctx.target_id,
+                )
+
+        return guarded
+
+    def _isolate_match_rules(self, key: str, rules: MatchRules) -> MatchRules:
+        if not self.isolate:
+            return rules
+        if isinstance(rules, IsolatedMatchRules):
+            return rules
+        return IsolatedMatchRules(inner=rules, rules_key=key)
+
+    def register_module(self, module: ExtensionModule) -> ExtensionManifest | None:
+        """Record ``module.manifest`` then let the module register its ports.
+
+        With ``isolate=True`` (default), plugin exceptions fail closed: the module
+        is not kept as loaded and the host continues. :class:`ExtensionError` from
+        the registry itself (frozen, duplicate, bad source) still propagates.
+        """
         self._ensure_open()
-        manifest = module.manifest
+        try:
+            manifest = module.manifest
+        except ExtensionError:
+            raise
+        except Exception as exc:
+            if not self.isolate:
+                raise
+            self._note_failure("<manifest>", exc)
+            return None
+
         self._record(manifest)
-        module.register(self)
+        try:
+            module.register(self)
+        except ExtensionError:
+            self._unrecord(manifest.extension_id)
+            raise
+        except Exception as exc:
+            if not self.isolate:
+                self._unrecord(manifest.extension_id)
+                raise
+            self._unrecord(manifest.extension_id)
+            self._note_failure(manifest.extension_id, exc)
+            return None
         return manifest
 
     def register_chat_command(
@@ -185,7 +361,7 @@ class ModuleRegistry:
             )
         if manifest.extension_id not in self._modules:
             self._record(manifest)
-        self.commands.register(name, handler)
+        self.commands.register(name, self._isolate_chat_handler(key, handler))
 
     def register_match_rules(
         self,
@@ -215,9 +391,10 @@ class ModuleRegistry:
             )
         if manifest.extension_id not in self._modules:
             self._record(manifest)
-        self._match_rules[rules_key] = rules
+        isolated = self._isolate_match_rules(rules_key, rules)
+        self._match_rules[rules_key] = isolated
         # Keep module-level ``get_match_rules`` fallback in sync for direct callers.
-        register_builtin_match_rules(rules_key, rules, replace=True)
+        register_builtin_match_rules(rules_key, isolated, replace=True)
 
     def register_mod_tool(
         self,
@@ -249,7 +426,7 @@ class ModuleRegistry:
         # manifests still need their own record when ids differ.
         if manifest.extension_id not in self._modules:
             self._record(manifest)
-        self._mod_handlers[key] = handler
+        self._mod_handlers[key] = self._isolate_mod_handler(key, handler)
 
     def get_match_rules(self, key: str) -> MatchRules:
         """Resolve ``rules_key``; unknown keys fall back to :class:`StubMatchRules`."""
@@ -269,7 +446,10 @@ class ModuleRegistry:
         target_id: int,
         tools: ModerationToolsService | None = None,
     ) -> ModToolDispatchResult:
-        """Invoke a registered mod-tool handler; ``found=False`` if missing."""
+        """Invoke a registered mod-tool handler; ``found=False`` if missing.
+
+        Handler exceptions fail closed (``DENIED``) when ``isolate`` is true.
+        """
         key = name.value if isinstance(name, ModerationAction) else name.strip().lower()
         handler = self._mod_handlers.get(key)
         if handler is None:
@@ -278,9 +458,20 @@ class ModuleRegistry:
         if service is None:
             raise ExtensionError("no ModerationToolsService bound for mod tool dispatch")
         action = name if isinstance(name, ModerationAction) else ModerationAction(key)
-        result = await handler(
-            ModToolContext(tools=service, actor=actor, target_id=target_id, action=action)
-        )
+        ctx = ModToolContext(tools=service, actor=actor, target_id=target_id, action=action)
+        try:
+            result = await handler(ctx)
+        except Exception:
+            if not self.isolate:
+                raise
+            logger.exception("mod tool dispatch failed name=%s", key)
+            actor_id = actor.player.penguin_id if actor.player is not None else None
+            result = ModerationToolResult(
+                status=ModerationToolStatus.DENIED,
+                action=action,
+                actor_id=actor_id,
+                target_id=target_id,
+            )
         return ModToolDispatchResult(found=True, result=result)
 
     def freeze(self) -> None:
@@ -460,19 +651,29 @@ def build_default_module_registry(
     commands: ChatCommandRegistry | None = None,
     mod_tools: ModerationToolsService | None = None,
     modules: Mapping[str, ExtensionModule] | None = None,
+    plugin_config: PluginConfig | None = None,
     include_builtins: bool = True,
+    isolate: bool = True,
     freeze: bool = True,
 ) -> ModuleRegistry:
-    """Compose the trusted startup registry (builtins + optional extra modules).
+    """Compose the trusted startup registry (builtins + config/extra modules).
 
-    Extra modules are registered by explicit mapping — never by filesystem
-    discovery or dynamic import of user paths.
+    Extra modules come from:
+
+    * ``plugin_config`` — enable/list of **catalog keys** (in-tree only)
+    * ``modules`` — explicit mapping (wins on key clash with config)
+
+    Never by filesystem discovery or dynamic import of user paths.
     """
     command_registry = commands
     if command_registry is None:
         command_registry = build_default_commands(rooms=rooms, economy=economy)
 
-    registry = ModuleRegistry(commands=command_registry, mod_tools=mod_tools)
+    registry = ModuleRegistry(
+        commands=command_registry,
+        mod_tools=mod_tools,
+        isolate=isolate,
+    )
 
     if include_builtins:
         # Chat: record the aggregate module, then per-command manifests.
@@ -484,9 +685,16 @@ def build_default_module_registry(
         registry.register_module(BuiltinCardJitsuMatchRulesModule())
         registry.register_module(BuiltinModToolsModule())
 
+    resolved: dict[str, ExtensionModule] = {}
+    if plugin_config is not None:
+        # Local import keeps domain→extensions catalog dependency startup-only.
+        from timesio.extensions.catalog import modules_from_plugin_config
+
+        resolved.update(modules_from_plugin_config(plugin_config))
     if modules:
-        for module in modules.values():
-            registry.register_module(module)
+        resolved.update(modules)
+    for module in resolved.values():
+        registry.register_module(module)
 
     if freeze:
         registry.freeze()
@@ -502,9 +710,11 @@ __all__ = [
     "ExtensionError",
     "ExtensionManifest",
     "ExtensionModule",
+    "IsolatedMatchRules",
     "ModToolContext",
     "ModToolDispatchResult",
     "ModToolHandler",
     "ModuleRegistry",
     "build_default_module_registry",
+    "unwrap_match_rules",
 ]

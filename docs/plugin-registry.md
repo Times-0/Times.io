@@ -1,6 +1,6 @@
 # Plugin / module registry foundation
 
-**Status:** trusted startup registry (no untrusted dynamic loading)  
+**Status:** trusted startup registry + config enable/list + crash isolation (TI-65)  
 **Date:** 2026-12-08 (America/Los_Angeles)  
 **Constraint:** Apache-2.0 clean-room — no Timeline MRO `extend()`, no runtime import of user plugin paths.
 
@@ -22,14 +22,78 @@ Independent ports today:
 - No filesystem plugin discovery / entry-point scanning for untrusted code.
 - No runtime un-register / hot-reload of production modules (freeze after bootstrap).
 - No GPL Timeline plugin source.
+- No marketplace / untrusted loader in this track (still deferred — see below).
 
-## Deferred next (TI-63 — pipeline #11)
+## Config-defined enable/list (TI-65)
 
-Foundation stays this trusted `ModuleRegistry`. Scheduled on the [deferred pipeline](./deferred-pipeline.md) (not MVP):
+Declare which **in-tree catalog** modules to load without hand-wiring every `WorldEngine` call site.
 
-1. **Config-defined plugins** — YAML/TOML/env-backed Pydantic list of manifests / enable flags mapping to **in-tree** modules first (declare/enable without hand-wiring every call site).
-2. **Hard isolation** — plugin exceptions must not crash the main game; per-call try/supervise and **fail closed** for that extension only.
-3. **Later: optional dynamic loader / marketplace** — explicit design before any untrusted path import. Still no Timeline MRO hot-load in core.
+| Piece | Role |
+|-------|------|
+| `PluginModuleSpec` / `PluginConfig` | Pydantic DTOs (`key`, `enabled`) |
+| `timesio.extensions.catalog` | Allowlisted key → factory (`echo` → `EchoChatCommandModule`) |
+| `Settings.plugin_config_path` | Optional TOML path (YAML if PyYAML installed) |
+| `Settings.plugin_modules` | CSV of catalog keys (`PLUGIN_MODULES=echo`) |
+| `WorldEngine.plugin_config` | Passed into `build_default_module_registry` |
+
+### How-to: enable via config
+
+1. **Add the module** under `src/timesio/extensions/` and register its factory in `extensions/catalog.py` under a stable key.
+2. **Enable it** with either:
+
+```bash
+# env / dotenv
+PLUGIN_MODULES=echo
+```
+
+```toml
+# configs/plugins.toml  (see configs/plugins.example.toml)
+[[modules]]
+key = "echo"
+enabled = true
+```
+
+```bash
+PLUGIN_CONFIG_PATH=configs/plugins.toml
+```
+
+3. **Or** keep the explicit Python mapping (still supported; wins on key clash with config):
+
+```python
+from timesio.domain.extensions import build_default_module_registry
+from timesio.domain.plugin_config import parse_plugin_modules_csv
+from timesio.extensions.example_echo import EchoChatCommandModule
+
+registry = build_default_module_registry(
+    commands=chat.commands,
+    mod_tools=mod_tools,
+    plugin_config=parse_plugin_modules_csv("echo"),
+    # modules={"echo": EchoChatCommandModule()},  # equivalent explicit form
+)
+```
+
+4. **World gateway** resolves `Settings.resolved_plugin_config()` into `WorldEngine(plugin_config=…)`.
+
+Keys must be catalog ids — never filesystem paths (`../evil` is rejected).
+
+## Crash isolation (TI-65)
+
+`ModuleRegistry(isolate=True)` (default) **fail-closes** per hook so a bad plugin cannot take down the process:
+
+| Hook | On plugin exception |
+|------|---------------------|
+| `register_module` | Module not kept loaded; id recorded in `failed_module_ids()`; host continues |
+| Chat command dispatch | `ChatCommandStatus.ERROR`, no reply; other commands still work |
+| Mod tool dispatch | `ModerationToolStatus.DENIED`; no side effect from the failed handler |
+| Match rules (`IsolatedMatchRules`) | `accepted=False` / safe stub state; world loop continues |
+
+Registry programming errors (`ExtensionError`: frozen, duplicate id, non-in-tree source) still raise. Set `isolate=False` only in tests that assert propagation.
+
+## Deferred later (pipeline #11 remainder)
+
+1. ~~Config-defined in-tree enable/list~~ — **done** (this document / TI-65).
+2. ~~Hard isolation~~ — **done** (this document / TI-65).
+3. **Optional dynamic loader / marketplace** — explicit design before any untrusted path import. Still no Timeline MRO hot-load in core.
 
 ## API — `timesio.domain.extensions`
 
@@ -38,15 +102,19 @@ Foundation stays this trusted `ModuleRegistry`. Scheduled on the [deferred pipel
 | `ExtensionManifest` | Pydantic DTO (`extension_id`, `kind`, `title`, `version`, `source=in_tree`, `entry_key`) |
 | `ExtensionModule` | OOP port: `manifest` + `register(registry)` |
 | `ModuleRegistry` | Startup host: register modules / commands / match rules / mod tools, then `freeze()` |
-| `build_default_module_registry` | Built-ins + optional explicit `modules=` mapping |
+| `IsolatedMatchRules` | Fail-closed proxy around `MatchRules` |
+| `build_default_module_registry` | Built-ins + `plugin_config=` + optional `modules=` |
 | Enums | `ExtensionKind`, `ExtensionSource` |
+
+Related: `timesio.domain.plugin_config`, `timesio.extensions.catalog`.
 
 `WorldEngine.extensions` defaults to `build_default_module_registry(...)` bound to the world chat command registry and mod tools. Match seeding runs **after** the registry wires `MatchService.rules_lookup`.
 
 ## How to add a trusted in-tree extension
 
 1. **Write a module** under `src/timesio/extensions/` implementing `ExtensionModule` (see `example_echo.py`).
-2. **Register explicitly at startup** — pass it in the `modules=` mapping (dict values are registered; keys are for the caller only):
+2. **Add a catalog key** in `extensions/catalog.py` (required for config/env enable).
+3. **Enable via config** (`PLUGIN_MODULES` / TOML) **or** pass `modules=` at startup:
 
 ```python
 from timesio.domain.extensions import build_default_module_registry
@@ -60,7 +128,7 @@ registry = build_default_module_registry(
 # registry.frozen is True
 ```
 
-3. **Or** mount a single port without a full module object:
+4. **Or** mount a single port without a full module object:
 
 ```python
 registry = ModuleRegistry(commands=chat.commands)
@@ -70,13 +138,14 @@ registry.register_mod_tool(ModerationAction.WARN, warn_handler)
 registry.freeze()
 ```
 
-4. **Wire into a world** (optional inject):
+5. **Wire into a world** (optional inject):
 
 ```python
 engine = WorldEngine(world_id="blizzard", capacity=200, extensions=registry)
+# or: WorldEngine(..., plugin_config=parse_plugin_modules_csv("echo"))
 ```
 
-5. **Ship tests** for the new handler / rules / tool — coverage is part of the done bar.
+6. **Ship tests** for the new handler / rules / tool — coverage is part of the done bar.
 
 ### Chat commands
 
@@ -86,7 +155,7 @@ Prefer `@ChatCommandRegistry.on(ChatCommandName.…)` for built-ins, or `ModuleR
 
 Built-ins: `MatchRulesKey.STUB` (default waddles) and `MatchRulesKey.FIND_FOUR`
 (Coffee Shop tables via `TableDefinition.rules_key`). Unknown keys fall back to
-`StubMatchRules`.
+`StubMatchRules`. Registered rules are wrapped in `IsolatedMatchRules` when isolation is on.
 
 ```python
 @dataclass
@@ -107,21 +176,24 @@ Built-ins register `kick` and `mute` handlers that delegate to `ModerationToolsS
 
 ## Builtin modules
 
-| Module | `extension_id` |
-|--------|----------------|
-| `BuiltinChatCommandsModule` | `timesio.chat.commands.builtin` (+ per-command ids) |
-| `BuiltinMatchRulesModule` | `timesio.match.rules.stub` |
-| `BuiltinFindFourMatchRulesModule` | `timesio.match.rules.find_four` (Coffee Shop tables) |
-| `BuiltinModToolsModule` | `timesio.mod.tools.builtin` (+ kick/mute) |
-| `EchoChatCommandModule` | `timesio.chat.command.echo` (**example only**, not default) |
+| Module | `extension_id` | Catalog key |
+|--------|----------------|-------------|
+| `BuiltinChatCommandsModule` | `timesio.chat.commands.builtin` (+ per-command ids) | (always on) |
+| `BuiltinMatchRulesModule` | `timesio.match.rules.stub` | (always on) |
+| `BuiltinFindFourMatchRulesModule` | `timesio.match.rules.find_four` | (always on) |
+| `BuiltinModToolsModule` | `timesio.mod.tools.builtin` (+ kick/mute) | (always on) |
+| `EchoChatCommandModule` | `timesio.chat.command.echo` | `echo` (opt-in) |
 
 ## Tests
 
 - `tests/unit/test_extensions.py`
+- `tests/unit/test_plugin_config_isolation.py`
 
 ## References
 
 - System redesign §11 — “MRO plugin `extend()` → Explicit hook registry”
 - `docs/handler-routing-design.md` — no auto-discovery; explicit include
+- `docs/deferred-pipeline.md` — pipeline #11 (marketplace remainder)
 - `domain/commands.py` — existing `ChatCommandRegistry`
 - `domain/match.py` — `MatchRules` / `get_match_rules`
+- `configs/plugins.example.toml` — sample enable/list

@@ -85,6 +85,7 @@ class WorldGateway(Gateway):
                 presence=self.presence,
                 registry=self.registry,
                 sync=self.sync,
+                plugin_config=settings.resolved_plugin_config(),
             )
             if self.catalogs is None:
                 self.catalogs = ContentCatalogService(
@@ -117,6 +118,7 @@ class WorldGateway(Gateway):
                     default_room_ext_id=settings.default_room_ext_id,
                     presence=self.presence,
                     registry=self.registry,
+                    plugin_config=settings.resolved_plugin_config(),
                 )
             if self.presence is None:
                 self.presence = self.engine.presence
@@ -239,8 +241,7 @@ class WorldGateway(Gateway):
                             continue
 
                         if packet.action == XmlAction.VER_CHK.value or (
-                            packet.kind is PacketKind.XML
-                            and XmlAction.VER_CHK.value in packet.raw
+                            packet.kind is PacketKind.XML and XmlAction.VER_CHK.value in packet.raw
                         ):
                             continue
 

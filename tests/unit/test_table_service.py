@@ -27,7 +27,9 @@ async def test_seed_default_tables_in_coffee_shop() -> None:
     assert engine.tables.get(1).definition.room_ext_id == 110
     assert engine.tables.get(1).definition.kind is MatchKind.TABLE
     assert engine.tables.get(1).definition.rules_key == MatchRulesKey.FIND_FOUR.value
-    assert isinstance(engine.tables.get(1).rules, FindFourMatchRules)
+    from timesio.domain.extensions import unwrap_match_rules
+
+    assert isinstance(unwrap_match_rules(engine.tables.get(1).rules), FindFourMatchRules)
 
 
 @pytest.mark.asyncio

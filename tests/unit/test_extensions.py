@@ -213,10 +213,17 @@ def test_match_rules_extension_wires_into_match_service() -> None:
             rules_key="always_win",
         )
     )
-    assert match.rules is rules
-    assert registry.get_match_rules("always_win") is rules
+    from timesio.domain.extensions import IsolatedMatchRules
+
+    assert isinstance(match.rules, IsolatedMatchRules)
+    assert match.rules.inner is rules
+    loaded = registry.get_match_rules("always_win")
+    assert isinstance(loaded, IsolatedMatchRules)
+    assert loaded.inner is rules
     assert type(registry.get_match_rules("missing")).__name__ == "StubMatchRules"
-    assert get_match_rules("always_win") is rules
+    global_rules = get_match_rules("always_win")
+    assert isinstance(global_rules, IsolatedMatchRules)
+    assert global_rules.inner is rules
 
 
 @pytest.mark.asyncio
@@ -272,7 +279,9 @@ def test_world_engine_exposes_frozen_extensions() -> None:
     assert engine.matches is not None
     seeded = engine.matches.get(1)
     assert seeded is not None
-    assert type(seeded.rules).__name__ == "StubMatchRules"
+    from timesio.domain.extensions import unwrap_match_rules
+
+    assert type(unwrap_match_rules(seeded.rules)).__name__ == "StubMatchRules"
 
 
 def test_manifest_rejects_empty_id() -> None:

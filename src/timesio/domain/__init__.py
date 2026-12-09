@@ -40,6 +40,7 @@ from timesio.domain.extensions import (
     BuiltinModToolsModule,
     ExtensionError,
     ExtensionManifest,
+    IsolatedMatchRules,
     ModuleRegistry,
     build_default_module_registry,
 )
@@ -180,6 +181,14 @@ from timesio.domain.party import (
     PartyService,
     RedisPartyStore,
 )
+from timesio.domain.plugin_config import (
+    PluginConfig,
+    PluginConfigError,
+    PluginModuleSpec,
+    load_plugin_config_file,
+    parse_plugin_modules_csv,
+    resolve_plugin_config,
+)
 from timesio.domain.puffle import (
     ADOPT_COST,
     CareOutcome,
@@ -281,6 +290,10 @@ __all__ = [
     "EventEnvelope",
     "ExtensionError",
     "ExtensionManifest",
+    "IsolatedMatchRules",
+    "PluginConfig",
+    "PluginConfigError",
+    "PluginModuleSpec",
     "FIRE_NICK_PREFIX",
     "FirebaseBridgeError",
     "FirebasePresenceRecord",
@@ -437,4 +450,7 @@ __all__ = [
     "apply_care",
     "build_default_commands",
     "build_default_module_registry",
+    "load_plugin_config_file",
+    "parse_plugin_modules_csv",
+    "resolve_plugin_config",
 ]

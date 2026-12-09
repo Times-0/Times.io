@@ -1,0 +1,8 @@
+# Times.io trusted in-tree plugin enable/list (TI-65).
+# Point Settings.plugin_config_path at a copy of this file, and/or set
+# PLUGIN_MODULES=echo (CSV). Keys must exist in timesio.extensions.catalog —
+# never filesystem paths. Marketplace / untrusted import stays deferred.
+
+[[modules]]
+key = "echo"
+enabled = false
