@@ -67,7 +67,7 @@ Login XML, protocol validation, presence seams, settings/admin, gateway phases, 
 |-----|-------|
 | Inventory / friends / igloo / stamps **handlers** | Tables/models present; feature services later |
 | Timeline→Times.io data migration script | Separate, later |
-| Jump-line confirm (`q#sj`) | Later; reuse Redis confirm helpers |
+| Jump-line confirm (`q#sj`) | **Done** — `handlers/jump/` + Redis `mint_confirm` |
 | Live LISTEN/NOTIFY wiring (dispatcher already OOP) | Infra polish |
 
 Feature-gated opcodes beyond the world+room spine stay in `docs/deferred-pipeline.md`.

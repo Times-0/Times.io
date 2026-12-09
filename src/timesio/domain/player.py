@@ -46,6 +46,7 @@ class PlayerRuntime(BaseModel):
     table_id: int | None = None
     is_agent: bool = False
     open_toy_id: int | None = None
+    jumping: bool = False
     inventory: set[int] = Field(default_factory=set)
     friend_ids: set[int] = Field(default_factory=set)
 

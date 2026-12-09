@@ -81,6 +81,31 @@ class GetJoinedIglooPacket(XtPacket):
         return ("gji", self.room_id, self.payload)
 
 
+class ServerJumpPacket(XtPacket):
+    """Server-jump confirm reply: ``%xt%sj%<room>%<jumpline>%<confirm_token>%``.
+
+    Distinct from joke broadcast :class:`SendJokePacket` (same bare ``sj`` token,
+    different arity / semantics). ``jumpline`` is ``1`` for JumpLine clients.
+    """
+
+    jumpline: int = Field(ge=0, le=1)
+    confirm_token: str
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("sj", self.room_id, self.jumpline, self.confirm_token)
+
+
+class ServerJumpLeavingPacket(XtPacket):
+    """Room notify that a penguin is server-jumping: ``%xt%sjf%<room>%<penguin_id>%``."""
+
+    penguin_id: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("sjf", self.room_id, self.penguin_id)
+
+
 class AddPlayerPacket(XtPacket):
     """Add-player: ``%xt%ap%<internal>%<player_string>%``."""
 
