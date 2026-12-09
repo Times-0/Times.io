@@ -27,6 +27,7 @@ from timesio.protocol.packets import (
     JoinGamePacket,
     JoinWaddlePacket,
     LeaveWaddlePacket,
+    StartCardJitsuFireMatchPacket,
     StartWaddlePacket,
     UpdateWaddlePacket,
     WireEncodable,
@@ -851,6 +852,11 @@ class MatchService:
         )
         messages.append(start_pkt)
 
+        fire_pkt: StartCardJitsuFireMatchPacket | None = None
+        if match.definition.rules_key == MatchRulesKey.CARD_JITSU_FIRE.value:
+            fire_pkt = self._fire_match_start_packet(match)
+            messages.append(fire_pkt)
+
         match.state = match.rules.initial_state(match.definition.seat_count)
         match.state["_payload"] = match.rules.wire_state(match.state)
         match.phase = MatchPhase.ACTIVE
@@ -861,8 +867,43 @@ class MatchService:
                 continue
             occupant.session.player.playing = True
             await occupant.session.write(start_pkt)
+            if fire_pkt is not None:
+                await occupant.session.write(fire_pkt)
 
         return messages
+
+    def _fire_match_start_packet(self, match: Match) -> StartCardJitsuFireMatchPacket:
+        """Timeline-shaped ``cjms`` roster for Card-Jitsu Fire mat fill."""
+        from timesio.domain.match_rules.card_jitsu_fire import CARD_JITSU_FIRE_ARENA_EXT_ID
+
+        colors: list[int] = []
+        belts: list[int] = []
+        penguin_ids: list[int] = []
+        for seat in match.seats:
+            occupant = seat.occupant
+            if occupant is None:
+                colors.append(0)
+                belts.append(0)
+                penguin_ids.append(0)
+                continue
+            color = 0
+            belt = 0
+            if occupant.session is not None and occupant.session.player is not None:
+                color = int(occupant.session.player.color)
+                belt = int(occupant.session.player.ninja_rank)
+            penguin_ids.append(int(occupant.penguin_id) if occupant.penguin_id is not None else 0)
+            colors.append(color)
+            belts.append(belt)
+        arena = match.definition.arena_ext_id or CARD_JITSU_FIRE_ARENA_EXT_ID
+        return StartCardJitsuFireMatchPacket(
+            waddle_id=match.definition.waddle_id,
+            arena_ext_id=arena,
+            stamp_room_ext_id=-arena,
+            mode=2,
+            colors=tuple(colors),
+            belts=tuple(belts),
+            penguin_ids=tuple(penguin_ids),
+        )
 
     async def _forfeit_participant(self, match: Match, session: Session) -> None:
         player = session.player

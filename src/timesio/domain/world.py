@@ -27,6 +27,11 @@ from timesio.domain.ignore import IgnoreService
 from timesio.domain.inventory import InventoryService
 from timesio.domain.mail import MailService
 from timesio.domain.match import MatchService, MatchSettler
+from timesio.domain.match_rules.card_jitsu_fire import (
+    CARD_JITSU_FIRE_ARENA_EXT_ID,
+    DOJO_FIRE_EXT_ID,
+    FIRE_SENSEI_ROOM_EXT_ID,
+)
 from timesio.domain.match_rules.sled import SKI_HILL_EXT_ID, SLED_ARENA_EXT_ID
 from timesio.domain.match_rules.treasure_hunt import COVE_EXT_ID
 from timesio.domain.matchmaking import MatchmakingBridge
@@ -227,6 +232,7 @@ class WorldEngine:
             self.card_jitsu.rooms = self.rooms
         if self.seed_builtin_waddles:
             self.card_jitsu.seed_dojo_mats()
+            self.card_jitsu.seed_fire_mats()
         if self.seed_builtin_tables:
             self.tables.seed_default_tables()
 
@@ -428,6 +434,33 @@ class WorldEngine:
                 internal_id=CARD_JITSU_ARENA_EXT_ID,
                 ext_id=CARD_JITSU_ARENA_EXT_ID,
                 name="card_jitsu_arena",
+                kind=RoomKind.MATCH_ARENA,
+                max_users=4,
+            )
+        )
+        self.rooms.register(
+            RoomDefinition(
+                internal_id=FIRE_SENSEI_ROOM_EXT_ID,
+                ext_id=FIRE_SENSEI_ROOM_EXT_ID,
+                name="fire_sensei_room",
+                kind=RoomKind.PLACE,
+                max_users=40,
+            )
+        )
+        self.rooms.register(
+            RoomDefinition(
+                internal_id=DOJO_FIRE_EXT_ID,
+                ext_id=DOJO_FIRE_EXT_ID,
+                name="dojo_fire",
+                kind=RoomKind.PLACE,
+                max_users=80,
+            )
+        )
+        self.rooms.register(
+            RoomDefinition(
+                internal_id=CARD_JITSU_FIRE_ARENA_EXT_ID,
+                ext_id=CARD_JITSU_FIRE_ARENA_EXT_ID,
+                name="card_jitsu_fire_arena",
                 kind=RoomKind.MATCH_ARENA,
                 max_users=4,
             )

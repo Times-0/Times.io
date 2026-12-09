@@ -10,6 +10,7 @@ Never scan the filesystem or import user paths.
 """
 
 from timesio.domain.extensions import (
+    BuiltinCardJitsuFireMatchRulesModule,
     BuiltinCardJitsuMatchRulesModule,
     BuiltinChatCommandsModule,
     BuiltinFindFourMatchRulesModule,
@@ -34,6 +35,7 @@ from timesio.extensions.catalog import (
 from timesio.extensions.example_echo import EchoChatCommandModule
 
 __all__ = [
+    "BuiltinCardJitsuFireMatchRulesModule",
     "BuiltinCardJitsuMatchRulesModule",
     "BuiltinChatCommandsModule",
     "BuiltinFindFourMatchRulesModule",

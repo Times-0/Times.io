@@ -1603,6 +1603,34 @@ class StartCardMatchPacket(XtPacket):
         )
 
 
+class StartCardJitsuFireMatchPacket(XtPacket):
+    """Fire mat start: ``%xt%cjms%<waddle>%<arena>%<stamp>%<mode>%<roster…>%``.
+
+    Roster is Timeline-shaped: all colors, then belts, then penguin ids
+    (length ``seat_count`` each).
+    """
+
+    waddle_id: int
+    arena_ext_id: int
+    stamp_room_ext_id: int = -997
+    mode: int = 2
+    colors: tuple[int, ...] = ()
+    belts: tuple[int, ...] = ()
+    penguin_ids: tuple[int, ...] = ()
+
+    def parts(self) -> tuple[object, ...]:
+        return (
+            "cjms",
+            self.waddle_id,
+            self.arena_ext_id,
+            self.stamp_room_ext_id,
+            self.mode,
+            *self.colors,
+            *self.belts,
+            *self.penguin_ids,
+        )
+
+
 class UpdateCardGamePacket(XtPacket):
     """Card-Jitsu roster update: ``%xt%uz%<seat|nick|color|belt…>%``."""
 
