@@ -1351,6 +1351,30 @@ class SpyPhonePacket(XtPacket):
         return ("spy", self.room_id, self.ready)
 
 
+class GetSpyDrillsPacket(XtPacket):
+    """Spy Drills offer: ``%xt%zr%<room>%<id,id,id>%<difficulty>%``."""
+
+    drills_token: str
+    difficulty: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("zr", self.room_id, self.drills_token, self.difficulty)
+
+
+class CheckEpfMedalPacket(XtPacket):
+    """EPF medal-stamp check: ``%xt%epfsf%<room>%<code>%[stamp_id]%``."""
+
+    code: str
+    stamp_id: int | None = None
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        if self.stamp_id is None:
+            return ("epfsf", self.room_id, self.code)
+        return ("epfsf", self.room_id, self.code, self.stamp_id)
+
+
 # --- Toy bag / open book (single-form outbound; inbound is ``t#``) ---
 
 
