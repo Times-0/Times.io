@@ -18,6 +18,8 @@ from timesio.domain.games import (
     ICE_FISHING,
     JET_PACK,
     PAINT_BY_LETTERS,
+    PAINT_BY_LETTERS_BOOK2,
+    PAINT_BY_LETTERS_BOOK3,
     PIZZATRON,
     PUFFLE_LAUNCH,
     PUFFLE_ROUNDUP,
@@ -53,6 +55,8 @@ async def test_seed_registers_builtin_arcade_rooms() -> None:
     assert engine.games.get(912) == CATCHIN_WAVES
     assert engine.games.get(916) == AQUA_GRABBER
     assert engine.games.get(917) == PAINT_BY_LETTERS
+    assert engine.games.get(918) == PAINT_BY_LETTERS_BOOK2
+    assert engine.games.get(919) == PAINT_BY_LETTERS_BOOK3
     assert engine.games.get(926) == DJ3K
     assert engine.games.get(955) == PUFFLE_LAUNCH
     assert engine.games.get(959) == SMOOTHIE_SMASH
@@ -60,7 +64,8 @@ async def test_seed_registers_builtin_arcade_rooms() -> None:
     assert engine.games.get(957) == PUFFLESCAPE
     assert engine.games.get(952) == DANCE_CONTEST
     assert engine.games.get(950) == SYSTEM_DEFENDER_ARCADE
-    # Stub match arena keeps room 900; Astro Barrier deferred until remap.
+    # Stub match arena keeps room 900 as MATCH_ARENA; Astro Barrier stays
+    # unregistered so j#jg cannot dual-bind onto the arena place.
     assert engine.games.get(900) is None
     match_room = engine.rooms.get_by_ext(900)
     assert match_room is not None and match_room.kind is RoomKind.MATCH_ARENA
@@ -76,6 +81,8 @@ async def test_seed_registers_builtin_arcade_rooms() -> None:
         912,
         916,
         917,
+        918,
+        919,
         926,
         950,
         952,
@@ -193,6 +200,8 @@ async def test_jet_pack_raw_score_coins() -> None:
         (912, CATCHIN_WAVES, 88, 88),
         (916, AQUA_GRABBER, 64, 64),
         (917, PAINT_BY_LETTERS, 90, 90),
+        (918, PAINT_BY_LETTERS_BOOK2, 55, 55),
+        (919, PAINT_BY_LETTERS_BOOK3, 61, 61),
         (952, DANCE_CONTEST, 70, 70),
         (950, SYSTEM_DEFENDER_ARCADE, 45, 45),
     ],

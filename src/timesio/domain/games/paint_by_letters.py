@@ -3,7 +3,7 @@
 Clean-room: Club Penguin Protocol wiki / CP games.jsonp room ids + MIT Houdini
 ``default_score_games`` (917 listed → score credited 1:1, not ``score // 10``).
 
-Sibling book rooms 918 / 919 stay deferred beyond this representative stub.
+Sibling book rooms: ``PAINT_BY_LETTERS_BOOK2`` (918), ``PAINT_BY_LETTERS_BOOK3`` (919).
 """
 
 from __future__ import annotations

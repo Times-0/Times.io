@@ -18,6 +18,8 @@ from timesio.domain.games.hydro_hopper import HYDRO_HOPPER
 from timesio.domain.games.ice_fishing import ICE_FISHING
 from timesio.domain.games.jet_pack import JET_PACK
 from timesio.domain.games.paint_by_letters import PAINT_BY_LETTERS
+from timesio.domain.games.paint_by_letters_book2 import PAINT_BY_LETTERS_BOOK2
+from timesio.domain.games.paint_by_letters_book3 import PAINT_BY_LETTERS_BOOK3
 from timesio.domain.games.pizzatron import PIZZATRON
 from timesio.domain.games.puffle_launch import PUFFLE_LAUNCH
 from timesio.domain.games.puffle_roundup import PUFFLE_ROUNDUP
@@ -38,6 +40,8 @@ BUILTIN_MINI_GAMES: tuple[MiniGameDefinition, ...] = (
     CATCHIN_WAVES,
     AQUA_GRABBER,
     PAINT_BY_LETTERS,
+    PAINT_BY_LETTERS_BOOK2,
+    PAINT_BY_LETTERS_BOOK3,
     DJ3K,
     PUFFLE_LAUNCH,
     SMOOTHIE_SMASH,
@@ -61,6 +65,8 @@ __all__ = [
     "JET_PACK",
     "MiniGameDefinition",
     "PAINT_BY_LETTERS",
+    "PAINT_BY_LETTERS_BOOK2",
+    "PAINT_BY_LETTERS_BOOK3",
     "PIZZATRON",
     "PUFFLE_LAUNCH",
     "PUFFLE_ROUNDUP",
