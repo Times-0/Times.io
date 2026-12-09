@@ -1,15 +1,16 @@
 """Solo mini-game XT stubs — shared session + representative titles.
 
 Category package: shared enter / score / leave surface with sibling modules
-per representative game (Cart Surfer, Ice Fishing). Wire spans ``j#jg`` and
-``z#zo`` / ``z#lz`` (handlers register onto join + waddle routers).
+per title (Cart Surfer, Ice Fishing, Bean Counters, Puffle Round-Up,
+Hydro-Hopper). Wire spans ``j#jg`` and ``z#zo`` / ``z#lz`` (handlers register
+onto join + waddle routers).
 
 Opcode discovery (clean-room; no GPL Timeline copy):
 - Club Penguin Protocol wiki Standard Packets ``j#jg`` (Join Game)
 - MIT Houdini ``houdini/handlers/games/__init__.py`` ``XTPacket('zo', ext='z')``
 - Leave-game ``z#lz`` from Times.io behavior inventory (restore previous place)
 
-Deferred arcade titles are listed in Project ``docs/deferred-pipeline.md``.
+Deferred arcade titles are listed in ``docs/deferred-pipeline.md`` item 6b.
 """
 
 from __future__ import annotations
@@ -28,8 +29,11 @@ class GameOverBody(BaseModel):
 
 
 # Handlers + sibling title modules register after shared bodies exist.
+from timesio.protocol.handlers.game import bean_counters as bean_counters  # noqa: E402
 from timesio.protocol.handlers.game import cart_surfer as cart_surfer  # noqa: E402
+from timesio.protocol.handlers.game import hydro_hopper as hydro_hopper  # noqa: E402
 from timesio.protocol.handlers.game import ice_fishing as ice_fishing  # noqa: E402
+from timesio.protocol.handlers.game import puffle_roundup as puffle_roundup  # noqa: E402
 from timesio.protocol.handlers.game.session import (  # noqa: E402
     game_over,
     join_arcade_game,
@@ -39,9 +43,12 @@ from timesio.protocol.handlers.game.session import (  # noqa: E402
 __all__ = [
     "GameOverBody",
     "JoinArcadeGameBody",
+    "bean_counters",
     "cart_surfer",
     "game_over",
+    "hydro_hopper",
     "ice_fishing",
     "join_arcade_game",
     "leave_arcade_game",
+    "puffle_roundup",
 ]

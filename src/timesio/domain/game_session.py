@@ -7,7 +7,8 @@ Clean-room wire (not Timeline GPL):
   the previous place room
 
 Full per-title engines (Astro Barrier, Jet Pack, Card-Jitsu mats, …) stay
-deferred; this module is a thin shared session + catalog of stub titles.
+deferred beyond the stub catalog; this module is a thin shared session +
+catalog of stub titles.
 """
 
 from __future__ import annotations
@@ -121,7 +122,7 @@ class GameSessionService:
         return definition
 
     def seed_default_games(self) -> None:
-        """Register Cart Surfer + Ice Fishing representatives."""
+        """Register builtin arcade stubs (Cart/Fish + Bean/Roundup/Hydro)."""
         from timesio.domain.games import BUILTIN_MINI_GAMES
 
         for definition in BUILTIN_MINI_GAMES:
