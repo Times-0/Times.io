@@ -105,6 +105,9 @@ def test_registry_exposes_penguins() -> None:
     registry = build_default_registry(MemoryMysqlSource())
     assert "penguins" in registry
     assert isinstance(registry["penguins"], PenguinMapper)
+    assert "inventory" in registry
+    assert "assets" in registry
+    assert "friendships" in registry
 
 
 @pytest.mark.asyncio

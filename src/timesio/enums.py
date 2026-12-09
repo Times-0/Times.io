@@ -28,6 +28,20 @@ class MigrationEntity(StrEnum):
     """Registered migration entity keys (scaffold expands over time)."""
 
     PENGUINS = "penguins"
+    INVENTORY = "inventory"
+    ASSETS = "assets"
+    IGLOO_HOMES = "igloo_homes"
+    IGLOO_PLACEMENTS = "igloo_placements"
+    FRIENDSHIPS = "friendships"
+
+
+class TimelineAssetKind(StrEnum):
+    """Timeline ``assets.type`` codes (data oracle; not Times.io catalog kinds)."""
+
+    IGLOO = "i"
+    FURNITURE = "f"
+    LOCATION = "l"
+    FLOOR = "fl"
 
 
 class Capability(StrEnum):

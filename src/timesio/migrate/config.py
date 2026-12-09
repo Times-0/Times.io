@@ -61,7 +61,10 @@ class MigrationSettings(BaseSettings):
     batch_size: int = Field(default=500, ge=1, le=10_000)
     entities: str = Field(
         default="penguins",
-        description="Comma-separated entity keys (scaffold ships penguins)",
+        description=(
+            "Comma-separated entity keys "
+            "(penguins, inventory, assets, igloo_homes, igloo_placements, friendships)"
+        ),
     )
 
     def validated_source_mysql_dsn(self) -> str:
