@@ -105,11 +105,14 @@ def test_default_registry_builtins_and_freeze() -> None:
 
     assert registry.frozen is True
     assert "stub" in registry.match_rules_keys()
+    assert "find_four" in registry.match_rules_keys()
     assert registry.has_match_rules("stub")
+    assert registry.has_match_rules("find_four")
     assert set(registry.mod_tool_names()) >= {"kick", "mute"}
     ids = set(registry.module_ids())
     assert "timesio.chat.commands.builtin" in ids
     assert "timesio.match.rules.stub" in ids
+    assert "timesio.match.rules.find_four" in ids
     assert "timesio.mod.tool.kick" in ids
     assert "timesio.chat.command.help" in ids
     assert all(m.source is ExtensionSource.IN_TREE for m in registry.manifests())

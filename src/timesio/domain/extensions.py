@@ -22,10 +22,17 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from timesio.domain.commands import ChatCommandHandler, ChatCommandRegistry, build_default_commands
 from timesio.domain.economy import EconomyService
 from timesio.domain.match import MatchRules, StubMatchRules, register_builtin_match_rules
+from timesio.domain.match_rules.find_four import FindFourMatchRules
 from timesio.domain.moderation_tools import ModerationToolResult, ModerationToolsService
 from timesio.domain.room import RoomService
 from timesio.domain.session import Session
-from timesio.enums import ChatCommandName, ExtensionKind, ExtensionSource, ModerationAction
+from timesio.enums import (
+    ChatCommandName,
+    ExtensionKind,
+    ExtensionSource,
+    MatchRulesKey,
+    ModerationAction,
+)
 from timesio.errors import DomainError
 
 ModToolHandler = Callable[["ModToolContext"], Awaitable[ModerationToolResult]]
@@ -295,14 +302,38 @@ class BuiltinMatchRulesModule:
             kind=ExtensionKind.MATCH_RULES,
             title="Stub match rules",
             version=1,
-            description="Deterministic MVP MatchRules used by default waddles/tables.",
-            entry_key="stub",
+            description="Deterministic MVP MatchRules used by default waddles.",
+            entry_key=MatchRulesKey.STUB.value,
         )
 
     def register(self, registry: ModuleRegistry) -> None:
         registry.register_match_rules(
-            "stub",
+            MatchRulesKey.STUB.value,
             StubMatchRules(),
+            manifest=self.manifest,
+            replace=True,
+        )
+
+
+@dataclass(slots=True)
+class BuiltinFindFourMatchRulesModule:
+    """In-tree Find Four rules (``rules_key='find_four'``) for Coffee Shop tables."""
+
+    @property
+    def manifest(self) -> ExtensionManifest:
+        return ExtensionManifest(
+            extension_id="timesio.match.rules.find_four",
+            kind=ExtensionKind.MATCH_RULES,
+            title="Find Four match rules",
+            version=1,
+            description="7×6 Connect Four MatchRules bound to Coffee Shop tables.",
+            entry_key=MatchRulesKey.FIND_FOUR.value,
+        )
+
+    def register(self, registry: ModuleRegistry) -> None:
+        registry.register_match_rules(
+            MatchRulesKey.FIND_FOUR.value,
+            FindFourMatchRules(),
             manifest=self.manifest,
             replace=True,
         )
@@ -421,6 +452,7 @@ def build_default_module_registry(
         _record_builtin_command_manifests(registry)
         # Match + mod tools: real port registration.
         registry.register_module(BuiltinMatchRulesModule())
+        registry.register_module(BuiltinFindFourMatchRulesModule())
         registry.register_module(BuiltinModToolsModule())
 
     if modules:
@@ -434,6 +466,7 @@ def build_default_module_registry(
 
 __all__ = [
     "BuiltinChatCommandsModule",
+    "BuiltinFindFourMatchRulesModule",
     "BuiltinMatchRulesModule",
     "BuiltinModToolsModule",
     "ExtensionError",
