@@ -573,7 +573,8 @@ class BuiltinCardJitsuMatchRulesModule:
             version=2,
             description=(
                 "Elemental RPS + color-bank MatchRules for Dojo / Sensei / igloo "
-                "mats; full deal/power/Fire/Water engines stay deferred."
+                "mats with deal/hand + power-card effects; Fire/Water/Snow "
+                "board engines stay deferred."
             ),
             entry_key=MatchRulesKey.CARD_JITSU.value,
         )

@@ -102,12 +102,17 @@ class MatchSeat:
 
 @dataclass(slots=True)
 class MatchInputResult:
-    """Outcome of one authoritative match input."""
+    """Outcome of one authoritative match input.
+
+    ``follow_up_moves`` carries extra ``z#zm`` broadcasts for the same input
+    (Card-Jitsu ``power`` / ``judge`` after a completing ``pick``).
+    """
 
     accepted: bool
     finished: bool = False
     state_payload: tuple[object, ...] = ()
     move_args: tuple[object, ...] = ()
+    follow_up_moves: tuple[tuple[object, ...], ...] = ()
     scores: Mapping[int, int] = field(default_factory=dict)
     reason: MatchFailureKind | None = None
 
@@ -926,6 +931,29 @@ class MatchService:
         )
         messages: list[WireEncodable] = [move_pkt]
         await self._broadcast_match(match, move_pkt)
+        for follow in result.follow_up_moves:
+            follow_seat = (
+                _as_int(follow[0]) if follow and isinstance(follow[0], int) else seat_token
+            )
+            follow_extras = follow[1:] if follow else ()
+            if len(follow_extras) == 0:
+                continue
+            if len(follow_extras) == 1:
+                raw_follow = follow_extras[0]
+                follow_move: str | int | tuple[object, ...]
+                if isinstance(raw_follow, (str, int)) and not isinstance(raw_follow, bool):
+                    follow_move = raw_follow
+                else:
+                    continue
+            else:
+                follow_move = follow_extras
+            follow_pkt = GameMovePacket(
+                room_id=room_id,
+                seat_index=follow_seat,
+                move=follow_move,
+            )
+            messages.append(follow_pkt)
+            await self._broadcast_match(match, follow_pkt)
 
         settled: list[MatchSettleResult] = []
         if result.finished:

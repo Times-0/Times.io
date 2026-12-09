@@ -62,6 +62,38 @@ def test_card_jitsu_table_game_wire_name() -> None:
         ).encode()
         == "%xt%zm%320%1%deal%"
     )
+    assert (
+        GameMovePacket(
+            room_id=DOJO_INTERNAL,
+            seat_index=0,
+            move=("deal", "1|1|f|3|b|0", "2|2|f|5|r|0"),
+        ).encode()
+        == "%xt%zm%320%0%deal%1|1|f|3|b|0%2|2|f|5|r|0%"
+    )
+    assert (
+        GameMovePacket(
+            room_id=DOJO_INTERNAL,
+            seat_index=0,
+            move=("pick", 3),
+        ).encode()
+        == "%xt%zm%320%0%pick%3%"
+    )
+    assert (
+        GameMovePacket(
+            room_id=DOJO_INTERNAL,
+            seat_index=0,
+            move=("power", 1, 1),
+        ).encode()
+        == "%xt%zm%320%0%power%1%1%"
+    )
+    assert (
+        GameMovePacket(
+            room_id=DOJO_INTERNAL,
+            seat_index=1,
+            move=("judge", 0),
+        ).encode()
+        == "%xt%zm%320%1%judge%0%"
+    )
 
 
 @pytest.mark.asyncio
@@ -144,7 +176,7 @@ async def test_card_jitsu_table_join_start_pick_settle(capability: Capability) -
     assert ok_gz is True
     assert any(p.startswith("%xt%gz%") for p in a.outbound)
 
-    # Deal ack (deferred full hand catalog) then three fire wins for seat 0
+    # Deal fills hand (starter catalog tokens) then three fire wins for seat 0
     # with distinct colors → same-element color-bank win.
     a.outbound.clear()
     b.outbound.clear()
@@ -154,10 +186,11 @@ async def test_card_jitsu_table_join_start_pick_settle(capability: Capability) -
         HandlerDeps().bind(a, engine),
         session=a,
     )
-    assert (
-        GameMovePacket(room_id=DOJO_INTERNAL, seat_index=0, move="deal").encode()
-        in a.outbound
-    )
+    deal_lines = [line for line in a.outbound if line.startswith("%xt%zm%320%0%deal%")]
+    assert deal_lines
+    assert deal_lines[0].count("%") >= 8  # room + seat + deal + ≥1 card token
+    assert table.active_match is not None
+    assert len(table.active_match.state["hands"][0]) == 5
 
     rounds = (
         ("pick|f|8|r", "pick|s|2|b"),

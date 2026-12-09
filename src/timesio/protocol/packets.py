@@ -365,7 +365,8 @@ class GameMovePacket(XtPacket):
 
     ``move`` may be a single token or a tuple of tokens (Find Four ``col,row``;
     Mancala pit + flag; Treasure Hunt ``movie,direction,index``; Card-Jitsu
-    ``pick|f|5|b`` / ``deal`` / ``judge|…``).
+    ``deal`` + dealt card strings, ``pick`` + instance id, ``power`` /
+    ``judge`` follow-ups).
     """
 
     room_id: int
