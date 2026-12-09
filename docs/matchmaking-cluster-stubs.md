@@ -45,7 +45,7 @@ Times.io freezes that boundary as typed ports + in-memory adapters so a real clu
 
 1. Keep `MatchmakingCluster` / `MatchmakingBusPort` signatures.
 2. Replace `MemoryMatchmaker` with an HTTP/gRPC cluster client.
-3. Replace `MemoryMatchmakingBus` with Redis pub/sub (or a bus adapter) on `MatchmakingBusTopic`.
+3. Replace `MemoryMatchmakingBus` with Redis pub/sub, or route through `EventBusMatchmakingAdapter` + `EventBusPort` (see [event-bus-stubs.md](./event-bus-stubs.md)).
 4. Host worlds subscribe to `matchmaking.assignments` and call `apply_assignment`.
 
 ## Tests

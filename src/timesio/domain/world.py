@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from timesio.domain.chat import ChatService
 from timesio.domain.economy import EconomyService, MemoryEconomyStore
 from timesio.domain.epf import EpfService
+from timesio.domain.event_bus import EventBusPort, MemoryEventBus
 from timesio.domain.friends import FriendService
 from timesio.domain.friends_presence_bridge import FriendsPresenceBridge
 from timesio.domain.furniture import FurnitureService
@@ -65,6 +66,7 @@ class WorldEngine:
     chat_moderation: ChatModerationService | None = None
     matches: MatchService | None = None
     matchmaking: MatchmakingBridge | None = None
+    event_bus: EventBusPort | None = None
     seed_builtin_waddles: bool = True
     tables: TableService | None = None
     seed_builtin_tables: bool = True
@@ -127,6 +129,9 @@ class WorldEngine:
             self.matches.settler = MatchSettler(economy=self.economy)
         if self.seed_builtin_waddles:
             self.matches.seed_default_waddles()
+
+        if self.event_bus is None:
+            self.event_bus = MemoryEventBus()
 
         if self.matchmaking is None:
             self.matchmaking = MatchmakingBridge(
