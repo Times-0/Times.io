@@ -108,12 +108,14 @@ def test_default_registry_builtins_and_freeze() -> None:
     assert "find_four" in registry.match_rules_keys()
     assert "mancala" in registry.match_rules_keys()
     assert "card_jitsu" in registry.match_rules_keys()
+    assert "card_jitsu_fire" in registry.match_rules_keys()
     assert "sled" in registry.match_rules_keys()
     assert "treasure_hunt" in registry.match_rules_keys()
     assert registry.has_match_rules("stub")
     assert registry.has_match_rules("find_four")
     assert registry.has_match_rules("mancala")
     assert registry.has_match_rules("card_jitsu")
+    assert registry.has_match_rules("card_jitsu_fire")
     assert registry.has_match_rules("sled")
     assert registry.has_match_rules("treasure_hunt")
     assert set(registry.mod_tool_names()) >= {"kick", "mute"}
@@ -123,6 +125,7 @@ def test_default_registry_builtins_and_freeze() -> None:
     assert "timesio.match.rules.find_four" in ids
     assert "timesio.match.rules.mancala" in ids
     assert "timesio.match.rules.card_jitsu" in ids
+    assert "timesio.match.rules.card_jitsu_fire" in ids
     assert "timesio.match.rules.sled" in ids
     assert "timesio.match.rules.treasure_hunt" in ids
     assert "timesio.mod.tool.kick" in ids

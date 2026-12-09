@@ -74,6 +74,7 @@ class MatchRulesKey(StrEnum):
     FIND_FOUR = "find_four"
     MANCALA = "mancala"
     CARD_JITSU = "card_jitsu"
+    CARD_JITSU_FIRE = "card_jitsu_fire"
     SLED = "sled"
     TREASURE_HUNT = "treasure_hunt"
 

@@ -8,6 +8,7 @@ from timesio.domain.card_jitsu import (
     CARD_JITSU_ARENA_EXT_ID,
     CARD_JITSU_MAT_WADDLE_MAX,
     CARD_JITSU_MAT_WADDLE_MIN,
+    SENSEI_ROOM_EXT_ID,
 )
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.session import memory_session
@@ -103,7 +104,7 @@ async def test_join_sensei_and_igloo_mat(capability: Capability) -> None:
     session.player = _player(7, capability=capability, nickname="Hero")
     await engine.attach_session(session, session.player)
     session.phase = ConnectionPhase.WORLD
-    await engine.rooms.join(session, 951)
+    await engine.rooms.join(session, SENSEI_ROOM_EXT_ID)
     deps = HandlerDeps().bind(session, engine)
 
     ok = await router.dispatch(
@@ -120,6 +121,10 @@ async def test_join_sensei_and_igloo_mat(capability: Capability) -> None:
         tick=0,
         roster=("Hero|7",),
     ).encode() in session.outbound
+    assert engine.matches is not None
+    classic_mat = engine.matches.get(10_000)
+    assert classic_mat is not None
+    assert classic_mat.definition.rules_key == MatchRulesKey.CARD_JITSU.value
 
     await engine.rooms.join(session, 100)
     body = body_from_packet(GetCardJitsuMatBody, decode_packet("%xt%z%gwcj%-1%250%"))
