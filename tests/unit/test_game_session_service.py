@@ -6,7 +6,13 @@ import pytest
 
 from timesio.domain.economy import MemoryEconomyStore
 from timesio.domain.game_session import GameSessionService, ScoreCreditMode
-from timesio.domain.games import CART_SURFER, ICE_FISHING
+from timesio.domain.games import (
+    BEAN_COUNTERS,
+    CART_SURFER,
+    HYDRO_HOPPER,
+    ICE_FISHING,
+    PUFFLE_ROUNDUP,
+)
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.session import memory_session
 from timesio.domain.world import WorldEngine
@@ -20,15 +26,21 @@ def _player(pid: int, **kwargs: object) -> PlayerRuntime:
 
 
 @pytest.mark.asyncio
-async def test_seed_registers_cart_and_fish_arcade_rooms() -> None:
+async def test_seed_registers_builtin_arcade_rooms() -> None:
     engine = WorldEngine(world_id="1", capacity=50)
     assert engine.games is not None
     assert engine.games.get(905) == CART_SURFER
     assert engine.games.get(904) == ICE_FISHING
-    cart_room = engine.rooms.get_by_ext(905)
-    fish_room = engine.rooms.get_by_ext(904)
-    assert cart_room is not None and cart_room.kind is RoomKind.ARCADE
-    assert fish_room is not None and fish_room.kind is RoomKind.ARCADE
+    assert engine.games.get(901) == BEAN_COUNTERS
+    assert engine.games.get(902) == PUFFLE_ROUNDUP
+    assert engine.games.get(903) == HYDRO_HOPPER
+    # Stub match arena keeps room 900; Astro Barrier deferred until remap.
+    assert engine.games.get(900) is None
+    match_room = engine.rooms.get_by_ext(900)
+    assert match_room is not None and match_room.kind is RoomKind.MATCH_ARENA
+    for ext_id in (901, 902, 903, 904, 905):
+        room = engine.rooms.get_by_ext(ext_id)
+        assert room is not None and room.kind is RoomKind.ARCADE
 
 
 @pytest.mark.asyncio
@@ -64,6 +76,47 @@ async def test_enter_score_leave_cart_surfer_raw_coins() -> None:
 
 
 @pytest.mark.asyncio
+async def test_bean_counters_divide_by_ten_coins() -> None:
+    engine = WorldEngine(world_id="1", capacity=50)
+    assert engine.games is not None
+    session = memory_session("a", _player(1))
+    await engine.rooms.join(session, 100)
+
+    entered = await engine.games.enter(session, 901)
+    assert not isinstance(entered, MatchError)
+    assert entered.session.definition == BEAN_COUNTERS
+
+    session.outbound.clear()
+    scored = await engine.games.score(session, 55)
+    assert not isinstance(scored, MatchError)
+    assert scored.coins == 6  # round(55 / 10)
+    assert await engine.economy.balance(1) == 6  # type: ignore[union-attr]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("ext_id", "score", "coins"),
+    [
+        (902, 100, 10),  # Puffle Round-Up
+        (903, 29, 3),  # Hydro-Hopper — round(29 / 10)
+    ],
+)
+async def test_pack_titles_divide_by_ten(
+    ext_id: int,
+    score: int,
+    coins: int,
+) -> None:
+    engine = WorldEngine(world_id="1", capacity=50)
+    assert engine.games is not None
+    session = memory_session("a", _player(1))
+    await engine.rooms.join(session, 110)
+    await engine.games.enter(session, ext_id)
+    scored = await engine.games.score(session, score)
+    assert not isinstance(scored, MatchError)
+    assert scored.coins == coins
+
+
+@pytest.mark.asyncio
 async def test_ice_fishing_score_rejected_over_cap() -> None:
     engine = WorldEngine(world_id="1", capacity=50)
     assert engine.games is not None
@@ -86,11 +139,11 @@ async def test_divide_by_ten_mode() -> None:
         MiniGameDefinition(
             key="astro",
             name="Astro Barrier",
-            room_ext_id=901,
+            room_ext_id=990,
             score_mode=ScoreCreditMode.DIVIDE_BY_TEN,
         )
     )
-    definition = games.get(901)
+    definition = games.get(990)
     assert definition is not None
     assert games.coins_for_score(definition, 55) == 6
 
