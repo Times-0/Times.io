@@ -587,6 +587,92 @@ class InteractionFeedPacket(XtPacket):
         return ("if", self.room_id, self.coins, self.puffle, self.x, self.y)
 
 
+class GetMyPuffleStatsPacket(XtPacket):
+    """Own puffle stats: ``%xt%pgmps%<room>%<stats>%``."""
+
+    stats: str
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("pgmps", self.room_id, self.stats)
+
+
+class GetPuffleCareItemsPacket(XtPacket):
+    """Care-item inventory: ``%xt%pgpi%<room>%<*item|qty>%``."""
+
+    items: tuple[str, ...] = ()
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("pgpi", self.room_id, *self.items)
+
+
+class AddPuffleCareItemPacket(XtPacket):
+    """Buy care-item ack: ``%xt%papi%<room>%<item_id>%<quantity>%<coins>%``."""
+
+    item_id: int
+    quantity: int
+    coins: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("papi", self.room_id, self.item_id, self.quantity, self.coins)
+
+
+class CareItemDeliveredPacket(XtPacket):
+    """Care-item delivery broadcast: ``%xt%pcid%<room>%<penguin_id>%<delivery>%``."""
+
+    penguin_id: int
+    delivery: str
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("pcid", self.room_id, self.penguin_id, self.delivery)
+
+
+class CheckPuffleNamePacket(XtPacket):
+    """Name-check ack: ``%xt%checkpufflename%<room>%<name>%<ok>%``."""
+
+    name: str
+    ok: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("checkpufflename", self.room_id, self.name, self.ok)
+
+
+class CheckPuffleNameShortPacket(XtPacket):
+    """Short name-check ack: ``%xt%pcn%<room>%<name>%<ok>%``."""
+
+    name: str
+    ok: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("pcn", self.room_id, self.name, self.ok)
+
+
+class GetPuffleHandlerPacket(XtPacket):
+    """Puffle-handler flag: ``%xt%phg%<room>%<enabled>%``."""
+
+    enabled: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("phg", self.room_id, self.enabled)
+
+
+class PuffleTrickPacket(XtPacket):
+    """Walking-puffle trick broadcast: ``%xt%puffletrick%<room>%<penguin_id>%<trick_id>%``."""
+
+    penguin_id: int
+    trick_id: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("puffletrick", self.room_id, self.penguin_id, self.trick_id)
+
+
 # --- Igloo furniture / decoration (single-form outbound; inbound is ``g#…``) ---
 
 

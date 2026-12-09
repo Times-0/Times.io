@@ -31,7 +31,10 @@ from timesio.protocol.adapters.mail import (
 )
 from timesio.protocol.adapters.puffle import (
     WALK_ACK_EMPTY_SLOTS,
+    care_delivery_string,
+    care_items_string,
     care_puffle_string,
+    my_puffle_stats_string,
     my_puffles_string,
     player_puffles_string,
     walk_ack_string,
@@ -54,6 +57,8 @@ __all__ = [
     "as3_furniture_inventory_string",
     "as3_player_string",
     "backyard_ext_id",
+    "care_delivery_string",
+    "care_items_string",
     "care_puffle_string",
     "decode_join_player_args",
     "ext_id_for_place",
@@ -64,6 +69,7 @@ __all__ = [
     "mail_row_token",
     "mail_row_tokens",
     "mail_sent_timestamp",
+    "my_puffle_stats_string",
     "my_puffles_string",
     "owned_furniture_string",
     "parse_furniture_args",

@@ -83,6 +83,9 @@ def test_puffle_action_keys_and_bodies() -> None:
     assert xt_action_key(XtCategory.PUFFLE, PuffleAction.GET_MY_PUFFLES) == "p#pgu"
     assert xt_action_key(XtCategory.PUFFLE, PuffleAction.FEED) == "p#pf"
     assert xt_action_key(XtCategory.PUFFLE, PuffleAction.INTERACTION_REST) == "p#ir"
+    assert xt_action_key(XtCategory.PUFFLE, PuffleAction.GET_MY_PUFFLE_STATS) == "p#pgmps"
+    assert xt_action_key(XtCategory.PUFFLE, PuffleAction.CHECK_PUFFLE_NAME) == "p#checkpufflename"
+    assert xt_action_key(XtCategory.PUFFLE, PuffleAction.PUFFLE_TRICK) == "p#puffletrick"
 
     pkt = decode_packet("%xt%p%pw%100%7%1%")
     body = body_from_packet(WalkPuffleBody, pkt)
@@ -461,6 +464,174 @@ async def test_move_frame_and_interactions() -> None:
         session=session,
     )
     assert any(line.startswith("%xt%if%") for line in session.outbound)
+
+
+@pytest.mark.asyncio
+async def test_care_ux_stats_items_name_handler_trick() -> None:
+    """Remaining AS3 care UX after #19: pgmps/pgpi/papi/pcid/name/phg/phs/trick."""
+    from timesio.domain.puffle import MemoryCareItemStore
+    from timesio.enums import Capability
+
+    store = MemoryPuffleStore(
+        puffles_by_penguin={
+            11: [
+                _owned(
+                    puffle_id=3,
+                    penguin_id=11,
+                    hunger=50,
+                    health=50,
+                    rest=50,
+                    name="Pip",
+                )
+            ]
+        }
+    )
+    care_store = MemoryCareItemStore()
+    economy = EconomyService(store=MemoryEconomyStore(balances={11: 100}))
+    engine = WorldEngine(world_id="1", capacity=50, economy=economy)
+    engine.puffles = PuffleService(
+        rooms=engine.rooms,
+        store=store,
+        care_items=care_store,
+    )
+
+    player = _player(11, capability=Capability.AS3)
+    session = memory_session("s11", player)
+    await engine.attach_session(session, player)
+    await engine.rooms.join(session, 100)
+
+    peer = _player(12, capability=Capability.AS2)
+    peer_session = memory_session("s12", peer)
+    await engine.attach_session(peer_session, peer)
+    await engine.rooms.join(peer_session, 100)
+
+    router = build_world_router()
+    deps = HandlerDeps().bind(session, engine)
+
+    keys = {key for (_phase, key) in router._handlers}  # noqa: SLF001
+    for key in (
+        "p#pgmps",
+        "p#pgpi",
+        "p#papi",
+        "p#pcid",
+        "p#checkpufflename",
+        "p#pcn",
+        "p#phg",
+        "p#phs",
+        "p#puffletrick",
+    ):
+        assert key in keys
+
+    assert await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%p%pgmps%100%"),
+        deps,
+        session=session,
+    )
+    assert any(
+        line.startswith("%xt%pgmps%") and "3|50|50|50|50" in line
+        for line in session.outbound
+    )
+    assert any(line.startswith("%xt%pgmps%") for line in peer_session.outbound)
+
+    session.outbound.clear()
+    assert await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%p%papi%100%1%"),
+        deps,
+        session=session,
+    )
+    assert any(line.startswith("%xt%papi%") for line in session.outbound)
+    assert await economy.balance(11) == 100 - FEED_COST
+    assert (await care_store.quantity(11, 1)) == 1
+
+    session.outbound.clear()
+    assert await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%p%pgpi%100%"),
+        deps,
+        session=session,
+    )
+    assert session.outbound[-1].startswith("%xt%pgpi%")
+    assert "1|1" in session.outbound[-1]
+
+    peer_session.outbound.clear()
+    session.outbound.clear()
+    assert await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%p%pcid%100%3%1%"),
+        deps,
+        session=session,
+    )
+    assert any(line.startswith("%xt%pcid%") for line in session.outbound)
+    assert any(line.startswith("%xt%pcid%") for line in peer_session.outbound)
+    owned = await store.get_owned(11, 3)
+    assert owned is not None
+    assert owned.care.hunger == 65
+    assert (await care_store.quantity(11, 1)) == 0
+
+    session.outbound.clear()
+    assert await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%p%checkpufflename%100%Fluffy%"),
+        deps,
+        session=session,
+    )
+    assert session.outbound[-1] == "%xt%checkpufflename%100%Fluffy%1%"
+
+    session.outbound.clear()
+    assert await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%p%pcn%100%bad name!%"),
+        deps,
+        session=session,
+    )
+    assert session.outbound[-1].endswith("%0%")
+
+    session.outbound.clear()
+    assert await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%p%phg%100%"),
+        deps,
+        session=session,
+    )
+    assert session.outbound[-1] == "%xt%phg%100%0%"
+    assert await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%p%phs%100%"),
+        deps,
+        session=session,
+    )
+    session.outbound.clear()
+    assert await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%p%phg%100%"),
+        deps,
+        session=session,
+    )
+    assert session.outbound[-1] == "%xt%phg%100%1%"
+
+    # Trick requires a walking puffle.
+    peer_session.outbound.clear()
+    session.outbound.clear()
+    assert await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%p%puffletrick%100%4%"),
+        deps,
+        session=session,
+    )
+    assert not any(line.startswith("%xt%puffletrick%") for line in session.outbound)
+
+    await engine.puffles.set_walking(player, 3)
+    assert await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet("%xt%p%puffletrick%100%4%"),
+        deps,
+        session=session,
+    )
+    assert any(
+        line == "%xt%puffletrick%100%11%4%" for line in session.outbound + peer_session.outbound
+    )
 
 
 @pytest.mark.asyncio

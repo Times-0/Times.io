@@ -15,6 +15,7 @@ from timesio.enums import (
     ModeratorLevel,
     NinjaAction,
     PartyAction,
+    PuffleAction,
     RedeemAction,
     RefreshAction,
     SettingAction,
@@ -32,10 +33,14 @@ from timesio.protocol.packets import (
     AddIgnorePacket,
     AddItemPacket,
     AddPlayerPacket,
+    AddPuffleCareItemPacket,
     AddToyPacket,
     BuddyAcceptPacket,
     BuddyFindPacket,
     BuddyRequestPacket,
+    CareItemDeliveredPacket,
+    CheckPuffleNamePacket,
+    CheckPuffleNameShortPacket,
     DeleteMailFromPlayerPacket,
     DualXtPacket,
     ErrorPacket,
@@ -53,10 +58,13 @@ from timesio.protocol.packets import (
     GetIgnoreListPacket,
     GetInventoryPacket,
     GetMailPacket,
+    GetMyPuffleStatsPacket,
     GetNinjaCardsPacket,
     GetNinjaLevelPacket,
     GetNinjaRanksPacket,
     GetPlayerStampsPacket,
+    GetPuffleCareItemsPacket,
+    GetPuffleHandlerPacket,
     GetSnowLevelPacket,
     GetTablesPacket,
     GetWaterLevelPacket,
@@ -74,6 +82,7 @@ from timesio.protocol.packets import (
     MailReceivedPacket,
     PartyCookiePacket,
     PartyQuestUpdatePacket,
+    PuffleTrickPacket,
     RedeemCatalogCartPacket,
     RedeemCatalogPreviewPacket,
     RedeemCodePacket,
@@ -551,4 +560,48 @@ def test_player_transformation_packets() -> None:
     pkt = decode_packet(dual)
     assert pkt.action == "pt#spts"
     assert pkt.args == ("15",)
+
+
+def test_puffle_care_ux_packets() -> None:
+    assert (
+        GetMyPuffleStatsPacket(stats="1|50|50|50|50", room_id=2).encode()
+        == "%xt%pgmps%2%1|50|50|50|50%"
+    )
+    assert (
+        GetPuffleCareItemsPacket(items=("1|2", "37|1"), room_id=1).encode()
+        == "%xt%pgpi%1%1|2%37|1%"
+    )
+    assert (
+        AddPuffleCareItemPacket(item_id=1, quantity=3, coins=90, room_id=1).encode()
+        == "%xt%papi%1%1%3%90%"
+    )
+    assert (
+        CareItemDeliveredPacket(
+            penguin_id=7,
+            delivery="3|65|55|50|55|0",
+            room_id=1,
+        ).encode()
+        == "%xt%pcid%1%7%3|65|55|50|55|0%"
+    )
+    assert (
+        CheckPuffleNamePacket(name="Fluffy", ok=1, room_id=-1).encode()
+        == "%xt%checkpufflename%-1%Fluffy%1%"
+    )
+    assert (
+        CheckPuffleNameShortPacket(name="x", ok=1, room_id=4).encode()
+        == "%xt%pcn%4%x%1%"
+    )
+    assert GetPuffleHandlerPacket(enabled=1, room_id=1).encode() == "%xt%phg%1%1%"
+    assert (
+        PuffleTrickPacket(penguin_id=9, trick_id=2, room_id=1).encode()
+        == "%xt%puffletrick%1%9%2%"
+    )
+    dual = DualXtPacket(
+        category=XtCategory.PUFFLE,
+        handler=PuffleAction.CARE_ITEM_DELIVERED,
+        room_id=1,
+        args=(3, 1),
+    ).encode()
+    assert dual == "%xt%p%pcid%1%3%1%"
+    assert decode_packet(dual).action == "p#pcid"
 

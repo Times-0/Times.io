@@ -7,9 +7,19 @@ from datetime import UTC, datetime
 import pytest
 
 from timesio.domain.player import PlayerRuntime
-from timesio.domain.puffle import MemoryPuffleStore, OwnedPuffle, PuffleCareMeters, PuffleService
+from timesio.domain.puffle import (
+    CARE_ITEM_MAX_QUANTITY,
+    MemoryCareItemStore,
+    MemoryPuffleStore,
+    OwnedPuffle,
+    PuffleCareError,
+    PuffleCareMeters,
+    PuffleService,
+    check_puffle_name,
+)
 from timesio.domain.room import RoomService
 from timesio.enums import PuffleCareKind
+from timesio.errors import WireError
 
 
 def _owned(
@@ -145,3 +155,58 @@ async def test_service_apply_care_and_adopt() -> None:
     assert adopted.name == "Snow"
     assert adopted.puffle_type_id == 2
     assert len(await store.list_owned(3)) == 2
+
+
+def test_check_puffle_name_rules() -> None:
+    assert check_puffle_name("Fluffy") is True
+    assert check_puffle_name("x") is True
+    assert check_puffle_name("") is False
+    assert check_puffle_name("bad name") is False
+    assert check_puffle_name("Toolongnamehere") is False
+
+
+@pytest.mark.asyncio
+async def test_care_item_buy_deliver_and_handler_flag() -> None:
+    store = MemoryPuffleStore(
+        puffles_by_penguin={
+            4: [
+                OwnedPuffle(
+                    puffle_id=1,
+                    penguin_id=4,
+                    puffle_type_id=1,
+                    name="a",
+                    care=PuffleCareMeters(health=40, hunger=40, rest=40),
+                    walked=False,
+                    adopted_at=datetime(2026, 1, 1, tzinfo=UTC),
+                )
+            ]
+        }
+    )
+    care = MemoryCareItemStore()
+    service = PuffleService(rooms=RoomService(), store=store, care_items=care)
+
+    bought = await service.buy_care_item(4, 1)
+    assert bought.quantity == 1
+    outcome = await service.deliver_care_item(4, 1, 1)
+    assert outcome is not None
+    assert outcome.puffle.care.hunger == 55
+    assert outcome.celebration is False
+    assert await care.quantity(4, 1) == 0
+
+    # Free sleep item does not require inventory ownership.
+    sleep = await service.deliver_care_item(4, 1, 37)
+    assert sleep is not None
+    assert sleep.puffle.care.rest == 60
+
+    with pytest.raises(PuffleCareError) as exc:
+        await service.buy_care_item(4, 999)
+    assert exc.value.wire is WireError.ITEM_NOT_FOUND
+
+    care.items[4] = {2: CARE_ITEM_MAX_QUANTITY}
+    with pytest.raises(PuffleCareError) as exc2:
+        await service.buy_care_item(4, 2)
+    assert exc2.value.wire is WireError.MAX_QUANTITY
+
+    assert service.is_puffle_handler(4) is False
+    service.set_puffle_handler(4, enabled=True)
+    assert service.is_puffle_handler(4) is True

@@ -230,7 +230,12 @@ class RedeemAction(XtAction):
 
 
 class PuffleAction(XtAction):
-    """Puffle category (`p#`) — AS2/AS3 client walk, care, list, adopt, interact."""
+    """Puffle category (`p#`) — AS2/AS3 walk, care, list, adopt, interact, care UX.
+
+    Clean-room: public Club Penguin Protocol wiki Standard Packets + MIT Houdini
+    ``houdini/handlers/play/pet.py`` contracts (not Timeline GPL). Dig / gold /
+    backyard / care-station extras stay deferred.
+    """
 
     GET_PLAYER_PUFFLES = "pg"
     GET_MY_PUFFLES = "pgu"
@@ -248,6 +253,15 @@ class PuffleAction(XtAction):
     INTERACTION_PLAY = "ip"
     INTERACTION_REST = "ir"
     INTERACTION_FEED = "if"
+    GET_MY_PUFFLE_STATS = "pgmps"
+    GET_PUFFLE_CARE_ITEMS = "pgpi"
+    ADD_PUFFLE_CARE_ITEM = "papi"
+    CARE_ITEM_DELIVERED = "pcid"
+    CHECK_PUFFLE_NAME = "checkpufflename"
+    CHECK_PUFFLE_NAME_SHORT = "pcn"
+    GET_PUFFLE_HANDLER = "phg"
+    SET_PUFFLE_HANDLER = "phs"
+    PUFFLE_TRICK = "puffletrick"
 
 
 class IglooAction(XtAction):
@@ -572,6 +586,7 @@ class CoinLedgerReason(StrEnum):
     STARTER_GRANT = "starter_grant"
     REFUND = "refund"
     PUFFLE_CARE = "puffle_care"
+    PUFFLE_CARE_ITEM = "puffle_care_item"
     PUFFLE_ADOPT = "puffle_adopt"
     FURNITURE_BUY = "furniture_buy"
     POSTAL_STAMP = "postal_stamp"
