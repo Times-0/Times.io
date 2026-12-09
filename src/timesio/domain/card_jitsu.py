@@ -1,0 +1,243 @@
+"""Card-Jitsu mat entry stubs — matchmaking, Sensei join, igloo mats.
+
+Beyond Sensei ``ni#`` rank/card queries ([#31](https://github.com/Times-0/Times.io/pull/31)):
+typed ``z#jmm`` / ``lmm`` / ``jsen`` / ``gwcj`` surfaces that bind temporary
+waddles to :class:`~timesio.domain.match_rules.card_jitsu.CardJitsuMatchRules`.
+
+Clean-room: MIT Houdini ``houdini/handlers/games/match.py`` contracts + public
+CP Protocol wiki (no Timeline GPL). Full deal/power engines and Fire/Water
+variants stay deferred.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from timesio.domain.match import Match, MatchService, Participant, WaddleDefinition
+from timesio.domain.room import RoomService
+from timesio.domain.session import Session
+from timesio.enums import MatchKind, MatchRulesKey
+from timesio.errors import DomainError, WireError
+from timesio.protocol.packets import (
+    JoinCardMatchmakingPacket,
+    StartCardMatchPacket,
+    TickCardMatchmakingPacket,
+    WireEncodable,
+)
+
+# Houdini Sensei / Card-Jitsu room + arena ext ids (content hydrate may override).
+SENSEI_ROOM_EXT_ID = 951
+CARD_JITSU_ARENA_EXT_ID = 998
+DOJO_COURT_EXT_ID = 320
+CARD_JITSU_MAT_WADDLE_MIN = 200
+CARD_JITSU_MAT_WADDLE_MAX = 300
+SENSEI_NPC_PENGUIN_ID = -1
+SENSEI_NPC_NICKNAME = "Sensei"
+DEFAULT_MATCHMAKING_TICK = 10
+
+
+class CardJitsuError(DomainError):
+    """Card-Jitsu mat domain failure with an optional wire mapping."""
+
+    def __init__(self, message: str, *, wire: WireError | None = None) -> None:
+        self.wire = wire
+        super().__init__(message)
+
+
+@dataclass(slots=True)
+class CardMatchmakingSeat:
+    """One queued seeker in the in-world Card-Jitsu matchmaking stub."""
+
+    penguin_id: int
+    nickname: str
+    color: int
+    tick: int = DEFAULT_MATCHMAKING_TICK
+    session: Session | None = None
+
+
+@dataclass
+class CardJitsuMatService:
+    """In-world Card-Jitsu mat / matchmaking stub (not the deferred cluster)."""
+
+    matches: MatchService
+    rooms: RoomService
+    queue: list[CardMatchmakingSeat] = field(default_factory=list)
+    _by_penguin: dict[int, CardMatchmakingSeat] = field(default_factory=dict)
+    _next_temp_waddle: int = 10_000
+
+    def clamp_mat_waddle_id(self, waddle_id: int) -> int:
+        """Houdini clamps igloo mat ids to ``[200, 300]``."""
+        return max(CARD_JITSU_MAT_WADDLE_MIN, min(CARD_JITSU_MAT_WADDLE_MAX, int(waddle_id)))
+
+    def _alloc_temp_waddle_id(self) -> int:
+        waddle_id = self._next_temp_waddle
+        self._next_temp_waddle += 1
+        return waddle_id
+
+    def ensure_card_mat(
+        self,
+        *,
+        waddle_id: int,
+        room_ext_id: int,
+    ) -> Match:
+        """Register (or return) a 2-seat Card-Jitsu mat for an igloo / Dojo seat."""
+        clamped = self.clamp_mat_waddle_id(waddle_id)
+        existing = self.matches.get(clamped)
+        if existing is not None:
+            return existing
+        return self.matches.register(
+            WaddleDefinition(
+                waddle_id=clamped,
+                room_ext_id=room_ext_id,
+                seat_count=2,
+                kind=MatchKind.WADDLE,
+                arena_ext_id=CARD_JITSU_ARENA_EXT_ID,
+                rules_key=MatchRulesKey.CARD_JITSU.value,
+            )
+        )
+
+    def seed_dojo_mats(self) -> None:
+        """Dojo Court mats (waddle 100–103) → arena 998 with Card-Jitsu rules."""
+        for waddle_id in (100, 101, 102, 103):
+            if self.matches.get(waddle_id) is not None:
+                continue
+            self.matches.register(
+                WaddleDefinition(
+                    waddle_id=waddle_id,
+                    room_ext_id=DOJO_COURT_EXT_ID,
+                    seat_count=2,
+                    kind=MatchKind.WADDLE,
+                    arena_ext_id=CARD_JITSU_ARENA_EXT_ID,
+                    rules_key=MatchRulesKey.CARD_JITSU.value,
+                )
+            )
+
+    async def join_matchmaking(self, session: Session) -> list[WireEncodable]:
+        """``z#jmm`` — enqueue for Card-Jitsu; pair when two seekers are ready."""
+        player = session.player
+        if player is None:
+            raise CardJitsuError("join_matchmaking requires a bound player")
+        if player.penguin_id in self._by_penguin:
+            seat = self._by_penguin[player.penguin_id]
+            return [
+                JoinCardMatchmakingPacket(nickname=seat.nickname),
+                TickCardMatchmakingPacket(
+                    tick=seat.tick,
+                    nicknames=(seat.nickname,),
+                ),
+            ]
+
+        seat = CardMatchmakingSeat(
+            penguin_id=player.penguin_id,
+            nickname=player.nickname,
+            color=player.color,
+            session=session,
+        )
+        self.queue.append(seat)
+        self._by_penguin[player.penguin_id] = seat
+        messages: list[WireEncodable] = [
+            JoinCardMatchmakingPacket(nickname=player.nickname),
+        ]
+
+        if len(self.queue) >= 2:
+            paired = self.queue[:2]
+            self.queue = self.queue[2:]
+            for item in paired:
+                self._by_penguin.pop(item.penguin_id, None)
+            messages.extend(await self._start_matched_game(paired))
+        else:
+            messages.append(
+                TickCardMatchmakingPacket(
+                    tick=seat.tick,
+                    nicknames=(seat.nickname,),
+                )
+            )
+        return messages
+
+    async def leave_matchmaking(self, session: Session) -> None:
+        """``z#lmm`` — drop from the Card-Jitsu queue (silent)."""
+        player = session.player
+        if player is None:
+            return
+        seat = self._by_penguin.pop(player.penguin_id, None)
+        if seat is None:
+            return
+        self.queue = [item for item in self.queue if item.penguin_id != player.penguin_id]
+
+    async def join_sensei_match(self, session: Session) -> list[WireEncodable]:
+        """``z#jsen`` — open a temporary Sensei mat and emit ``scard``."""
+        player = session.player
+        if player is None:
+            raise CardJitsuError("join_sensei_match requires a bound player")
+
+        waddle_id = self._alloc_temp_waddle_id()
+        match = self.matches.register(
+            WaddleDefinition(
+                waddle_id=waddle_id,
+                room_ext_id=CARD_JITSU_ARENA_EXT_ID,
+                seat_count=2,
+                kind=MatchKind.WADDLE,
+                arena_ext_id=CARD_JITSU_ARENA_EXT_ID,
+                rules_key=MatchRulesKey.CARD_JITSU.value,
+            )
+        )
+        # Seat 0 = Sensei NPC; player joins via ``w#jx`` / waddle path afterward.
+        match.seats[0].occupant = Participant.npc(
+            penguin_id=SENSEI_NPC_PENGUIN_ID,
+            nickname=SENSEI_NPC_NICKNAME,
+        )
+        roster = f"{player.nickname}|{player.color}"
+        return [
+            StartCardMatchPacket(
+                room_ext_id=CARD_JITSU_ARENA_EXT_ID,
+                waddle_id=waddle_id,
+                seat_count=1,
+                tick=0,
+                roster=(roster,),
+            )
+        ]
+
+    async def _start_matched_game(
+        self,
+        paired: list[CardMatchmakingSeat],
+    ) -> list[WireEncodable]:
+        waddle_id = self._alloc_temp_waddle_id()
+        self.matches.register(
+            WaddleDefinition(
+                waddle_id=waddle_id,
+                room_ext_id=CARD_JITSU_ARENA_EXT_ID,
+                seat_count=len(paired),
+                kind=MatchKind.WADDLE,
+                arena_ext_id=CARD_JITSU_ARENA_EXT_ID,
+                rules_key=MatchRulesKey.CARD_JITSU.value,
+            )
+        )
+        nicknames = tuple(f"{seat.nickname}|{seat.color}" for seat in paired)
+        tick = min(seat.tick for seat in paired)
+        packet = StartCardMatchPacket(
+            room_ext_id=CARD_JITSU_ARENA_EXT_ID,
+            waddle_id=waddle_id,
+            seat_count=len(paired),
+            tick=tick,
+            roster=nicknames,
+        )
+        # Fan-out ``scard`` to every paired peer (including the caller).
+        for seat in paired:
+            if seat.session is not None:
+                await seat.session.write(packet)
+        return [packet]
+
+
+__all__ = [
+    "CARD_JITSU_ARENA_EXT_ID",
+    "CARD_JITSU_MAT_WADDLE_MAX",
+    "CARD_JITSU_MAT_WADDLE_MIN",
+    "DEFAULT_MATCHMAKING_TICK",
+    "DOJO_COURT_EXT_ID",
+    "SENSEI_NPC_NICKNAME",
+    "SENSEI_NPC_PENGUIN_ID",
+    "SENSEI_ROOM_EXT_ID",
+    "CardJitsuError",
+    "CardJitsuMatService",
+    "CardMatchmakingSeat",
+]

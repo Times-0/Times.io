@@ -22,6 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from timesio.domain.commands import ChatCommandHandler, ChatCommandRegistry, build_default_commands
 from timesio.domain.economy import EconomyService
 from timesio.domain.match import MatchRules, StubMatchRules, register_builtin_match_rules
+from timesio.domain.match_rules.card_jitsu import CardJitsuMatchRules
 from timesio.domain.match_rules.find_four import FindFourMatchRules
 from timesio.domain.moderation_tools import ModerationToolResult, ModerationToolsService
 from timesio.domain.room import RoomService
@@ -340,6 +341,33 @@ class BuiltinFindFourMatchRulesModule:
 
 
 @dataclass(slots=True)
+class BuiltinCardJitsuMatchRulesModule:
+    """In-tree Card-Jitsu mat rules stub (``rules_key='card_jitsu'``)."""
+
+    @property
+    def manifest(self) -> ExtensionManifest:
+        return ExtensionManifest(
+            extension_id="timesio.match.rules.card_jitsu",
+            kind=ExtensionKind.MATCH_RULES,
+            title="Card-Jitsu match rules stub",
+            version=1,
+            description=(
+                "Thin elemental RPS MatchRules for Dojo / Sensei / igloo mats; "
+                "full deal/power engines stay deferred."
+            ),
+            entry_key=MatchRulesKey.CARD_JITSU.value,
+        )
+
+    def register(self, registry: ModuleRegistry) -> None:
+        registry.register_match_rules(
+            MatchRulesKey.CARD_JITSU.value,
+            CardJitsuMatchRules(),
+            manifest=self.manifest,
+            replace=True,
+        )
+
+
+@dataclass(slots=True)
 class BuiltinModToolsModule:
     """In-tree kick / mute tools over :class:`ModerationToolsService`."""
 
@@ -453,6 +481,7 @@ def build_default_module_registry(
         # Match + mod tools: real port registration.
         registry.register_module(BuiltinMatchRulesModule())
         registry.register_module(BuiltinFindFourMatchRulesModule())
+        registry.register_module(BuiltinCardJitsuMatchRulesModule())
         registry.register_module(BuiltinModToolsModule())
 
     if modules:
@@ -465,6 +494,7 @@ def build_default_module_registry(
 
 
 __all__ = [
+    "BuiltinCardJitsuMatchRulesModule",
     "BuiltinChatCommandsModule",
     "BuiltinFindFourMatchRulesModule",
     "BuiltinMatchRulesModule",

@@ -61,7 +61,11 @@ from timesio.protocol.handlers.musictrack import (
     ShareMyMusicTrackBody,
     musictrack_router,
 )
-from timesio.protocol.handlers.ninja import GetNinjaRanksBody, ninja_router
+from timesio.protocol.handlers.ninja import (
+    GetCardJitsuMatBody,
+    GetNinjaRanksBody,
+    ninja_router,
+)
 from timesio.protocol.handlers.party import (
     CommunicatorMessageViewedBody,
     MessageViewedBody,
@@ -186,6 +190,7 @@ __all__ = [
     "FollowPathBody",
     "GameOverBody",
     "GetIglooDetailsBody",
+    "GetCardJitsuMatBody",
     "GetNinjaRanksBody",
     "GetPlayerPufflesBody",
     "GetPlayerStampsBody",

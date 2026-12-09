@@ -5,6 +5,12 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
+from timesio.domain.card_jitsu import (
+    CARD_JITSU_ARENA_EXT_ID,
+    DOJO_COURT_EXT_ID,
+    SENSEI_ROOM_EXT_ID,
+    CardJitsuMatService,
+)
 from timesio.domain.chat import ChatService
 from timesio.domain.economy import EconomyService, MemoryEconomyStore
 from timesio.domain.epf import EpfService
@@ -91,6 +97,7 @@ class WorldEngine:
     epf: EpfService | None = None
     toys: ToyService | None = None
     ninja: NinjaService | None = None
+    card_jitsu: CardJitsuMatService | None = None
     music: MusicTrackService | None = None
     redeem: RedeemService | None = None
     party: PartyService | None = None
@@ -198,6 +205,13 @@ class WorldEngine:
         self.tables.bind_rules_lookup(rules_lookup)
         if self.seed_builtin_waddles:
             self.matches.seed_default_waddles()
+        if self.card_jitsu is None:
+            self.card_jitsu = CardJitsuMatService(matches=self.matches, rooms=self.rooms)
+        else:
+            self.card_jitsu.matches = self.matches
+            self.card_jitsu.rooms = self.rooms
+        if self.seed_builtin_waddles:
+            self.card_jitsu.seed_dojo_mats()
         if self.seed_builtin_tables:
             self.tables.seed_default_tables()
 
@@ -269,6 +283,8 @@ class WorldEngine:
         if self.ninja is None:
             self.ninja = NinjaService()
 
+        # ``card_jitsu`` is wired after match rules_lookup (see above).
+
         if self.music is None:
             self.music = MusicTrackService()
 
@@ -334,6 +350,33 @@ class WorldEngine:
                 max_users=4,
             )
         )
+        self.rooms.register(
+            RoomDefinition(
+                internal_id=DOJO_COURT_EXT_ID,
+                ext_id=DOJO_COURT_EXT_ID,
+                name="dojo_court",
+                kind=RoomKind.PLACE,
+                max_users=80,
+            )
+        )
+        self.rooms.register(
+            RoomDefinition(
+                internal_id=SENSEI_ROOM_EXT_ID,
+                ext_id=SENSEI_ROOM_EXT_ID,
+                name="sensei_room",
+                kind=RoomKind.PLACE,
+                max_users=40,
+            )
+        )
+        self.rooms.register(
+            RoomDefinition(
+                internal_id=CARD_JITSU_ARENA_EXT_ID,
+                ext_id=CARD_JITSU_ARENA_EXT_ID,
+                name="card_jitsu_arena",
+                kind=RoomKind.MATCH_ARENA,
+                max_users=4,
+            )
+        )
 
     def hydrate_places(
         self,
@@ -357,6 +400,10 @@ class WorldEngine:
                 self.chat.bind_rooms(self.rooms)
             if self.matches is not None:
                 self.matches.bind_rooms(self.rooms)
+            if self.card_jitsu is not None:
+                self.card_jitsu.rooms = self.rooms
+                if self.matches is not None:
+                    self.card_jitsu.matches = self.matches
             if self.tables is not None:
                 self.tables.bind_rooms(self.rooms)
             if self.games is not None:
@@ -379,6 +426,8 @@ class WorldEngine:
             self.igloos.bind_rooms(self.rooms)
         if self.puffles is not None:
             self.puffles.bind_rooms(self.rooms)
+        if self.card_jitsu is not None:
+            self.card_jitsu.rooms = self.rooms
 
     @property
     def population(self) -> int:

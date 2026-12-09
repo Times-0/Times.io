@@ -36,12 +36,15 @@ from timesio.protocol.packets import (
     AddPlayerPacket,
     AddPuffleCareItemPacket,
     AddToyPacket,
+    AwardNinjaBeltPacket,
     BuddyAcceptPacket,
     BuddyFindPacket,
     BuddyRequestPacket,
+    CardMatchOverPacket,
     CareItemDeliveredPacket,
     CheckPuffleNamePacket,
     CheckPuffleNameShortPacket,
+    CloseCardGamePacket,
     DeleteMailFromPlayerPacket,
     DualXtPacket,
     ErrorPacket,
@@ -71,6 +74,8 @@ from timesio.protocol.packets import (
     GetTablesPacket,
     GetWaterLevelPacket,
     HeartbeatPacket,
+    JoinCardGameSeatPacket,
+    JoinCardMatchmakingPacket,
     JoinGamePacket,
     JoinRedeemPacket,
     JoinRoomPacket,
@@ -109,8 +114,12 @@ from timesio.protocol.packets import (
     SetPlayerTransformationPacket,
     SetStampBookCoverPacket,
     SpyPhonePacket,
+    StartCardGamePacket,
+    StartCardMatchPacket,
     StartMailPacket,
     StartWaddlePacket,
+    TickCardMatchmakingPacket,
+    UpdateCardGamePacket,
     UpdatePlayerClothingPacket,
     UpdateTablePacket,
     UpdateWaddlePacket,
@@ -537,6 +546,43 @@ def test_ninja_sensei_entry_packets() -> None:
     # Category token is two letters — must not decode as ignore ``n#``.
     ignoreish = decode_packet("%xt%n%gn%-1%")
     assert ignoreish.action == "n#gn"
+
+
+def test_card_jitsu_mat_packets() -> None:
+    assert JoinCardMatchmakingPacket(nickname="Hero").encode() == "%xt%jmm%Hero%"
+    assert TickCardMatchmakingPacket(tick=10, nicknames=("A",)).encode() == (
+        "%xt%tmm%10%A%"
+    )
+    assert StartCardMatchPacket(
+        room_ext_id=998,
+        waddle_id=42,
+        seat_count=2,
+        tick=0,
+        roster=("A|1", "B|2"),
+    ).encode() == "%xt%scard%998%42%2%0%A|1%B|2%"
+    assert UpdateCardGamePacket(players=("0|Sensei|14|10", "1|Hero|1|4")).encode() == (
+        "%xt%uz%0|Sensei|14|10%1|Hero|1|4%"
+    )
+    assert StartCardGamePacket().encode() == "%xt%sz%"
+    assert JoinCardGameSeatPacket(
+        seat_index=1,
+        nickname="Hero",
+        color=1,
+        belt_rank=4,
+    ).encode() == "%xt%jz%1%Hero%1%4%"
+    assert CloseCardGamePacket(nickname="Hero").encode() == "%xt%cz%Hero%"
+    assert CardMatchOverPacket(winner_seat=0, winning_card_ids=(1, 2, 3)).encode() == (
+        "%xt%czo%0%0%1%2%3%"
+    )
+    assert AwardNinjaBeltPacket(belt_rank=5).encode() == "%xt%cza%5%"
+    dual = DualXtPacket(
+        category=XtCategory.WADDLE,
+        handler=WaddleAction.JOIN_CARD_MATCHMAKING,
+        room_id=-1,
+        args=(),
+    ).encode()
+    assert dual == "%xt%z%jmm%-1%"
+    assert decode_packet(dual).action == "z#jmm"
 
 
 def test_party_cookie_packets() -> None:
