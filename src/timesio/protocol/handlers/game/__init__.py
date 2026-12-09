@@ -3,8 +3,8 @@
 Category package: shared enter / score / leave surface with sibling modules
 per title (Cart Surfer, Ice Fishing, Bean Counters, Puffle Round-Up,
 Hydro-Hopper, Jet Pack Adventure, Thin Ice, Pizzatron 3000, Catchin' Waves,
-Aqua Grabber). Wire spans ``j#jg`` and ``z#zo`` / ``z#lz`` (handlers register
-onto join + waddle routers).
+Aqua Grabber, Paint By Letters, DJ3K). Wire spans ``j#jg`` and ``z#zo`` /
+``z#lz`` (handlers register onto join + waddle routers).
 
 Opcode discovery (clean-room; no GPL Timeline copy):
 - Club Penguin Protocol wiki Standard Packets ``j#jg`` (Join Game)
@@ -34,9 +34,11 @@ from timesio.protocol.handlers.game import aqua_grabber as aqua_grabber  # noqa:
 from timesio.protocol.handlers.game import bean_counters as bean_counters  # noqa: E402
 from timesio.protocol.handlers.game import cart_surfer as cart_surfer  # noqa: E402
 from timesio.protocol.handlers.game import catchin_waves as catchin_waves  # noqa: E402
+from timesio.protocol.handlers.game import dj3k as dj3k  # noqa: E402
 from timesio.protocol.handlers.game import hydro_hopper as hydro_hopper  # noqa: E402
 from timesio.protocol.handlers.game import ice_fishing as ice_fishing  # noqa: E402
 from timesio.protocol.handlers.game import jet_pack as jet_pack  # noqa: E402
+from timesio.protocol.handlers.game import paint_by_letters as paint_by_letters  # noqa: E402
 from timesio.protocol.handlers.game import pizzatron as pizzatron  # noqa: E402
 from timesio.protocol.handlers.game import puffle_roundup as puffle_roundup  # noqa: E402
 from timesio.protocol.handlers.game import thin_ice as thin_ice  # noqa: E402
@@ -53,12 +55,14 @@ __all__ = [
     "bean_counters",
     "cart_surfer",
     "catchin_waves",
+    "dj3k",
     "game_over",
     "hydro_hopper",
     "ice_fishing",
     "jet_pack",
     "join_arcade_game",
     "leave_arcade_game",
+    "paint_by_letters",
     "pizzatron",
     "puffle_roundup",
     "thin_ice",
