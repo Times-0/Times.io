@@ -84,6 +84,7 @@ class WorldGateway(Gateway):
                 default_room_ext_id=settings.default_room_ext_id,
                 presence=self.presence,
                 registry=self.registry,
+                sync=self.sync,
             )
             if self.catalogs is None:
                 self.catalogs = ContentCatalogService(
@@ -92,6 +93,7 @@ class WorldGateway(Gateway):
                 )
                 self.catalogs.bind_sync(self.sync)
             self.catalogs.bind_world(self.engine)
+            self._maybe_attach_postgres_listen(settings)
         else:
             if self.presence is None and self.redis is not None:
                 self.presence = PresenceService(
@@ -130,6 +132,8 @@ class WorldGateway(Gateway):
                 self.catalogs.bind_sync(self.sync)
             if self.catalogs is not None:
                 self.catalogs.bind_world(self.engine)
+            if sync is None and isinstance(self.postgres, AsyncPostgres):
+                self._maybe_attach_postgres_listen(settings)
 
         self.engine.chat = build_chat_service(
             settings,
@@ -137,6 +141,14 @@ class WorldGateway(Gateway):
             redis=self.redis,
         )
         self.router = router or build_world_router()
+
+    def _maybe_attach_postgres_listen(self, settings: Settings) -> None:
+        """Wire asyncpg LISTEN/NOTIFY when SYNC_MODE uses db_listen and DSN is known."""
+        if not self.sync.uses_db_listen:
+            return
+        if self.sync.listen_bridge is not None:
+            return
+        self.sync.attach_postgres_dsn(settings.validated_postgres_dsn())
 
     async def register_in_registry(self) -> None:
         """Advertise this world process in the Redis host:port registry."""

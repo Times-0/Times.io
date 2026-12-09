@@ -44,7 +44,7 @@ src/timesio/
   protocol/     # XT packets, codec, typed router/handlers, adapters
   domain/       # OOP world + room engines (priority); module registry in extensions.py
   extensions/   # Trusted in-tree ExtensionModule packages (explicit startup register)
-  sync/         # SYNC_MODE dispatcher (stub; Kafka/NATS → domain/event_bus stubs)
+  sync/         # SYNC_MODE dispatcher (Postgres LISTEN/NOTIFY; Kafka/NATS → domain/event_bus stubs)
   infra/        # Postgres / Redis / typed rate limits / config
     models/     # SQLAlchemy mapped table classes
   content/      # crumbs loaders (stub)

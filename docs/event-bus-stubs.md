@@ -52,7 +52,9 @@ bridge = MatchmakingBridge(bus=EventBusMatchmakingAdapter(bus=bus))
 1. Keep `EventBusPort` / `EventEnvelope` signatures.
 2. Replace `MemoryEventBus` with a Kafka or NATS adapter (`EventBusBackend.KAFKA` / `NATS`).
 3. Optionally point `MatchmakingBridge.bus` at `EventBusMatchmakingAdapter`.
-4. Wire `SyncDispatcher` publishers onto `EventBusTopic.SYNC_INVALIDATE` when fan-out outgrows Redis.
+4. Optionally mirror `SyncDispatcher` publishers onto `EventBusTopic.SYNC_INVALIDATE` when fan-out outgrows Redis/NOTIFY.
+
+MVP LISTEN/NOTIFY for `SyncDispatcher` is wired — see [sync-listen-notify.md](./sync-listen-notify.md).
 
 ## Tests
 
