@@ -22,6 +22,7 @@ _SNAPSHOT_CHANNELS: frozenset[str] = frozenset(
         SyncChannel.CATALOG_FLOORS.value,
         SyncChannel.CATALOG_FURNITURE.value,
         SyncChannel.CATALOG_IGLOO_TYPES.value,
+        SyncChannel.CATALOG_LOCATIONS.value,
         SyncChannel.CATALOG_PUFFLE_TYPES.value,
         SyncChannel.CATALOG_STAMPS.value,
     }
@@ -76,6 +77,8 @@ class ContentCatalogService:
                 await self._publish(SyncChannel.CATALOG_FURNITURE)
             if report.igloo_types:
                 await self._publish(SyncChannel.CATALOG_IGLOO_TYPES)
+            if report.locations:
+                await self._publish(SyncChannel.CATALOG_LOCATIONS)
             if report.puffle_types:
                 await self._publish(SyncChannel.CATALOG_PUFFLE_TYPES)
             if report.stamp_categories or report.stamps:
@@ -128,6 +131,10 @@ class ContentCatalogService:
             return False
         if engine.furniture is not None:
             engine.furniture.bind_catalog(snapshot.furniture)
+        if engine.igloo_inventory is not None:
+            engine.igloo_inventory.bind_floors(snapshot.floors)
+            engine.igloo_inventory.bind_igloo_types(snapshot.igloo_types)
+            engine.igloo_inventory.bind_locations(snapshot.locations)
         if engine.inventory is not None:
             engine.inventory.bind_catalog(snapshot.items)
         if engine.stamps is not None:
@@ -146,6 +153,10 @@ class ContentCatalogService:
         if engine is not None and snapshot is not None:
             if engine.furniture is not None:
                 engine.furniture.bind_catalog(snapshot.furniture)
+            if engine.igloo_inventory is not None:
+                engine.igloo_inventory.bind_floors(snapshot.floors)
+                engine.igloo_inventory.bind_igloo_types(snapshot.igloo_types)
+                engine.igloo_inventory.bind_locations(snapshot.locations)
             if engine.inventory is not None:
                 engine.inventory.bind_catalog(snapshot.items)
             if engine.stamps is not None:

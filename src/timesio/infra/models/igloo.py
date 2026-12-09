@@ -14,6 +14,7 @@ from timesio.infra.base import Base
 if TYPE_CHECKING:
     from timesio.infra.models.floor import Floor
     from timesio.infra.models.furniture import FurnitureType
+    from timesio.infra.models.location import Location
     from timesio.infra.models.penguin import Penguin
 
 
@@ -82,6 +83,10 @@ class IglooHome(Base):
         ForeignKey("floors.id", ondelete="SET NULL"),
         nullable=True,
     )
+    location_id: Mapped[int | None] = mapped_column(
+        ForeignKey("locations.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     music_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     privacy_code: Mapped[str] = mapped_column(
         String(32),
@@ -98,6 +103,7 @@ class IglooHome(Base):
     penguin: Mapped[Penguin] = relationship(back_populates="igloo_home")
     igloo_type: Mapped[IglooType] = relationship()
     floor: Mapped[Floor | None] = relationship()
+    location: Mapped[Location | None] = relationship()
     placements: Mapped[list[IglooPlacement]] = relationship(
         back_populates="home",
         cascade="all, delete-orphan",

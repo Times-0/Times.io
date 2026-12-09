@@ -12,6 +12,7 @@ from timesio.content.definitions import (
     FurnitureTypeDefinition,
     IglooTypeDefinition,
     ItemDefinition,
+    LocationDefinition,
     PlaceDefinition,
     PuffleTypeDefinition,
     StampCategoryDefinition,
@@ -30,6 +31,7 @@ class SeedReport(BaseModel):
     floors: int = 0
     furniture: int = 0
     igloo_types: int = 0
+    locations: int = 0
     puffle_types: int = 0
     stamp_categories: int = 0
     stamps: int = 0
@@ -42,6 +44,7 @@ class SeedReport(BaseModel):
             + self.floors
             + self.furniture
             + self.igloo_types
+            + self.locations
             + self.puffle_types
             + self.stamp_categories
             + self.stamps
@@ -110,6 +113,18 @@ class CatalogSeedService:
                 for row in pack.igloo_types
             ]
         )
+        locations = await self.repository.upsert_locations(
+            [
+                LocationDefinition(
+                    id=row.id,
+                    name=row.name,
+                    cost=row.cost,
+                    member_only=row.member_only,
+                    is_active=row.is_active,
+                )
+                for row in pack.locations
+            ]
+        )
         puffle_types = await self.repository.upsert_puffle_types(
             [
                 PuffleTypeDefinition(
@@ -152,6 +167,7 @@ class CatalogSeedService:
             floors=floors,
             furniture=furniture,
             igloo_types=igloo_types,
+            locations=locations,
             puffle_types=puffle_types,
             stamp_categories=stamp_categories,
             stamps=stamps,

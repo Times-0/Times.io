@@ -25,6 +25,11 @@ def as3_furniture_inventory_string(rows: Sequence[OwnedFurnitureQty]) -> str:
     )
 
 
+def as3_owned_asset_inventory_string(ids: Sequence[int]) -> str:
+    """AS3 floors / igloos / locations slice of ``g#gii``: ``id|ts,id|ts…``."""
+    return ",".join(f"{asset_id}|{AS3_INVENTORY_TIMESTAMP}" for asset_id in ids)
+
+
 def placement_token(placement: FurniturePlacement) -> str:
     """One layout entry: ``furnitureId|x|y|rotation|frame``."""
     return (
@@ -92,7 +97,7 @@ def active_igloo_details_string(home: IglooHomeState, *, like_count: int = 0) ->
     # id:slot:typeFlag:locked:music:floor:location:type:likes:furniture
     return (
         f"{home.penguin_id}:1:0:{locked}:{home.music_id}:{home.floor_id}:"
-        f"1:{home.igloo_type_id}:{like_count}:{layout}"
+        f"{home.location_id}:{home.igloo_type_id}:{like_count}:{layout}"
     )
 
 
@@ -100,6 +105,7 @@ __all__ = [
     "AS3_INVENTORY_TIMESTAMP",
     "active_igloo_details_string",
     "as3_furniture_inventory_string",
+    "as3_owned_asset_inventory_string",
     "furniture_layout_string",
     "legacy_igloo_details_string",
     "owned_furniture_string",

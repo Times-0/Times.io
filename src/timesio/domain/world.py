@@ -15,6 +15,7 @@ from timesio.domain.friends_presence_bridge import FriendsPresenceBridge
 from timesio.domain.furniture import FurnitureService
 from timesio.domain.game_session import GameSessionService
 from timesio.domain.igloo import IglooService
+from timesio.domain.igloo_inventory import IglooInventoryService
 from timesio.domain.ignore import IgnoreService
 from timesio.domain.inventory import InventoryService
 from timesio.domain.mail import MailService
@@ -79,6 +80,7 @@ class WorldEngine:
     igloos: IglooService | None = None
     puffles: PuffleService | None = None
     furniture: FurnitureService | None = None
+    igloo_inventory: IglooInventoryService | None = None
     inventory: InventoryService | None = None
     mail: MailService | None = None
     friends: FriendService | None = None
@@ -212,6 +214,9 @@ class WorldEngine:
 
         if self.furniture is None:
             self.furniture = FurnitureService()
+
+        if self.igloo_inventory is None:
+            self.igloo_inventory = IglooInventoryService()
 
         if self.inventory is None:
             self.inventory = InventoryService()

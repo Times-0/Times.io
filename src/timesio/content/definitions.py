@@ -76,6 +76,16 @@ class IglooTypeDefinition(BaseModel):
     is_active: bool = True
 
 
+class LocationDefinition(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    id: int
+    name: str
+    cost: int = Field(default=0, ge=0)
+    member_only: bool = False
+    is_active: bool = True
+
+
 class PuffleTypeDefinition(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -117,6 +127,7 @@ class ContentSnapshot(BaseModel):
     floors: tuple[FloorDefinition, ...] = ()
     furniture: tuple[FurnitureTypeDefinition, ...] = ()
     igloo_types: tuple[IglooTypeDefinition, ...] = ()
+    locations: tuple[LocationDefinition, ...] = ()
     puffle_types: tuple[PuffleTypeDefinition, ...] = ()
     stamp_categories: tuple[StampCategoryDefinition, ...] = ()
     stamps: tuple[StampDefinition, ...] = ()

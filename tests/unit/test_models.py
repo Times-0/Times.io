@@ -53,6 +53,7 @@ EXPECTED_TABLES = frozenset(
         "floors",
         "furniture_types",
         "igloo_types",
+        "locations",
         "puffle_types",
         "stamp_categories",
         "stamps",
@@ -60,6 +61,7 @@ EXPECTED_TABLES = frozenset(
         "owned_floors",
         "owned_furniture",
         "owned_igloo_types",
+        "owned_locations",
         "penguin_stamps",
         "friendships",
         "ignore_list",
@@ -166,6 +168,12 @@ def test_catalog_and_ownership_foreign_keys() -> None:
         "penguin_id": "penguins",
         "igloo_type_id": "igloo_types",
     }
+    from timesio.infra.models import OwnedLocation
+
+    assert _fk_targets(OwnedLocation.__table__) == {
+        "penguin_id": "penguins",
+        "location_id": "locations",
+    }
 
     stamp_fk = next(iter(Stamp.__table__.foreign_keys))
     assert stamp_fk.column.table.name == "stamp_categories"
@@ -187,6 +195,7 @@ def test_catalog_and_ownership_foreign_keys() -> None:
     assert home_fks["penguin_id"] == "penguins"
     assert home_fks["igloo_type_id"] == "igloo_types"
     assert home_fks["floor_id"] == "floors"
+    assert home_fks["location_id"] == "locations"
 
     placement_fks = _fk_targets(IglooPlacement.__table__)
     assert placement_fks["penguin_id"] == "igloo_homes"

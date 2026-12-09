@@ -9,6 +9,7 @@ from typing import Protocol, runtime_checkable
 from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
+from timesio.domain.igloo_inventory import DEFAULT_LOCATION_ID
 from timesio.errors import DomainError, WireError
 from timesio.infra.models.furniture import OwnedFurniture
 from timesio.infra.models.igloo import IglooHome, IglooPlacement
@@ -73,6 +74,7 @@ class IglooHomeState:
     penguin_id: int
     igloo_type_id: int = DEFAULT_IGLOO_TYPE_ID
     floor_id: int = 0
+    location_id: int = DEFAULT_LOCATION_ID
     music_id: int = 0
     locked: bool = False
     placements: tuple[FurniturePlacement, ...] = ()
@@ -247,6 +249,9 @@ class PostgresFurnitureStore:
             penguin_id=penguin_id,
             igloo_type_id=int(home.igloo_type_id),
             floor_id=0 if home.floor_id is None else int(home.floor_id),
+            location_id=(
+                DEFAULT_LOCATION_ID if home.location_id is None else int(home.location_id)
+            ),
             music_id=0 if home.music_id is None else int(home.music_id),
             locked=False,
             placements=tuple(

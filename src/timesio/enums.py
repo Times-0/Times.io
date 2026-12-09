@@ -355,11 +355,15 @@ class IglooAction(XtAction):
     Clean-room opcode contracts from the public Club Penguin Protocol wiki
     Standard Packets table and MIT Houdini handler signatures (not Timeline GPL).
     Place/move/remove share ``UPDATE_FURNITURE`` (full layout replace).
+    AS3 ``GET_IGLOO_INVENTORY`` returns furniture + floors + igloos + locations.
     """
 
     GET_FURNITURE = "gf"
     GET_IGLOO_INVENTORY = "gii"
     ADD_FURNITURE = "af"
+    ADD_FLOOR = "ag"
+    ADD_IGLOO_TYPE = "au"
+    ADD_LOCATION = "aloc"
     UPDATE_FURNITURE = "ur"
     GET_IGLOO_DETAILS = "gm"
 
@@ -743,6 +747,9 @@ class CoinLedgerReason(StrEnum):
     PUFFLE_ADOPT = "puffle_adopt"
     PUFFLE_DIG = "puffle_dig"
     FURNITURE_BUY = "furniture_buy"
+    FLOOR_BUY = "floor_buy"
+    IGLOO_TYPE_BUY = "igloo_type_buy"
+    LOCATION_BUY = "location_buy"
     POSTAL_STAMP = "postal_stamp"
     REDEMPTION = "redemption"
     PARTY_QUEST = "party_quest"
@@ -920,6 +927,7 @@ class SyncChannel(StrEnum):
     CATALOG_FLOORS = "catalog.floors"
     CATALOG_FURNITURE = "catalog.furniture"
     CATALOG_IGLOO_TYPES = "catalog.igloo_types"
+    CATALOG_LOCATIONS = "catalog.locations"
     CATALOG_PUFFLE_TYPES = "catalog.puffle_types"
     CATALOG_STAMPS = "catalog.stamps"
     COINS_CHANGED = "coins_changed"
