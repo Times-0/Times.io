@@ -21,6 +21,7 @@ from timesio.enums import (
 )
 from timesio.errors import MatchError, WireError
 from timesio.protocol.packets import (
+    CardJitsuFireGameMovePacket,
     CloseTableGamePacket,
     GameMovePacket,
     GameOverPacket,
@@ -104,8 +105,10 @@ class MatchSeat:
 class MatchInputResult:
     """Outcome of one authoritative match input.
 
-    ``follow_up_moves`` carries extra ``z#zm`` broadcasts for the same input
-    (Card-Jitsu ``power`` / ``judge`` after a completing ``pick``).
+    ``follow_up_moves`` carries extra seat-prefixed ``z#zm`` broadcasts for the
+    same input (Card-Jitsu ``power`` / ``judge`` after a completing ``pick``).
+    ``broadcasts`` carries Fire-shaped subtoken-first ``zm`` fan-out
+    (``(subtoken, *args)``).
     """
 
     accepted: bool
@@ -113,6 +116,7 @@ class MatchInputResult:
     state_payload: tuple[object, ...] = ()
     move_args: tuple[object, ...] = ()
     follow_up_moves: tuple[tuple[object, ...], ...] = ()
+    broadcasts: tuple[tuple[object, ...], ...] = ()
     scores: Mapping[int, int] = field(default_factory=dict)
     reason: MatchFailureKind | None = None
 
@@ -864,6 +868,18 @@ class MatchService:
                 match.definition.seat_count,
                 self._arena_ready_count(match),
             )
+        elif match.definition.rules_key == MatchRulesKey.CARD_JITSU_FIRE.value:
+            # Fire ``gz`` is seat-private (deck) — rebuild from rules, ignore cache.
+            from timesio.domain.extensions import unwrap_match_rules
+
+            seat = match.seat_of_penguin(player.penguin_id)
+            seat_index = seat.index if seat is not None else 0
+            fire_rules = unwrap_match_rules(match.rules)
+            wire_for_seat = getattr(fire_rules, "wire_state_for_seat", None)
+            if callable(wire_for_seat):
+                payload = tuple(wire_for_seat(match.state, seat_index))
+            else:
+                payload = fire_rules.wire_state(match.state)
         else:
             cached = match.state.get("_payload")
             payload = (
@@ -896,6 +912,15 @@ class MatchService:
         if seat is None:
             return MatchError(MatchFailureKind.NOT_IN_MATCH)
 
+        # Fire Sensei mats seat an NPC — mark board mode before first input.
+        if (
+            match.definition.rules_key == MatchRulesKey.CARD_JITSU_FIRE.value
+            and "sensei" not in match.state
+        ):
+            match.state["sensei"] = any(
+                s.occupant is not None and s.occupant.is_npc for s in match.seats
+            )
+
         result = match.rules.apply_input(
             match.state,
             seat_index=seat.index,
@@ -907,53 +932,73 @@ class MatchService:
 
         match.state["_payload"] = result.state_payload
         room_id = player.room_id if player.room_id is not None else -1
-        if result.move_args:
-            seat_token = _as_int(result.move_args[0])
-            extras = result.move_args[1:]
-            move_token: str | int | tuple[object, ...]
-            if len(extras) == 0:
-                move_token = move
-            elif len(extras) == 1:
-                raw_move = extras[0]
-                if isinstance(raw_move, (str, int)) and not isinstance(raw_move, bool):
-                    move_token = raw_move
-                else:
-                    move_token = move
-            else:
-                move_token = extras
-        else:
-            seat_token = seat.index
-            move_token = move
-        move_pkt = GameMovePacket(
-            room_id=room_id,
-            seat_index=seat_token,
-            move=move_token,
-        )
-        messages: list[WireEncodable] = [move_pkt]
-        await self._broadcast_match(match, move_pkt)
-        for follow in result.follow_up_moves:
-            follow_seat = (
-                _as_int(follow[0]) if follow and isinstance(follow[0], int) else seat_token
-            )
-            follow_extras = follow[1:] if follow else ()
-            if len(follow_extras) == 0:
-                continue
-            if len(follow_extras) == 1:
-                raw_follow = follow_extras[0]
-                follow_move: str | int | tuple[object, ...]
-                if isinstance(raw_follow, (str, int)) and not isinstance(raw_follow, bool):
-                    follow_move = raw_follow
-                else:
+        messages: list[WireEncodable] = []
+
+        if (
+            match.definition.rules_key == MatchRulesKey.CARD_JITSU_FIRE.value
+            and result.broadcasts
+        ):
+            for event in result.broadcasts:
+                if not event:
                     continue
+                fire_pkt = CardJitsuFireGameMovePacket(
+                    subtoken=str(event[0]),
+                    args=tuple(event[1:]),
+                )
+                messages.append(fire_pkt)
+                await self._broadcast_match(match, fire_pkt)
+        else:
+            if result.move_args:
+                seat_token = _as_int(result.move_args[0])
+                extras = result.move_args[1:]
+                move_token: str | int | tuple[object, ...]
+                if len(extras) == 0:
+                    move_token = move
+                elif len(extras) == 1:
+                    raw_move = extras[0]
+                    if isinstance(raw_move, (str, int)) and not isinstance(raw_move, bool):
+                        move_token = raw_move
+                    else:
+                        move_token = move
+                else:
+                    move_token = extras
             else:
-                follow_move = follow_extras
-            follow_pkt = GameMovePacket(
+                seat_token = seat.index
+                move_token = move
+            move_pkt = GameMovePacket(
                 room_id=room_id,
-                seat_index=follow_seat,
-                move=follow_move,
+                seat_index=seat_token,
+                move=move_token,
             )
-            messages.append(follow_pkt)
-            await self._broadcast_match(match, follow_pkt)
+            messages.append(move_pkt)
+            await self._broadcast_match(match, move_pkt)
+            for follow in result.follow_up_moves:
+                follow_seat = (
+                    _as_int(follow[0])
+                    if follow and isinstance(follow[0], int)
+                    else seat_token
+                )
+                follow_extras = follow[1:] if follow else ()
+                if len(follow_extras) == 0:
+                    continue
+                if len(follow_extras) == 1:
+                    raw_follow = follow_extras[0]
+                    follow_move: str | int | tuple[object, ...]
+                    if isinstance(raw_follow, (str, int)) and not isinstance(
+                        raw_follow, bool
+                    ):
+                        follow_move = raw_follow
+                    else:
+                        continue
+                else:
+                    follow_move = follow_extras
+                follow_pkt = GameMovePacket(
+                    room_id=room_id,
+                    seat_index=follow_seat,
+                    move=follow_move,
+                )
+                messages.append(follow_pkt)
+                await self._broadcast_match(match, follow_pkt)
 
         settled: list[MatchSettleResult] = []
         if result.finished:
@@ -1064,6 +1109,14 @@ class MatchService:
             return messages
 
         match.state = match.rules.initial_state(match.definition.seat_count)
+        if match.definition.rules_key == MatchRulesKey.CARD_JITSU_FIRE.value:
+            sensei_seat: int | None = None
+            for seat in match.seats:
+                if seat.occupant is not None and seat.occupant.is_npc:
+                    sensei_seat = seat.index
+                    break
+            match.state["sensei"] = sensei_seat is not None
+            match.state["sensei_seat"] = sensei_seat
         match.state["_payload"] = match.rules.wire_state(match.state)
         match.phase = MatchPhase.ACTIVE
 

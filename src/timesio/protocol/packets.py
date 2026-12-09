@@ -1669,6 +1669,21 @@ class StartCardJitsuFireMatchPacket(XtPacket):
         )
 
 
+class CardJitsuFireGameMovePacket(XtPacket):
+    """Fire board ``zm`` fan-out: ``%xt%zm%<subtoken>%<args…>%`` (no room prefix).
+
+    Timeline / Houdini Fire clients expect subtoken-first payloads (``is``, ``ub``,
+    ``sb``, ``rb``, ``nt``, …). Shared seat-prefixed :class:`GameMovePacket` stays
+    for classic mats / tables.
+    """
+
+    subtoken: str
+    args: tuple[object, ...] = ()
+
+    def parts(self) -> tuple[object, ...]:
+        return ("zm", self.subtoken, *self.args)
+
+
 class StartCardJitsuWaterMatchPacket(XtPacket):
     """Water mat start: ``%xt%cjms%<waddle>%<arena>%<stamp>%<mode>%<roster…>%``.
 
