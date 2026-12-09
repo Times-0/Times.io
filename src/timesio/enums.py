@@ -107,6 +107,7 @@ class SoloGameRulesKey(StrEnum):
     """
 
     BEAN_COUNTERS = "bean_counters"
+    PUFFLE_ROUNDUP = "puffle_roundup"
     HYDRO_HOPPER = "hydro_hopper"
 
 
@@ -134,6 +135,40 @@ class BeanCountersStampKind(StrEnum):
     JELLYBEAN_ENTHUSIAST = "jellybean_enthusiast"  # Beat hard Jellybean
     JELLYBEAN_PROFESSIONAL = "jellybean_professional"  # Beat expert Jellybean
     TERTIARY_JELLYBEAN = "tertiary_jellybean"  # Beat extreme Jellybean
+
+
+class PuffleRoundupColor(StrEnum):
+    """Classic Puffle Round-Up herd colors (wiki speed / sensitivity table)."""
+
+    BLUE = "blue"
+    PINK = "pink"
+    GREEN = "green"
+    BLACK = "black"
+    PURPLE = "purple"
+    RED = "red"
+    YELLOW = "yellow"
+    WHITE = "white"
+    ORANGE = "orange"
+    BROWN = "brown"
+
+
+class PuffleRoundupStampKind(StrEnum):
+    """Remake / private-server Puffle Round-Up stamp kinds (wiki descriptions).
+
+    Classic Disney Club Penguin awarded **no** Round-Up stamps
+    (``Stamps awarded: No`` / ``stamp_group_id`` 0). These kinds document remake
+    criteria so a catalog can bind ``stamp_ids`` later; they are not Disney
+    stamp-id claims.
+    """
+
+    BACK_TO_THE_WILD = "back_to_the_wild"  # Fail three roundups in a row
+    FULL_ROUNDUP = "full_roundup"  # Complete a full roundup
+    NICK_OF_TIME = "nick_of_time"  # Full roundup with <5 seconds left
+    ULTIMATE_HERDER = "ultimate_herder"  # 145+ coins in one roundup
+    COIN_COLLECTOR = "coin_collector"  # 2500 coins in one session
+    MONOCHROME = "monochrome"  # 120+ coins from one color in a round
+    GOLD_RUSH = "gold_rush"  # Capture 3 gold puffles in one roundup
+    PRO_HERDER = "pro_herder"  # 500 coins in one playthrough
 
 
 class HydroHopperCraft(StrEnum):

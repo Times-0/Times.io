@@ -30,7 +30,11 @@ from timesio.domain.games.paint_by_letters_book2 import PAINT_BY_LETTERS_BOOK2
 from timesio.domain.games.paint_by_letters_book3 import PAINT_BY_LETTERS_BOOK3
 from timesio.domain.games.pizzatron import PIZZATRON
 from timesio.domain.games.puffle_launch import PUFFLE_LAUNCH
-from timesio.domain.games.puffle_roundup import PUFFLE_ROUNDUP
+from timesio.domain.games.puffle_roundup import (
+    PUFFLE_ROUNDUP,
+    PUFFLE_ROUNDUP_RULES,
+    PuffleRoundUpRules,
+)
 from timesio.domain.games.pufflescape import PUFFLESCAPE
 from timesio.domain.games.smoothie_smash import SMOOTHIE_SMASH
 from timesio.domain.games.system_defender import SYSTEM_DEFENDER_ARCADE
@@ -82,7 +86,9 @@ __all__ = [
     "PIZZATRON",
     "PUFFLE_LAUNCH",
     "PUFFLE_ROUNDUP",
+    "PUFFLE_ROUNDUP_RULES",
     "PUFFLESCAPE",
+    "PuffleRoundUpRules",
     "SMOOTHIE_SMASH",
     "SYSTEM_DEFENDER_ARCADE",
     "THIN_ICE",

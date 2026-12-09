@@ -399,7 +399,8 @@ class GameOverPacket(XtPacket):
 
     Houdini solo ``zo`` appends stamp fields when present:
     ``%<recent_ids>%<owned_in_group>%<group_total>%<owned_all>%``.
-    Stub titles omit them (short form); Bean Counters always emits the long form.
+    Stub titles omit them (short form); Bean Counters, Puffle Round-Up, and
+    Hydro-Hopper always emit the long form.
     """
 
     room_id: int
