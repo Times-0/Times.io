@@ -84,8 +84,10 @@ Prefer `@ChatCommandRegistry.on(ChatCommandName.…)` for built-ins, or `ModuleR
 
 ### Match rule variants
 
-Built-ins: `MatchRulesKey.STUB` (default waddles) and `MatchRulesKey.FIND_FOUR`
-(Coffee Shop tables via `TableDefinition.rules_key`). Unknown keys fall back to
+Built-ins: `MatchRulesKey.STUB` (default waddles), `MatchRulesKey.FIND_FOUR`
+(Coffee Shop tables), `MatchRulesKey.MANCALA` (Book Room tables), and
+`MatchRulesKey.CARD_JITSU` (Dojo / Sensei / igloo mats) via
+`TableDefinition.rules_key` / waddle defs. Unknown keys fall back to
 `StubMatchRules`.
 
 ```python
@@ -112,6 +114,8 @@ Built-ins register `kick` and `mute` handlers that delegate to `ModerationToolsS
 | `BuiltinChatCommandsModule` | `timesio.chat.commands.builtin` (+ per-command ids) |
 | `BuiltinMatchRulesModule` | `timesio.match.rules.stub` |
 | `BuiltinFindFourMatchRulesModule` | `timesio.match.rules.find_four` (Coffee Shop tables) |
+| `BuiltinMancalaMatchRulesModule` | `timesio.match.rules.mancala` (Book Room tables) |
+| `BuiltinCardJitsuMatchRulesModule` | `timesio.match.rules.card_jitsu` (Dojo / Sensei mats) |
 | `BuiltinModToolsModule` | `timesio.mod.tools.builtin` (+ kick/mute) |
 | `EchoChatCommandModule` | `timesio.chat.command.echo` (**example only**, not default) |
 

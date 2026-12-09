@@ -26,6 +26,18 @@ from timesio.domain.match_rules.find_four import (
     FindFourMatchRules,
     parse_find_four_move,
 )
+from timesio.domain.match_rules.mancala import (
+    MANCALA_BOARD_SIZE,
+    MANCALA_DRAW_SCORE,
+    MANCALA_INITIAL_STONES,
+    MANCALA_LOSS_SCORE,
+    MANCALA_PITS_PER_SIDE,
+    MANCALA_STORE_SEAT_ONE,
+    MANCALA_STORE_SEAT_ZERO,
+    MANCALA_WIN_SCORE,
+    MancalaMatchRules,
+    parse_mancala_move,
+)
 
 __all__ = [
     "CARD_JITSU_DRAW_SCORE",
@@ -41,7 +53,17 @@ __all__ = [
     "FIND_FOUR_WIN_LENGTH",
     "FIND_FOUR_WIN_SCORE",
     "FindFourMatchRules",
+    "MANCALA_BOARD_SIZE",
+    "MANCALA_DRAW_SCORE",
+    "MANCALA_INITIAL_STONES",
+    "MANCALA_LOSS_SCORE",
+    "MANCALA_PITS_PER_SIDE",
+    "MANCALA_STORE_SEAT_ONE",
+    "MANCALA_STORE_SEAT_ZERO",
+    "MANCALA_WIN_SCORE",
+    "MancalaMatchRules",
     "parse_card_jitsu_move",
     "parse_find_four_move",
+    "parse_mancala_move",
     "round_winner_seat",
 ]

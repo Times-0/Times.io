@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from timesio.domain.match_rules.find_four import FindFourMatchRules
+from timesio.domain.match_rules.mancala import MancalaMatchRules
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.session import memory_session
 from timesio.domain.table import TableDefinition, TableService
@@ -28,6 +29,19 @@ async def test_seed_default_tables_in_coffee_shop() -> None:
     assert engine.tables.get(1).definition.kind is MatchKind.TABLE
     assert engine.tables.get(1).definition.rules_key == MatchRulesKey.FIND_FOUR.value
     assert isinstance(engine.tables.get(1).rules, FindFourMatchRules)
+
+
+@pytest.mark.asyncio
+async def test_seed_default_tables_in_book_room_mancala() -> None:
+    engine = WorldEngine(world_id="1", capacity=20)
+    assert engine.tables is not None
+    for table_id in range(100, 105):
+        table = engine.tables.get(table_id)
+        assert table is not None
+        assert table.definition.room_ext_id == 111
+        assert table.definition.kind is MatchKind.TABLE
+        assert table.definition.rules_key == MatchRulesKey.MANCALA.value
+        assert isinstance(table.rules, MancalaMatchRules)
 
 
 @pytest.mark.asyncio

@@ -24,6 +24,7 @@ from timesio.domain.economy import EconomyService
 from timesio.domain.match import MatchRules, StubMatchRules, register_builtin_match_rules
 from timesio.domain.match_rules.card_jitsu import CardJitsuMatchRules
 from timesio.domain.match_rules.find_four import FindFourMatchRules
+from timesio.domain.match_rules.mancala import MancalaMatchRules
 from timesio.domain.moderation_tools import ModerationToolResult, ModerationToolsService
 from timesio.domain.room import RoomService
 from timesio.domain.session import Session
@@ -341,6 +342,30 @@ class BuiltinFindFourMatchRulesModule:
 
 
 @dataclass(slots=True)
+class BuiltinMancalaMatchRulesModule:
+    """In-tree Mancala rules (``rules_key='mancala'``) for Book Room tables."""
+
+    @property
+    def manifest(self) -> ExtensionManifest:
+        return ExtensionManifest(
+            extension_id="timesio.match.rules.mancala",
+            kind=ExtensionKind.MATCH_RULES,
+            title="Mancala match rules",
+            version=1,
+            description="2×6 Kalah MatchRules bound to Book Room tables.",
+            entry_key=MatchRulesKey.MANCALA.value,
+        )
+
+    def register(self, registry: ModuleRegistry) -> None:
+        registry.register_match_rules(
+            MatchRulesKey.MANCALA.value,
+            MancalaMatchRules(),
+            manifest=self.manifest,
+            replace=True,
+        )
+
+
+@dataclass(slots=True)
 class BuiltinCardJitsuMatchRulesModule:
     """In-tree Card-Jitsu mat rules stub (``rules_key='card_jitsu'``)."""
 
@@ -478,9 +503,10 @@ def build_default_module_registry(
         # Chat: record the aggregate module, then per-command manifests.
         registry.register_module(BuiltinChatCommandsModule())
         _record_builtin_command_manifests(registry)
-        # Match + mod tools: real port registration.
+        # Match + mod tools: real port registration (one module per rules_key).
         registry.register_module(BuiltinMatchRulesModule())
         registry.register_module(BuiltinFindFourMatchRulesModule())
+        registry.register_module(BuiltinMancalaMatchRulesModule())
         registry.register_module(BuiltinCardJitsuMatchRulesModule())
         registry.register_module(BuiltinModToolsModule())
 
@@ -497,6 +523,7 @@ __all__ = [
     "BuiltinCardJitsuMatchRulesModule",
     "BuiltinChatCommandsModule",
     "BuiltinFindFourMatchRulesModule",
+    "BuiltinMancalaMatchRulesModule",
     "BuiltinMatchRulesModule",
     "BuiltinModToolsModule",
     "ExtensionError",
