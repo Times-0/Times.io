@@ -19,7 +19,11 @@ from timesio.domain.games.cart_surfer import (
     CART_SURFER_RULES,
     CartSurferRules,
 )
-from timesio.domain.games.catchin_waves import CATCHIN_WAVES
+from timesio.domain.games.catchin_waves import (
+    CATCHIN_WAVES,
+    CATCHIN_WAVES_RULES,
+    CatchinWavesRules,
+)
 from timesio.domain.games.dance_contest import DANCE_CONTEST
 from timesio.domain.games.dj3k import DJ3K
 from timesio.domain.games.hydro_hopper import (
@@ -93,7 +97,9 @@ __all__ = [
     "CART_SURFER",
     "CART_SURFER_RULES",
     "CATCHIN_WAVES",
+    "CATCHIN_WAVES_RULES",
     "CartSurferRules",
+    "CatchinWavesRules",
     "DANCE_CONTEST",
     "DJ3K",
     "HYDRO_HOPPER",

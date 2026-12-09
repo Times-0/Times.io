@@ -219,10 +219,31 @@ async def test_pizzatron_divide_by_ten_stamp_settle() -> None:
 
 
 @pytest.mark.asyncio
+async def test_catchin_waves_divide_by_ten_stamp_settle() -> None:
+    engine = WorldEngine(world_id="1", capacity=50)
+    assert engine.games is not None
+    session = memory_session("a", _player(1))
+    await engine.rooms.join(session, 100)
+
+    entered = await engine.games.enter(session, 912)
+    assert not isinstance(entered, MatchError)
+    assert entered.session.definition == CATCHIN_WAVES
+    assert entered.session.definition.score_mode.value == "divide_by_ten"
+    assert entered.session.definition.rules_key == "catchin_waves"
+
+    session.outbound.clear()
+    scored = await engine.games.score(session, 88)
+    assert not isinstance(scored, MatchError)
+    # Timeline primary ÷10 (Houdini RAW for 912 is not followed).
+    assert scored.coins == 9
+    assert scored.packet.encode() == "%xt%zo%912%9%%0%22%0%"
+    assert await engine.economy.balance(1) == 9  # type: ignore[union-attr]
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("ext_id", "definition", "score", "coins"),
     [
-        (912, CATCHIN_WAVES, 88, 88),
         (916, AQUA_GRABBER, 64, 64),
         (917, PAINT_BY_LETTERS, 90, 90),
         (918, PAINT_BY_LETTERS_BOOK2, 55, 55),
@@ -231,7 +252,7 @@ async def test_pizzatron_divide_by_ten_stamp_settle() -> None:
         (950, SYSTEM_DEFENDER_ARCADE, 45, 45),
     ],
 )
-async def test_waves_aqua_raw_score_coins(
+async def test_aqua_paint_raw_score_coins(
     ext_id: int,
     definition: object,
     score: int,
