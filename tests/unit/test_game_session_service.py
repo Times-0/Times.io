@@ -17,7 +17,9 @@ from timesio.domain.games import (
     JET_PACK,
     PAINT_BY_LETTERS,
     PIZZATRON,
+    PUFFLE_LAUNCH,
     PUFFLE_ROUNDUP,
+    SMOOTHIE_SMASH,
     THIN_ICE,
 )
 from timesio.domain.player import PlayerRuntime
@@ -48,11 +50,13 @@ async def test_seed_registers_builtin_arcade_rooms() -> None:
     assert engine.games.get(916) == AQUA_GRABBER
     assert engine.games.get(917) == PAINT_BY_LETTERS
     assert engine.games.get(926) == DJ3K
+    assert engine.games.get(955) == PUFFLE_LAUNCH
+    assert engine.games.get(959) == SMOOTHIE_SMASH
     # Stub match arena keeps room 900; Astro Barrier deferred until remap.
     assert engine.games.get(900) is None
     match_room = engine.rooms.get_by_ext(900)
     assert match_room is not None and match_room.kind is RoomKind.MATCH_ARENA
-    for ext_id in (901, 902, 903, 904, 905, 906, 909, 910, 912, 916, 917, 926):
+    for ext_id in (901, 902, 903, 904, 905, 906, 909, 910, 912, 916, 917, 926, 955, 959):
         room = engine.rooms.get_by_ext(ext_id)
         assert room is not None and room.kind is RoomKind.ARCADE
 
@@ -116,6 +120,8 @@ async def test_bean_counters_divide_by_ten_coins() -> None:
         (909, 55, 6),  # Thin Ice — round(55 / 10)
         (910, 120, 12),  # Pizzatron 3000
         (926, 47, 5),  # DJ3K — round(47 / 10)
+        (955, 80, 8),  # Puffle Launch
+        (959, 35, 4),  # Smoothie Smash — round(35 / 10)
     ],
 )
 async def test_pack_titles_divide_by_ten(
