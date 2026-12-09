@@ -26,10 +26,17 @@ async def join_room(
     # Leave table seat before room transfer (MIT Houdini room-join table cleanup).
     if engine.tables is not None:
         await engine.tables.leave_table(session)
+    # Drop solo arcade session before transfer so ``playing`` does not BUSY the join.
+    if engine.games is not None and session.player is not None:
+        game = engine.games.session_of(session.player.penguin_id)
+        if game is not None and body.ext_id != game.definition.room_ext_id:
+            await engine.games.leave(session, restore_room=False)
     result = await engine.rooms.join(session, body.ext_id, x=body.x, y=body.y)
     if isinstance(result, WireError):
         await session.write(engine.rooms.error_message(result))
         return
+    if engine.games is not None:
+        await engine.games.on_room_leave(session)
     await sync_open_toys(session, engine)
 
 

@@ -30,6 +30,14 @@ class JoinRoomBody(BaseModel):
     ext_id: int
 
 
+class JoinArcadeGameBody(BaseModel):
+    """``j#jg`` args: arcade room external id (solo mini-game entry)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    room_ext_id: int = Field(ge=1)
+
+
 class JoinPlayerBody(BaseModel):
     """``j#jp`` args: player/igloo ref (+ optional AS3 place type).
 
@@ -51,6 +59,7 @@ from timesio.protocol.handlers.join.server import join_server  # noqa: E402
 from timesio.protocol.handlers.join.synced import get_room_synced  # noqa: E402
 
 __all__ = [
+    "JoinArcadeGameBody",
     "JoinPlayerBody",
     "JoinRoomBody",
     "JoinServerBody",

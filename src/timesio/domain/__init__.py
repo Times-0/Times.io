@@ -33,6 +33,15 @@ from timesio.domain.furniture import (
     OwnedFurnitureQty,
     PostgresFurnitureStore,
 )
+from timesio.domain.game_session import (
+    GameSessionService,
+    MiniGameDefinition,
+    MiniGameEnterResult,
+    MiniGameLeaveResult,
+    MiniGameScoreResult,
+    MiniGameSession,
+    ScoreCreditMode,
+)
 from timesio.domain.igloo import IglooService, JumpInfoWorld
 from timesio.domain.inventory import (
     BuyItemResult,
@@ -171,6 +180,7 @@ __all__ = [
     "FurnitureError",
     "FurniturePlacement",
     "FurnitureService",
+    "GameSessionService",
     "IglooHomeState",
     "IglooService",
     "InventoryError",
@@ -186,6 +196,12 @@ __all__ = [
     "Match",
     "MatchService",
     "MatchSettler",
+    "MiniGameDefinition",
+    "MiniGameEnterResult",
+    "MiniGameLeaveResult",
+    "MiniGameScoreResult",
+    "MiniGameSession",
+    "ScoreCreditMode",
     "ADOPT_COST",
     "CATALOG_WIRE_TYPE",
     "CareOutcome",
