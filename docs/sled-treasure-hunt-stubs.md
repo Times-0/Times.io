@@ -26,6 +26,7 @@ Registered via `BuiltinSledMatchRulesModule` + `BuiltinTreasureHuntMatchRulesMod
 - Deterministic stub board (diagonal coins + one gem + one emerald); 12 turns
 - Shared winnings ×10 for `MatchSettler` ÷10
 - Entry: existing `a#jt` / table match path (no new XT opcodes)
+- **Table→active match XT loop** covered: `a#jt` → `z#jz`/`uz` → `sz TreasureHunt` → `z#zm`/`gz` → leave/`zo` (shared pot; forfeit awards remaining player pot-so-far). Integration: `tests/unit/test_treasure_hunt_table_match_loop.py`. Compact Houdini-shaped `gz` kept (Timeline-rich string deferred).
 
 ## Coordination
 
@@ -34,5 +35,5 @@ Dojo Card-Jitsu mats use TableService ids `310–313` (Dojo Court) so Ski Hill c
 ## Out of scope
 
 - Full client-auth sled physics / stamp awards
-- Treasure Hunt RNG map + stamp thresholds
-- Table→active match XT loop polish
+- Treasure Hunt RNG map + stamp thresholds / Timeline-rich `gz` layout
+- Sled Racing waddle→arena match XT loop polish (separate from Cove tables)

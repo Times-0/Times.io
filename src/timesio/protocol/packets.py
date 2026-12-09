@@ -357,7 +357,8 @@ class GameMovePacket(XtPacket):
     """Authoritative move broadcast: ``%xt%zm%<room>%<seat>%<move…>%``.
 
     ``move`` may be a single token or a tuple of tokens (Find Four ``col,row``;
-    Mancala pit + flag; Card-Jitsu ``pick|f|5|b`` / ``deal`` / ``judge|…``).
+    Mancala pit + flag; Treasure Hunt ``movie,direction,index``; Card-Jitsu
+    ``pick|f|5|b`` / ``deal`` / ``judge|…``).
     """
 
     room_id: int
