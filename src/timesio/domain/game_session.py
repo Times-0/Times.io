@@ -262,6 +262,12 @@ class GameSessionService:
                     score,
                     stamp_ids=game.definition.stamp_ids,
                 )
+            elif game.definition.rules_key == SoloGameRulesKey.JET_PACK.value:
+                coins, stamp_fields = await self._jet_pack_settle(
+                    player.penguin_id,
+                    score,
+                    stamp_ids=game.definition.stamp_ids,
+                )
             elif game.definition.rules_key == SoloGameRulesKey.THIN_ICE.value:
                 coins, stamp_fields = await self._thin_ice_settle(
                     player.penguin_id,
@@ -412,6 +418,30 @@ class GameSessionService:
         from timesio.domain.games.cart_surfer import CartSurferRules
 
         rules = CartSurferRules(stamp_ids=stamp_ids)
+        owned: list[int] = []
+        recent: list[int] = []
+        if self.stamps is not None:
+            earned = await self.stamps.list_earned(penguin_id)
+            owned = [row.stamp_id for row in earned]
+            recent = [row.stamp_id for row in earned if row.is_recent]
+        settle = rules.settle(
+            score,
+            owned_stamp_ids=owned,
+            recent_stamp_ids=recent,
+            total_stamps=len(owned),
+        )
+        return settle.coins, settle.stamp_info.as_parts()
+
+    async def _jet_pack_settle(
+        self,
+        penguin_id: int,
+        score: int,
+        *,
+        stamp_ids: tuple[int, ...],
+    ) -> tuple[int, tuple[str, int, int, int]]:
+        from timesio.domain.games.jet_pack import JetPackRules
+
+        rules = JetPackRules(stamp_ids=stamp_ids)
         owned: list[int] = []
         recent: list[int] = []
         if self.stamps is not None:

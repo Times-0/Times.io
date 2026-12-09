@@ -251,7 +251,9 @@ async def test_thin_ice_join_score_divide_as2_as3(capability: Capability) -> Non
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("capability", [Capability.AS2, Capability.AS3])
-async def test_jet_pack_join_score_raw_as2_as3(capability: Capability) -> None:
+async def test_jet_pack_join_score_divide_stamp_zo_as2_as3(
+    capability: Capability,
+) -> None:
     engine = WorldEngine(world_id="1", capacity=50)
     router = build_world_router()
     session = memory_session("a", _player(1, capability=capability))
@@ -289,9 +291,17 @@ async def test_jet_pack_join_score_raw_as2_as3(capability: Capability) -> None:
         ),
         deps,
     )
-    assert GameOverPacket(room_id=906, coins=42).encode() in session.outbound
+    expected = GameOverPacket(
+        room_id=906,
+        coins=4,
+        recent_stamp_ids="",
+        stamps_collected=0,
+        stamps_total=18,
+        total_stamps=0,
+    )
+    assert expected.encode() in session.outbound
     assert engine.economy is not None
-    assert await engine.economy.balance(1) == 42
+    assert await engine.economy.balance(1) == 4
 
 
 @pytest.mark.asyncio

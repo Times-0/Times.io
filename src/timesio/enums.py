@@ -111,6 +111,7 @@ class SoloGameRulesKey(StrEnum):
     HYDRO_HOPPER = "hydro_hopper"
     ICE_FISHING = "ice_fishing"
     CART_SURFER = "cart_surfer"
+    JET_PACK = "jet_pack"
     THIN_ICE = "thin_ice"
 
 
@@ -284,6 +285,43 @@ class CartSurferStampKind(StrEnum):
     FLIP_MANIA = "flip_mania"  # Flip 20 times in a row without crashing (224)
     ULTIMATE_DUO = "ultimate_duo"  # Perform 20 tricks with your puffle (226)
     CART_MASTER = "cart_master"  # Earn 350 coins in one game (210)
+
+
+class JetPackCollectable(StrEnum):
+    """Jet Pack Adventure collectable kinds (wiki)."""
+
+    COIN_1 = "coin_1"
+    COIN_10 = "coin_10"
+    FUEL = "fuel"
+    ONE_UP = "one_up"
+
+
+class JetPackStampKind(StrEnum):
+    """Classic Disney Jet Pack Adventure stamp kinds (wiki + Timeline group 11).
+
+    Timeline ``games.json`` binds Jet Pack ``stamp_group_id`` **11**; crumb stamp
+    ids 37–50 and 202–205. Times.io maps these kinds onto that group for settle
+    doubling / ``zo`` fields.
+    """
+
+    LIFT_OFF = "lift_off"  # Take off and return to the launch pad (37)
+    FUEL_RANK_1 = "fuel_rank_1"  # All fuel cans in level 1 (38)
+    JET_PACK_5 = "jet_pack_5"  # Complete 5 levels (39)
+    CRASH = "crash"  # Crash land at the Forest (40)
+    FUEL_RANK_2 = "fuel_rank_2"  # All fuel cans in level 2 (41)
+    FUEL_RANK_3 = "fuel_rank_3"  # All fuel cans in level 3 (42)
+    FUEL_RANK_4 = "fuel_rank_4"  # All fuel cans in level 4 (43)
+    FUEL_RANK_5 = "fuel_rank_5"  # All fuel cans in level 5 (44)
+    ONE_UP_LEADER = "one_up_leader"  # Collect 2 x 1-ups (45)
+    KERCHING = "kerching"  # Collect 650 coins (46)
+    FUEL_COMMAND = "fuel_command"  # All fuel cans in 1 game (47)
+    FUEL_WINGS = "fuel_wings"  # Fuel can while falling (48)
+    ONE_UP_CAPTAIN = "one_up_captain"  # All 1-ups in one game (49)
+    ACE_PILOT = "ace_pilot"  # Complete without collecting coins (50)
+    PUFFLE_PILOT = "puffle_pilot"  # Bring a green puffle (202)
+    PUFFLE_BONUS = "puffle_bonus"  # Green puffle collects 200 coins (203)
+    PUFFLE_PLUS = "puffle_plus"  # Green puffle collects 450 coins (204)
+    PUFFLE_BOOST = "puffle_boost"  # Puffle gas can at empty fuel (205)
 
 
 class ThinIceStampKind(StrEnum):
