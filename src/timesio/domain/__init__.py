@@ -129,8 +129,11 @@ from timesio.domain.match import (
     WaddleDefinition,
 )
 from timesio.domain.match_rules import (
+    CARD_JITSU_BANK_TARGET,
     CARD_JITSU_DRAW_SCORE,
     CARD_JITSU_LOSS_SCORE,
+    CARD_JITSU_MAX_VALUE,
+    CARD_JITSU_MIN_VALUE,
     CARD_JITSU_WIN_ROUNDS,
     CARD_JITSU_WIN_SCORE,
     COVE_EXT_ID,
@@ -289,8 +292,11 @@ __all__ = [
     "BuiltinSledMatchRulesModule",
     "BuiltinTreasureHuntMatchRulesModule",
     "CARD_JITSU_ARENA_EXT_ID",
+    "CARD_JITSU_BANK_TARGET",
     "CARD_JITSU_DRAW_SCORE",
     "CARD_JITSU_LOSS_SCORE",
+    "CARD_JITSU_MAX_VALUE",
+    "CARD_JITSU_MIN_VALUE",
     "CARD_JITSU_WIN_ROUNDS",
     "CARD_JITSU_WIN_SCORE",
     "COVE_EXT_ID",

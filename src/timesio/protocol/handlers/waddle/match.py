@@ -41,7 +41,7 @@ async def send_move(
     session: Session,
     engine: WorldEngine,
 ) -> None:
-    """``z#zm`` — join remaining args so Card-Jitsu ``pick|<el>|<val>`` fits one token."""
+    """``z#zm`` — join remaining args so Card-Jitsu ``pick|<el>|<val>|<color>`` fits one token."""
     if engine.matches is None:
         return
     tokens = [str(arg) for arg in packet.args] if packet.args else [body.move]

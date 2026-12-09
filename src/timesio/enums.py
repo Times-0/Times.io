@@ -118,16 +118,34 @@ class CardJitsuElement(StrEnum):
     SNOW = "s"
 
 
+class CardJitsuColor(StrEnum):
+    """Card glow / color bank tokens used by match win sets."""
+
+    RED = "r"
+    BLUE = "b"
+    GREEN = "g"
+    YELLOW = "y"
+    ORANGE = "o"
+    PURPLE = "p"
+
+
 class CardJitsuOutcome(StrEnum):
-    """Terminal / in-progress outcome of a Card-Jitsu mat match stub."""
+    """Terminal / in-progress outcome of a Card-Jitsu mat match."""
 
     ONGOING = "ongoing"
     WIN = "win"
     DRAW = "draw"
 
 
+class CardJitsuWinPattern(StrEnum):
+    """How a seat completed a Card-Jitsu color bank."""
+
+    SAME_ELEMENT = "same_element"
+    MIXED_ELEMENTS = "mixed_elements"
+
+
 class CardJitsuMoveKind(StrEnum):
-    """Authoritative move kinds for Card-Jitsu ``z#zm`` stub tokens."""
+    """Authoritative move kinds for Card-Jitsu ``z#zm`` tokens."""
 
     DEAL = "deal"
     PICK = "pick"

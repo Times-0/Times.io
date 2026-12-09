@@ -1,7 +1,7 @@
-# Card-Jitsu mat / logic stubs
+# Card-Jitsu mat MatchRules
 
-**Status:** typed stubs (beyond Sensei ``ni#`` entry [#31](https://github.com/Times-0/Times.io/pull/31))  
-**Constraint:** Apache-2.0 clean-room — MIT Houdini + public CP Protocol wiki contracts; no Timeline GPL.
+**Status:** meaningful mat rules beyond entry stubs (color-bank win conditions)  
+**Constraint:** Apache-2.0 clean-room — Timeline + Club Penguin wiki primary; MIT Houdini secondary; no Timeline GPL copied.
 
 ## Surfaces
 
@@ -11,17 +11,24 @@
 | `z#lmm` | `WaddleAction.LEAVE_CARD_MATCHMAKING` | `handlers/ninja/matchmaking.py` | Leave queue (silent) |
 | `z#jsen` | `WaddleAction.JOIN_SENSEI_MATCH` | `handlers/ninja/sensei_match.py` | Temporary Sensei mat + `scard` |
 | `z#gwcj` | `WaddleAction.GET_CARD_JITSU_MAT` | `handlers/ninja/mat.py` | Ensure igloo mat waddle (ids clamped 200–300) |
-| `z#zm` | `WaddleAction.SEND_MOVE` | `handlers/waddle/match.py` | Joins args into `pick\|f\|5` / `deal` tokens for rules |
+| `z#zm` | `WaddleAction.SEND_MOVE` | `handlers/waddle/match.py` | Joins args into `pick\|f\|5\|b` / `deal` tokens for rules |
 
 Outbound packets use expanded names (`JoinCardMatchmakingPacket`, `StartCardMatchPacket`, …). No raw `%xt%` f-strings in domain.
 
 ## MatchRules
 
-`CardJitsuMatchRules` (`rules_key=card_jitsu`) — thin simultaneous pick → elemental RPS judge → first to 3 round wins. Full deal / power-card / color-bank / Fire / Water engines stay deferred.
+`CardJitsuMatchRules` (`rules_key=card_jitsu`) — simultaneous pick → elemental RPS judge → **color-bank** win:
 
-Registered via `BuiltinCardJitsuMatchRulesModule` on the trusted `#47` `ModuleRegistry`. Dojo Court mats `310–313` seed with this key (outside Ski Hill sled `100–103` and igloo clamp `200–300` under the global waddle id keyspace); temporary Sensei / matchmaking mats use arena `998`.
+- Fire beats snow; snow beats water; water beats fire.
+- Same element → higher value (2–12) wins; equal value → tie (no bank gain).
+- Round winner banks their played card (`element` + `color` + `value`).
+- Match win: three of one element with distinct colors, **or** one of each element with distinct colors.
+- Both seats completing a bank on the same judge → draw.
+
+Registered via `BuiltinCardJitsuMatchRulesModule` on the trusted `#47` `ModuleRegistry` (crash-isolated through `IsolatedMatchRules`). Dojo Court mats `310–313` seed with this key (outside Ski Hill sled `100–103` and igloo clamp `200–300` under the global waddle id keyspace); temporary Sensei / matchmaking mats use arena `998`.
 
 ## Out of scope
 
-- Full Card-Jitsu Fire / Water / Snow
+- Full Card-Jitsu Fire / Water / Snow variants
+- Power-card effects / live crumb hand deal catalogs
 - Real stamp awards / belt XP thresholds beyond Sensei entry

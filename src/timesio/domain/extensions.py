@@ -560,18 +560,18 @@ class BuiltinMancalaMatchRulesModule:
 
 @dataclass(slots=True)
 class BuiltinCardJitsuMatchRulesModule:
-    """In-tree Card-Jitsu mat rules stub (``rules_key='card_jitsu'``)."""
+    """In-tree Card-Jitsu mat rules (``rules_key='card_jitsu'``)."""
 
     @property
     def manifest(self) -> ExtensionManifest:
         return ExtensionManifest(
             extension_id="timesio.match.rules.card_jitsu",
             kind=ExtensionKind.MATCH_RULES,
-            title="Card-Jitsu match rules stub",
-            version=1,
+            title="Card-Jitsu match rules",
+            version=2,
             description=(
-                "Thin elemental RPS MatchRules for Dojo / Sensei / igloo mats; "
-                "full deal/power engines stay deferred."
+                "Elemental RPS + color-bank MatchRules for Dojo / Sensei / igloo "
+                "mats; full deal/power/Fire/Water engines stay deferred."
             ),
             entry_key=MatchRulesKey.CARD_JITSU.value,
         )
