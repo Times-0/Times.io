@@ -42,6 +42,6 @@ Stamp *kinds* (`CatchinWavesStampKind`) document wiki criteria (First Trick, Gra
 
 ## Out of scope
 
-- Other arcade titles’ real engines (Pizzatron / Aqua Grabber next in 6b pack)
+- Other arcade titles’ real engines (Aqua Grabber next in 6b pack)
 - Card-Jitsu / EPF missions
 - Live coin-overdose Redis ban path

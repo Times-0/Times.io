@@ -45,9 +45,15 @@ from timesio.domain.games.jet_pack import (
     JET_PACK_RULES,
     JetPackRules,
 )
-from timesio.domain.games.paint_by_letters import PAINT_BY_LETTERS
-from timesio.domain.games.paint_by_letters_book2 import PAINT_BY_LETTERS_BOOK2
-from timesio.domain.games.paint_by_letters_book3 import PAINT_BY_LETTERS_BOOK3
+from timesio.domain.games.paint_by_letters import (
+    PAINT_BY_LETTERS,
+    PAINT_BY_LETTERS_BOOK2,
+    PAINT_BY_LETTERS_BOOK2_RULES,
+    PAINT_BY_LETTERS_BOOK3,
+    PAINT_BY_LETTERS_BOOK3_RULES,
+    PAINT_BY_LETTERS_RULES,
+    PaintByLettersRules,
+)
 from timesio.domain.games.pizzatron import (
     PIZZATRON,
     PIZZATRON_RULES,
@@ -120,13 +126,17 @@ __all__ = [
     "MiniGameDefinition",
     "PAINT_BY_LETTERS",
     "PAINT_BY_LETTERS_BOOK2",
+    "PAINT_BY_LETTERS_BOOK2_RULES",
     "PAINT_BY_LETTERS_BOOK3",
+    "PAINT_BY_LETTERS_BOOK3_RULES",
+    "PAINT_BY_LETTERS_RULES",
     "PIZZATRON",
     "PIZZATRON_RULES",
     "PUFFLE_LAUNCH",
     "PUFFLE_ROUNDUP",
     "PUFFLE_ROUNDUP_RULES",
     "PUFFLESCAPE",
+    "PaintByLettersRules",
     "PizzatronRules",
     "PuffleRoundUpRules",
     "SMOOTHIE_SMASH",

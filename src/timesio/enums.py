@@ -116,6 +116,7 @@ class SoloGameRulesKey(StrEnum):
     PIZZATRON = "pizzatron"
     CATCHIN_WAVES = "catchin_waves"
     AQUA_GRABBER = "aqua_grabber"
+    PAINT_BY_LETTERS = "paint_by_letters"
 
 
 class BeanCountersMode(StrEnum):
@@ -504,6 +505,13 @@ class AquaGrabberStampKind(StrEnum):
     SODA_TIMER = "soda_timer"  # 89
     CRABS_TREASURE = "crabs_treasure"  # 91
     MULLET_CAPTURE = "mullet_capture"  # 92
+
+class PaintByLettersBook(StrEnum):
+    """Paint By Letters book rooms (wiki + Timeline games.json book1–3)."""
+
+    MY_PUFFLE = "my_puffle"  # room 917
+    BURNT_OUT_BULBS = "burnt_out_bulbs"  # room 918
+    LIME_GREEN_DOJO_CLEAN = "lime_green_dojo_clean"  # room 919
 
 
 class FindFourCell(IntEnum):
