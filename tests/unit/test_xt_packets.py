@@ -41,6 +41,7 @@ from timesio.protocol.packets import (
     BuddyFindPacket,
     BuddyRequestPacket,
     CardJitsuFireGameMovePacket,
+    CardJitsuWaterGameMovePacket,
     CardMatchOverPacket,
     CareItemDeliveredPacket,
     CheckEpfMedalPacket,
@@ -634,6 +635,12 @@ def test_card_jitsu_mat_packets() -> None:
         belts=(4, 0),
         penguin_ids=(7, 8),
     ).encode() == "%xt%cjms%410%995%-995%2%1%2%4%0%7%8%"
+    assert CardJitsuWaterGameMovePacket(
+        tokens=("pm", "0-21"),
+    ).encode() == "%xt%zm%pm&0-21%"
+    assert CardJitsuWaterGameMovePacket(
+        tokens=("pt", 1, "0-22", "22-3-0"),
+    ).encode() == "%xt%zm%pt&1&0-22&22-3-0%"
     assert MultiplayerSessionKeyPacket(
         room_id=996,
         session_key="abc-def",
