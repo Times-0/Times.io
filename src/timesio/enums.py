@@ -174,6 +174,63 @@ class CardJitsuMoveKind(StrEnum):
     POWER = "power"
 
 
+class CardJitsuWaterCellType(IntEnum):
+    """Water board cell element types (client wire ints)."""
+
+    FIRE = 0
+    WATER = 1
+    SNOW = 2
+    EMPTY = 3
+
+
+class CardJitsuWaterPhase(StrEnum):
+    """Card-Jitsu Water match phase."""
+
+    COUNTDOWN = "countdown"
+    PLAYING = "playing"
+    FINISHED = "finished"
+
+
+class CardJitsuWaterMoveKind(StrEnum):
+    """Inbound Water ``z#zm`` request codes (Timeline numeric tokens)."""
+
+    READY = "103"
+    SELECT_CARD = "110"
+    MOVE = "120"
+    THROW = "121"
+    CYCLE_ROW = "cycle_row"
+    CYCLE_CARD = "cycle_card"
+
+
+class CardJitsuWaterCommand(StrEnum):
+    """Outbound Water ``zm`` command tokens (``&``-joined body)."""
+
+    BOARD_INIT = "bi"
+    BOARD_VELOCITY = "bv"
+    CARD_VELOCITY = "cv"
+    CARD_INIT = "ci"
+    PLAYER_INIT = "pi"
+    PLAYER_INDEX = "po"
+    COUNTDOWN_TICK = "tt"
+    BOARD_NEW_ROW = "br"
+    CARD_ADD = "ca"
+    CARD_PICK = "cp"
+    PLAYER_FAIL = "pf"
+    PLAYER_THROW = "pt"
+    PLAYER_MOVE = "pm"
+    GAME_WON = "gw"
+    PLAYER_DROWNED = "pd"
+    PLAYER_KILL = "pk"
+    GAME_ERROR = "ge"
+
+
+class CardJitsuWaterOutcome(StrEnum):
+    """Terminal / in-progress outcome of a Card-Jitsu Water match."""
+
+    ONGOING = "ongoing"
+    FINISHED = "finished"
+
+
 class CardJitsuPowerId(IntEnum):
     """Classic Card-Jitsu power-card effect ids (client / wiki contract).
 

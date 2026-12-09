@@ -17,11 +17,11 @@ Outbound packets use expanded names (`StartCardMatchPacket`, `StartCardJitsuWate
 
 ## MatchRules
 
-`CardJitsuWaterMatchRules` (`rules_key=card_jitsu_water`) — thin binding:
+`CardJitsuWaterMatchRules` (`rules_key=card_jitsu_water`) — Water waterfall board (see [card-jitsu-water-board.md](./card-jitsu-water-board.md)):
 
-- Opaque `z#zm` tokens accepted (board / waterfall engine deferred)
-- Forfeit awards remaining seats a stub win score (÷10 → coins)
-- Compact `gz` stub payload
+- Inbound Timeline codes `103` / `110` / `120` / `121` on shared `z#zm`
+- Outbound `&`-joined Water commands via `CardJitsuWaterGameMovePacket`
+- Forfeit / gong / last-standing settle (÷10 → coins)
 
 Registered via `BuiltinCardJitsuWaterMatchRulesModule` on the trusted `#47` `ModuleRegistry`.
 
@@ -33,7 +33,6 @@ Timeline Water mats `{300–303}` collide with Cove Treasure Hunt tables `300–
 
 ## Out of scope
 
-- Full Water board / waterfall engine (cell rows, gong, velocity, …)
+- Live velocity timers, Sensei AI, stamps / Water XP / `nr`, live crumb card SoR (see board doc)
 - Snow Sensei / Snow mats
-- Power cards, live crumb deal catalogs, Water XP beyond existing `ni#gwl`
-- Fire board engine (Fire **entry** stubs already landed)
+- Fire board engine (Fire **entry** stubs already landed; board is TI-88)

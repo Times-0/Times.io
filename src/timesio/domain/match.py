@@ -36,6 +36,7 @@ from timesio.protocol.packets import (
     StartWaddlePacket,
     UpdateSledGamePacket,
     UpdateWaddlePacket,
+    CardJitsuWaterGameMovePacket,
     WireEncodable,
 )
 
@@ -107,8 +108,9 @@ class MatchInputResult:
 
     ``follow_up_moves`` carries extra seat-prefixed ``z#zm`` broadcasts for the
     same input (Card-Jitsu ``power`` / ``judge`` after a completing ``pick``).
-    ``broadcasts`` carries Fire-shaped subtoken-first ``zm`` fan-out
-    (``(subtoken, *args)``).
+    ``broadcasts`` carries Fire / Water board ``zm`` fan-out (Fire subtoken-first;
+    Water ``&``-joined command tuples).
+    ``private_follow_ups`` maps seat → unicast Water ``ci`` / ``ca`` / ``cp`` / ``pf``.
     """
 
     accepted: bool
@@ -117,6 +119,9 @@ class MatchInputResult:
     move_args: tuple[object, ...] = ()
     follow_up_moves: tuple[tuple[object, ...], ...] = ()
     broadcasts: tuple[tuple[object, ...], ...] = ()
+    private_follow_ups: Mapping[int, tuple[tuple[object, ...], ...]] = field(
+        default_factory=dict
+    )
     scores: Mapping[int, int] = field(default_factory=dict)
     reason: MatchFailureKind | None = None
 
@@ -933,11 +938,9 @@ class MatchService:
         match.state["_payload"] = result.state_payload
         room_id = player.room_id if player.room_id is not None else -1
         messages: list[WireEncodable] = []
+        rules_key = match.definition.rules_key
 
-        if (
-            match.definition.rules_key == MatchRulesKey.CARD_JITSU_FIRE.value
-            and result.broadcasts
-        ):
+        if rules_key == MatchRulesKey.CARD_JITSU_FIRE.value and result.broadcasts:
             for event in result.broadcasts:
                 if not event:
                     continue
@@ -947,6 +950,14 @@ class MatchService:
                 )
                 messages.append(fire_pkt)
                 await self._broadcast_match(match, fire_pkt)
+        elif rules_key == MatchRulesKey.CARD_JITSU_WATER.value:
+            messages.extend(
+                await self._emit_water_move_packets(
+                    match,
+                    room_id=room_id,
+                    result=result,
+                )
+            )
         else:
             if result.move_args:
                 seat_token = _as_int(result.move_args[0])
@@ -1126,6 +1137,9 @@ class MatchService:
                 continue
             occupant.session.player.playing = True
 
+        if match.definition.rules_key == MatchRulesKey.CARD_JITSU_WATER.value:
+            messages.extend(await self._bootstrap_water_board(match))
+
         return messages
 
     async def _activate_arena_match(self, match: Match) -> list[WireEncodable]:
@@ -1189,6 +1203,80 @@ class MatchService:
             belts=belts,
             penguin_ids=penguin_ids,
         )
+
+    async def _bootstrap_water_board(self, match: Match) -> list[WireEncodable]:
+        """Emit Water ``bi`` / ``bv`` / ``cv`` + per-seat ``po`` / ``ci`` at ACTIVE."""
+        rules = match.rules
+        broadcasts = getattr(rules, "bootstrap_broadcasts", None)
+        unicasts = getattr(rules, "bootstrap_unicasts", None)
+        if not callable(broadcasts) or not callable(unicasts):
+            return []
+        messages: list[WireEncodable] = []
+        for tokens in broadcasts(match.state):
+            if not isinstance(tokens, tuple) or not tokens:
+                continue
+            pkt = CardJitsuWaterGameMovePacket(tokens=tokens)
+            messages.append(pkt)
+            await self._broadcast_match(match, pkt)
+        private = unicasts(match.state)
+        if isinstance(private, Mapping):
+            for seat_index, token_lists in private.items():
+                index = _as_int(seat_index)
+                seat = match.seats[index] if 0 <= index < len(match.seats) else None
+                if seat is None or seat.occupant is None or seat.occupant.session is None:
+                    continue
+                if not isinstance(token_lists, tuple):
+                    continue
+                for tokens in token_lists:
+                    if not isinstance(tokens, tuple) or not tokens:
+                        continue
+                    pkt = CardJitsuWaterGameMovePacket(tokens=tokens)
+                    messages.append(pkt)
+                    await seat.occupant.session.write(pkt)
+        return messages
+
+    async def _emit_water_move_packets(
+        self,
+        match: Match,
+        *,
+        room_id: int,
+        result: MatchInputResult,
+    ) -> list[WireEncodable]:
+        """Broadcast / unicast Water ``&``-joined ``zm`` bodies via ``broadcasts``.
+
+        Prefers ``MatchInputResult.broadcasts`` (Fire coexistence). Falls back to
+        ``move_args`` / ``follow_up_moves`` for older call shapes.
+        """
+        del room_id
+        messages: list[WireEncodable] = []
+        public: list[tuple[object, ...]] = []
+        if result.broadcasts:
+            public.extend(result.broadcasts)
+        else:
+            if result.move_args:
+                public.append(result.move_args)
+            public.extend(result.follow_up_moves)
+        for tokens in public:
+            if not tokens:
+                continue
+            pkt = CardJitsuWaterGameMovePacket(tokens=tokens)
+            messages.append(pkt)
+            await self._broadcast_match(match, pkt)
+        for seat_index, token_lists in result.private_follow_ups.items():
+            seat = (
+                match.seats[seat_index]
+                if 0 <= seat_index < len(match.seats)
+                else None
+            )
+            if seat is None or seat.occupant is None or seat.occupant.session is None:
+                continue
+            for tokens in token_lists:
+                if not tokens:
+                    continue
+                pkt = CardJitsuWaterGameMovePacket(tokens=tokens)
+                messages.append(pkt)
+                await seat.occupant.session.write(pkt)
+        return messages
 
     def _elemental_cjms_roster(
         self,

@@ -16,7 +16,7 @@ with arena ``997`` / ``cjms`` start — full Fire board stays deferred.
 Water Sensei room ``954`` + Dojo Water mats ``410–413`` (remapped off Timeline
 ``300–303``; clear of Fire ``400–403``) bind
 :class:`~timesio.domain.match_rules.card_jitsu_water.CardJitsuWaterMatchRules`
-with arena ``995`` / ``cjms`` start — full Water board stays deferred.
+with arena ``995`` / ``cjms`` start and waterfall board ``z#zm`` semantics.
 
 Clean-room: Timeline + Club Penguin wiki as primary behavior oracle; MIT
 Houdini contracts secondary (no Timeline GPL copied).

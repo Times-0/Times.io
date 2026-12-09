@@ -379,6 +379,21 @@ class GameMovePacket(XtPacket):
         return ("zm", self.room_id, self.seat_index, self.move)
 
 
+class CardJitsuWaterGameMovePacket(XtPacket):
+    """Water board ``zm`` body: ``%xt%zm%<cmd>&<arg>&…%`` (no room prefix).
+
+    Timeline / Houdini Water joins command tokens with ``&`` into one XT field
+    (``bi``, ``pt``, ``pm``, ``gw``, …). Mirrors Fire's room-less fan-out shape
+    while keeping the Water ``&`` contract. AS2 and AS3 share this layout.
+    """
+
+    tokens: tuple[object, ...]
+
+    def parts(self) -> tuple[object, ...]:
+        body = "&".join(str(token) for token in self.tokens)
+        return ("zm", body)
+
+
 class GameOverPacket(XtPacket):
     """Game-over settle: ``%xt%zo%<room>%<coins>%``."""
 
