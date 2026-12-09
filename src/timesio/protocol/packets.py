@@ -895,6 +895,39 @@ class AddFurniturePacket(XtPacket):
         return ("af", self.room_id, self.furniture_type_id, self.coins)
 
 
+class AddFloorPacket(XtPacket):
+    """Buy floor ack: ``%xt%ag%<room>%<floor_id>%<coins>%``."""
+
+    floor_id: int
+    coins: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("ag", self.room_id, self.floor_id, self.coins)
+
+
+class AddIglooTypePacket(XtPacket):
+    """Buy igloo type ack: ``%xt%au%<room>%<igloo_type_id>%<coins>%``."""
+
+    igloo_type_id: int
+    coins: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("au", self.room_id, self.igloo_type_id, self.coins)
+
+
+class AddLocationPacket(XtPacket):
+    """Buy location ack: ``%xt%aloc%<room>%<location_id>%<coins>%``."""
+
+    location_id: int
+    coins: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("aloc", self.room_id, self.location_id, self.coins)
+
+
 class GetIglooDetailsPacket(XtPacket):
     """Igloo details: ``%xt%gm%<room>%<owner_id>%<details>%``."""
 

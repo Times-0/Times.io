@@ -14,6 +14,7 @@ from timesio.content.definitions import (
     FurnitureTypeDefinition,
     IglooTypeDefinition,
     ItemDefinition,
+    LocationDefinition,
     PlaceDefinition,
     PuffleTypeDefinition,
     StampCategoryDefinition,
@@ -25,6 +26,7 @@ from timesio.infra.models.floor import Floor
 from timesio.infra.models.furniture import FurnitureType
 from timesio.infra.models.igloo import IglooType
 from timesio.infra.models.item import Item
+from timesio.infra.models.location import Location
 from timesio.infra.models.place import Place
 from timesio.infra.models.puffle import PuffleType
 from timesio.infra.models.stamp import Stamp, StampCategory
@@ -48,6 +50,8 @@ class CatalogRepository(Protocol):
 
     async def upsert_igloo_types(self, rows: list[IglooTypeDefinition]) -> int: ...
 
+    async def upsert_locations(self, rows: list[LocationDefinition]) -> int: ...
+
     async def upsert_puffle_types(self, rows: list[PuffleTypeDefinition]) -> int: ...
 
     async def upsert_stamp_categories(self, rows: list[StampCategoryDefinition]) -> int: ...
@@ -68,6 +72,10 @@ class CatalogRepository(Protocol):
         self, *, active_only: bool = True
     ) -> list[IglooTypeDefinition]: ...
 
+    async def list_locations(
+        self, *, active_only: bool = True
+    ) -> list[LocationDefinition]: ...
+
     async def list_puffle_types(
         self, *, active_only: bool = True
     ) -> list[PuffleTypeDefinition]: ...
@@ -86,6 +94,7 @@ class MemoryCatalogRepository:
     floors: dict[int, FloorDefinition] = field(default_factory=dict)
     furniture: dict[int, FurnitureTypeDefinition] = field(default_factory=dict)
     igloo_types: dict[int, IglooTypeDefinition] = field(default_factory=dict)
+    locations: dict[int, LocationDefinition] = field(default_factory=dict)
     puffle_types: dict[int, PuffleTypeDefinition] = field(default_factory=dict)
     stamp_categories: dict[int, StampCategoryDefinition] = field(default_factory=dict)
     stamps: dict[int, StampDefinition] = field(default_factory=dict)
@@ -113,6 +122,11 @@ class MemoryCatalogRepository:
     async def upsert_igloo_types(self, rows: list[IglooTypeDefinition]) -> int:
         for row in rows:
             self.igloo_types[row.id] = row
+        return len(rows)
+
+    async def upsert_locations(self, rows: list[LocationDefinition]) -> int:
+        for row in rows:
+            self.locations[row.id] = row
         return len(rows)
 
     async def upsert_puffle_types(self, rows: list[PuffleTypeDefinition]) -> int:
@@ -156,6 +170,12 @@ class MemoryCatalogRepository:
 
     async def list_igloo_types(self, *, active_only: bool = True) -> list[IglooTypeDefinition]:
         rows = list(self.igloo_types.values())
+        if active_only:
+            rows = [r for r in rows if r.is_active]
+        return sorted(rows, key=lambda r: r.id)
+
+    async def list_locations(self, *, active_only: bool = True) -> list[LocationDefinition]:
+        rows = list(self.locations.values())
         if active_only:
             rows = [r for r in rows if r.is_active]
         return sorted(rows, key=lambda r: r.id)
@@ -301,6 +321,26 @@ class PostgresCatalogRepository:
             set_columns=("name", "cost", "member_only", "is_active"),
         )
 
+    async def upsert_locations(self, rows: list[LocationDefinition]) -> int:
+        if not rows:
+            return 0
+        values = [
+            {
+                "id": row.id,
+                "name": row.name,
+                "cost": row.cost,
+                "member_only": row.member_only,
+                "is_active": row.is_active,
+            }
+            for row in rows
+        ]
+        return await self._upsert(
+            Location,
+            values,
+            index_elements=["id"],
+            set_columns=("name", "cost", "member_only", "is_active"),
+        )
+
     async def upsert_puffle_types(self, rows: list[PuffleTypeDefinition]) -> int:
         if not rows:
             return 0
@@ -441,6 +481,23 @@ class PostgresCatalogRepository:
                 continue
             out.append(
                 IglooTypeDefinition(
+                    id=row.id,
+                    name=row.name,
+                    cost=row.cost,
+                    member_only=row.member_only,
+                    is_active=row.is_active,
+                )
+            )
+        return out
+
+    async def list_locations(self, *, active_only: bool = True) -> list[LocationDefinition]:
+        rows = await self._scalars(Location, order_by=Location.id)
+        out: list[LocationDefinition] = []
+        for row in rows:
+            if active_only and not row.is_active:
+                continue
+            out.append(
+                LocationDefinition(
                     id=row.id,
                     name=row.name,
                     cost=row.cost,

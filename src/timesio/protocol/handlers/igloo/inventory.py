@@ -1,4 +1,4 @@
-"""Igloo furniture inventory handlers (`g#gf` / `g#gii` / `g#af`)."""
+"""Igloo furniture inventory handlers (`g#gf` / ``g#gii`` / ``g#af``)."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from timesio.enums import CoinLedgerReason, IglooAction
 from timesio.errors import InsufficientFundsError, WireError
 from timesio.protocol.adapters.furniture import (
     as3_furniture_inventory_string,
+    as3_owned_asset_inventory_string,
     owned_furniture_string,
 )
 from timesio.protocol.codec import DecodedPacket
@@ -54,14 +55,30 @@ async def get_igloo_inventory(
     session: Session,
     engine: WorldEngine,
 ) -> None:
-    """``g#gii`` — AS3 igloo inventory (furniture primary; other slices stubbed)."""
+    """``g#gii`` — AS3 igloo inventory (furniture + floors + igloos + locations)."""
     player = session.player
     if player is None or engine.furniture is None:
         return
     rows = await engine.furniture.list_owned(player.penguin_id)
+    floors = ""
+    igloos = ""
+    locations = ""
+    if engine.igloo_inventory is not None:
+        floors = as3_owned_asset_inventory_string(
+            await engine.igloo_inventory.list_floors(player.penguin_id)
+        )
+        igloos = as3_owned_asset_inventory_string(
+            await engine.igloo_inventory.list_igloo_types(player.penguin_id)
+        )
+        locations = as3_owned_asset_inventory_string(
+            await engine.igloo_inventory.list_locations(player.penguin_id)
+        )
     await session.write(
         GetIglooInventoryPacket(
             furniture=as3_furniture_inventory_string(rows),
+            floors=floors,
+            igloos=igloos,
+            locations=locations,
             room_id=_room_id(session, packet),
         )
     )

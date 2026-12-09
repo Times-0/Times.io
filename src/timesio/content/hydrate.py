@@ -45,6 +45,7 @@ class CatalogHydrateService:
             floors=tuple(await self.repository.list_floors(active_only=active_only)),
             furniture=tuple(await self.repository.list_furniture(active_only=active_only)),
             igloo_types=tuple(await self.repository.list_igloo_types(active_only=active_only)),
+            locations=tuple(await self.repository.list_locations(active_only=active_only)),
             puffle_types=tuple(await self.repository.list_puffle_types(active_only=active_only)),
             stamp_categories=tuple(await self.repository.list_stamp_categories()),
             stamps=tuple(await self.repository.list_stamps(active_only=active_only)),
@@ -76,6 +77,10 @@ class CatalogHydrateService:
         """Wire hydrated place rooms + furniture/item catalogs into a WorldEngine."""
         if engine.furniture is not None:
             engine.furniture.bind_catalog(snapshot.furniture)
+        if engine.igloo_inventory is not None:
+            engine.igloo_inventory.bind_floors(snapshot.floors)
+            engine.igloo_inventory.bind_igloo_types(snapshot.igloo_types)
+            engine.igloo_inventory.bind_locations(snapshot.locations)
         if engine.inventory is not None:
             engine.inventory.bind_catalog(snapshot.items)
         if engine.stamps is not None:

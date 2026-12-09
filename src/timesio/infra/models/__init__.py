@@ -10,6 +10,7 @@ from timesio.infra.models.igloo import IglooHome, IglooPlacement, IglooType, Own
 from timesio.infra.models.ignore import IgnoreListEntry
 from timesio.infra.models.inventory import InventoryEntry
 from timesio.infra.models.item import Item
+from timesio.infra.models.location import Location, OwnedLocation
 from timesio.infra.models.mail import PenguinMail, PostcardType
 from timesio.infra.models.membership import Membership
 from timesio.infra.models.moderation_note import ModerationNote
@@ -51,6 +52,7 @@ __all__ = [
     "IglooType",
     "InventoryEntry",
     "Item",
+    "Location",
     "Membership",
     "ModerationNote",
     "MusicTrack",
@@ -60,6 +62,7 @@ __all__ = [
     "OwnedFloor",
     "OwnedFurniture",
     "OwnedIglooType",
+    "OwnedLocation",
     "OwnedPuffleCareItem",
     "OwnedToy",
     "Penguin",

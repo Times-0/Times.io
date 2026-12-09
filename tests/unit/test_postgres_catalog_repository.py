@@ -195,6 +195,14 @@ async def test_postgres_catalog_list_remaining_slices() -> None:
         IglooTypeDefinition(id=3, name="Basic", cost=0, member_only=False, is_active=True)
     ]
 
+    from timesio.content.definitions import LocationDefinition
+    from timesio.infra.models.location import Location
+
+    pg.rows = [Location(id=8, name="Beach", cost=75, member_only=False, is_active=True)]
+    assert await repo.list_locations() == [
+        LocationDefinition(id=8, name="Beach", cost=75, member_only=False, is_active=True)
+    ]
+
     pg.rows = [
         PuffleType(
             id=4,
@@ -248,6 +256,7 @@ async def test_postgres_catalog_empty_upsert_short_circuits() -> None:
     assert await repo.upsert_floors([]) == 0
     assert await repo.upsert_furniture([]) == 0
     assert await repo.upsert_igloo_types([]) == 0
+    assert await repo.upsert_locations([]) == 0
     assert await repo.upsert_puffle_types([]) == 0
     assert await repo.upsert_stamp_categories([]) == 0
     assert await repo.upsert_stamps([]) == 0

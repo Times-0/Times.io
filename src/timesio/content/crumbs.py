@@ -122,6 +122,22 @@ class IglooTypeCatalog(BaseModel):
     igloo_types: tuple[IglooTypeCrumb, ...] = ()
 
 
+class LocationCrumb(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    id: int
+    name: str
+    cost: int = Field(default=0, ge=0)
+    member_only: bool = False
+    is_active: bool = True
+
+
+class LocationCatalog(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    locations: tuple[LocationCrumb, ...] = ()
+
+
 class PuffleTypeCrumb(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -183,6 +199,7 @@ class ContentPack(BaseModel):
     floors: tuple[FloorCrumb, ...] = ()
     furniture: tuple[FurnitureTypeCrumb, ...] = ()
     igloo_types: tuple[IglooTypeCrumb, ...] = ()
+    locations: tuple[LocationCrumb, ...] = ()
     puffle_types: tuple[PuffleTypeCrumb, ...] = ()
     stamp_categories: tuple[StampCategoryCrumb, ...] = ()
     stamps: tuple[StampCrumb, ...] = ()

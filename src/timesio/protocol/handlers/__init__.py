@@ -22,7 +22,10 @@ from timesio.protocol.handlers.game import (
     leave_arcade_game,
 )
 from timesio.protocol.handlers.igloo import (
+    AddFloorBody,
     AddFurnitureBody,
+    AddIglooTypeBody,
+    AddLocationBody,
     GetIglooDetailsBody,
     igloo_router,
 )
@@ -158,9 +161,12 @@ def build_world_router() -> PacketRouter:
 
 __all__ = [
     "AddEpfItemBody",
+    "AddFloorBody",
     "AddFurnitureBody",
+    "AddIglooTypeBody",
     "AddIgnoreBody",
     "AddItemBody",
+    "AddLocationBody",
     "AddToyBody",
     "AdoptPuffleBody",
     "BuddyAcceptBody",
