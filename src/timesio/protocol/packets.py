@@ -1176,6 +1176,41 @@ class GetRecentlyEarnedStampsPacket(XtPacket):
         return ("gmres", self.room_id, stamps)
 
 
+class GetStampBookCoverPacket(XtPacket):
+    """Stamp-book cover: ``%xt%gsbcd%<room>%<color>%<hl>%<pattern>%<icon>%…%``.
+
+    Each optional placement arg is ``type|id|x|y|rotation|depth``.
+    """
+
+    color: int | str = 1
+    highlight: int | str = 1
+    pattern: int | str = 0
+    icon: int | str = 1
+    placements: tuple[str, ...] = ()
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return (
+            "gsbcd",
+            self.room_id,
+            self.color,
+            self.highlight,
+            self.pattern,
+            self.icon,
+            *self.placements,
+        )
+
+
+class SetStampBookCoverPacket(XtPacket):
+    """Stamp-book cover save ack: ``%xt%ssbcd%<room>%success%``."""
+
+    status: str = "success"
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("ssbcd", self.room_id, self.status)
+
+
 class GetAgentStatusPacket(XtPacket):
     """EPF agent status: ``%xt%epfga%<room>%<0|1>%``."""
 

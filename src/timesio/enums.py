@@ -379,16 +379,31 @@ class IgnoreAction(XtAction):
 
 
 class StampAction(XtAction):
-    """Stamp book category (`st#`) — list, earn, recent sync.
+    """Stamp book category (`st#`) — list, earn, recent sync, cover.
 
     Clean-room: public Club Penguin Protocol wiki Standard Packets + MIT Houdini
-    ``st#gps`` / ``st#sse`` / ``st#gmres`` contracts (not Timeline GPL).
-    Outbound earn notify uses single-form ``aabs`` (not an inbound handler here).
+    ``st#gps`` / ``st#sse`` / ``st#gmres`` / ``st#gsbcd`` / ``st#ssbcd``
+    contracts (not Timeline GPL). Outbound earn notify uses single-form ``aabs``
+    (not an inbound handler here). Wiki typo ``gbscd`` maps to wire ``gsbcd``.
     """
 
     GET_PLAYER_STAMPS = "gps"
     SEND_STAMP_EARNED = "sse"
     GET_RECENTLY_EARNED = "gmres"
+    GET_STAMP_BOOK_COVER = "gsbcd"
+    SET_STAMP_BOOK_COVER = "ssbcd"
+
+
+class StampCoverPlacementKind(IntEnum):
+    """Stamp-book cover placement discriminator on the XT wire.
+
+    Clean-room: MIT Houdini ``st#gsbcd`` / ``st#ssbcd`` cover tokens
+    (``type|id|x|y|rotation|depth``).
+    """
+
+    STAMP = 0
+    FLAG = 1
+    AWARD = 2
 
 
 class EpfAction(XtAction):

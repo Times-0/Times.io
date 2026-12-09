@@ -50,6 +50,7 @@ Practical 3NF: one theme per table; non-key attributes depend on the key, the wh
 | Clothing/item ownership | `inventory` |
 | Catalog ownership (igloo assets) | `owned_floors`, `owned_furniture`, `owned_igloo_types` |
 | Stamp book | `penguin_stamps` |
+| Stamp-book cover | `stamp_book_covers`, `stamp_book_cover_stamps`, `stamp_book_cover_items` |
 | Friends | `friendships` |
 | Active igloo + furniture layout | `igloo_homes`, `igloo_placements` |
 | Owned puffle instances | `puffles` |
@@ -141,7 +142,20 @@ One row per owned clothing/award item (CP inventory is a set).
 
 ### 5.3 `penguin_stamps`
 
-`(penguin_id, stamp_id)` PK + `earned_at`.
+`(penguin_id, stamp_id)` PK + `earned_at` + `is_recent`.
+
+### 5.3b Stamp-book cover
+
+**`stamp_book_covers`** (1:1 theme):
+
+| Column | Notes |
+|--------|-------|
+| `penguin_id` PK/FK | |
+| `color` / `highlight` / `pattern` / `icon` | client art ids (Houdini ranges) |
+| `updated_at` | |
+
+**`stamp_book_cover_stamps`**: `(penguin_id, stamp_id)` PK + `x`/`y`/`rotation`/`depth`.  
+**`stamp_book_cover_items`**: `(penguin_id, item_id)` PK + geometry; FLAG vs AWARD from `items.kind_code` at encode time.
 
 ### 5.4 `friendships` (minimal relational)
 
@@ -237,6 +251,9 @@ penguins ──1:1── penguin_profiles
     ├──1:N── owned_furniture ──► furniture_types
     ├──1:N── owned_igloo_types ──► igloo_types
     ├──1:N── penguin_stamps ──► stamps
+    ├──1:1── stamp_book_covers
+    ├──1:N── stamp_book_cover_stamps ──► stamps
+    ├──1:N── stamp_book_cover_items ──► items
     ├──1:N── friendships (friend_id ──► penguins)
     └──1:N── puffles ──► puffle_types
 

@@ -67,6 +67,7 @@ from timesio.protocol.packets import (
     GetPuffleCareItemsPacket,
     GetPuffleHandlerPacket,
     GetSnowLevelPacket,
+    GetStampBookCoverPacket,
     GetTablesPacket,
     GetWaterLevelPacket,
     HeartbeatPacket,
@@ -106,6 +107,7 @@ from timesio.protocol.packets import (
     SetAgentStatusPacket,
     SetFieldOpStatusPacket,
     SetPlayerTransformationPacket,
+    SetStampBookCoverPacket,
     SpyPhonePacket,
     StartMailPacket,
     StartWaddlePacket,
@@ -144,6 +146,8 @@ def test_join_server_spine_packets() -> None:
         GetPlayerStampsPacket(penguin_id=7, stamp_ids=(14, 22)).encode()
         == "%xt%gps%-1%7%14|22%"
     )
+    assert GetStampBookCoverPacket().encode() == "%xt%gsbcd%-1%1%1%0%1%"
+    assert SetStampBookCoverPacket().encode() == "%xt%ssbcd%-1%success%"
     load_player = LoadPlayerPacket(player_string="7|seven", penguin_id=7)
     assert load_player.encode() == "%xt%lp%-1%7|seven%7%0%0%0%0%0%0%"
     assert HeartbeatPacket(room_id=3).encode() == "%xt%h%3%"

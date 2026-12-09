@@ -83,3 +83,86 @@ class PenguinStamp(Base):
 
     def __repr__(self) -> str:
         return f"PenguinStamp(penguin_id={self.penguin_id!r}, stamp_id={self.stamp_id!r})"
+
+
+class StampBookCover(Base):
+    """1:1 stamp-book cover theme (color / highlight / pattern / icon)."""
+
+    __tablename__ = "stamp_book_covers"
+
+    penguin_id: Mapped[int] = mapped_column(
+        ForeignKey("penguins.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    color: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    highlight: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    pattern: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    icon: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    penguin: Mapped[Penguin] = relationship()
+
+    def __repr__(self) -> str:
+        return (
+            f"StampBookCover(penguin_id={self.penguin_id!r}, color={self.color!r}, "
+            f"highlight={self.highlight!r}, pattern={self.pattern!r}, icon={self.icon!r})"
+        )
+
+
+class StampBookCoverStamp(Base):
+    """Stamp placed on a penguin's stamp-book cover."""
+
+    __tablename__ = "stamp_book_cover_stamps"
+
+    penguin_id: Mapped[int] = mapped_column(
+        ForeignKey("penguins.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    stamp_id: Mapped[int] = mapped_column(
+        ForeignKey("stamps.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    x: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    y: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    rotation: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    depth: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+    penguin: Mapped[Penguin] = relationship()
+    stamp: Mapped[Stamp] = relationship()
+
+    def __repr__(self) -> str:
+        return (
+            f"StampBookCoverStamp(penguin_id={self.penguin_id!r}, "
+            f"stamp_id={self.stamp_id!r})"
+        )
+
+
+class StampBookCoverItem(Base):
+    """Pin/flag or award item placed on a penguin's stamp-book cover."""
+
+    __tablename__ = "stamp_book_cover_items"
+
+    penguin_id: Mapped[int] = mapped_column(
+        ForeignKey("penguins.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    item_id: Mapped[int] = mapped_column(
+        ForeignKey("items.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    x: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    y: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    rotation: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    depth: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+    penguin: Mapped[Penguin] = relationship()
+
+    def __repr__(self) -> str:
+        return (
+            f"StampBookCoverItem(penguin_id={self.penguin_id!r}, item_id={self.item_id!r})"
+        )

@@ -25,7 +25,14 @@ from timesio.infra.models.redeem import (
     RedemptionCode,
     RedemptionCodeItem,
 )
-from timesio.infra.models.stamp import PenguinStamp, Stamp, StampCategory
+from timesio.infra.models.stamp import (
+    PenguinStamp,
+    Stamp,
+    StampBookCover,
+    StampBookCoverItem,
+    StampBookCoverStamp,
+    StampCategory,
+)
 from timesio.infra.models.toy import OwnedToy
 from timesio.infra.models.world import World
 
@@ -68,6 +75,9 @@ __all__ = [
     "RedemptionCode",
     "RedemptionCodeItem",
     "Stamp",
+    "StampBookCover",
+    "StampBookCoverItem",
+    "StampBookCoverStamp",
     "StampCategory",
     "World",
 ]

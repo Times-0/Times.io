@@ -29,6 +29,7 @@ from timesio.domain.registry import WorldRegistry
 from timesio.domain.room import JoinResult, RoomDefinition, RoomService
 from timesio.domain.session import Session
 from timesio.domain.stamp import StampService
+from timesio.domain.stamp_cover import StampCoverService
 from timesio.domain.table import TableService
 from timesio.domain.toy import ToyService
 from timesio.domain.transform import TransformService
@@ -78,6 +79,7 @@ class WorldEngine:
     friends_presence: FriendsPresenceBridge | None = None
     ignore: IgnoreService | None = None
     stamps: StampService | None = None
+    stamp_covers: StampCoverService | None = None
     epf: EpfService | None = None
     toys: ToyService | None = None
     ninja: NinjaService | None = None
@@ -197,6 +199,17 @@ class WorldEngine:
 
         if self.stamps is None:
             self.stamps = StampService()
+
+        if self.stamp_covers is None:
+            self.stamp_covers = StampCoverService(
+                stamps=self.stamps,
+                inventory=self.inventory,
+            )
+        else:
+            if self.stamp_covers.stamps is None:
+                self.stamp_covers.bind_stamps(self.stamps)
+            if self.stamp_covers.inventory is None:
+                self.stamp_covers.bind_inventory(self.inventory)
 
         if self.epf is None:
             self.epf = EpfService(inventory=self.inventory)
