@@ -91,6 +91,7 @@ from timesio.protocol.handlers.setting import EquipItemBody, setting_router
 from timesio.protocol.handlers.stamp import (
     EarnStampBody,
     GetPlayerStampsBody,
+    GetStampBookCoverBody,
     stamp_router,
 )
 from timesio.protocol.handlers.table import JoinTableBody, table_router
@@ -180,6 +181,7 @@ __all__ = [
     "GetNinjaRanksBody",
     "GetPlayerPufflesBody",
     "GetPlayerStampsBody",
+    "GetStampBookCoverBody",
     "GetWaddleBody",
     "HeartbeatBody",
     "JoinArcadeGameBody",
