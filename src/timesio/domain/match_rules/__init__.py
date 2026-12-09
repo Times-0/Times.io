@@ -21,6 +21,16 @@ from timesio.domain.match_rules.card_jitsu import (
     parse_card_jitsu_move,
     round_winner_seat,
 )
+from timesio.domain.match_rules.card_jitsu_fire import (
+    CARD_JITSU_FIRE_ARENA_EXT_ID,
+    CARD_JITSU_FIRE_LOSS_SCORE,
+    CARD_JITSU_FIRE_WIN_SCORE,
+    CardJitsuFireMatchRules,
+    DOJO_FIRE_EXT_ID,
+    FIRE_MAT_DEFS,
+    FIRE_MAT_WADDLE_IDS,
+    FIRE_SENSEI_ROOM_EXT_ID,
+)
 from timesio.domain.match_rules.find_four import (
     FIND_FOUR_COLUMN_COUNT,
     FIND_FOUR_DRAW_SCORE,
@@ -70,13 +80,21 @@ from timesio.domain.match_rules.treasure_hunt import (
 __all__ = [
     "CARD_JITSU_BANK_TARGET",
     "CARD_JITSU_DRAW_SCORE",
+    "CARD_JITSU_FIRE_ARENA_EXT_ID",
+    "CARD_JITSU_FIRE_LOSS_SCORE",
+    "CARD_JITSU_FIRE_WIN_SCORE",
     "CARD_JITSU_LOSS_SCORE",
     "CARD_JITSU_MAX_VALUE",
     "CARD_JITSU_MIN_VALUE",
     "CARD_JITSU_WIN_ROUNDS",
     "CARD_JITSU_WIN_SCORE",
     "COVE_EXT_ID",
+    "CardJitsuFireMatchRules",
     "CardJitsuMatchRules",
+    "DOJO_FIRE_EXT_ID",
+    "FIRE_MAT_DEFS",
+    "FIRE_MAT_WADDLE_IDS",
+    "FIRE_SENSEI_ROOM_EXT_ID",
     "check_mixed_element_win",
     "check_same_element_win",
     "evaluate_bank_win",
