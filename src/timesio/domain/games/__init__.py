@@ -18,7 +18,11 @@ from timesio.domain.games.cart_surfer import CART_SURFER
 from timesio.domain.games.catchin_waves import CATCHIN_WAVES
 from timesio.domain.games.dance_contest import DANCE_CONTEST
 from timesio.domain.games.dj3k import DJ3K
-from timesio.domain.games.hydro_hopper import HYDRO_HOPPER
+from timesio.domain.games.hydro_hopper import (
+    HYDRO_HOPPER,
+    HYDRO_HOPPER_RULES,
+    HydroHopperRules,
+)
 from timesio.domain.games.ice_fishing import ICE_FISHING
 from timesio.domain.games.jet_pack import JET_PACK
 from timesio.domain.games.paint_by_letters import PAINT_BY_LETTERS
@@ -67,6 +71,8 @@ __all__ = [
     "DANCE_CONTEST",
     "DJ3K",
     "HYDRO_HOPPER",
+    "HYDRO_HOPPER_RULES",
+    "HydroHopperRules",
     "ICE_FISHING",
     "JET_PACK",
     "MiniGameDefinition",
