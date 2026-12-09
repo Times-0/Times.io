@@ -107,6 +107,7 @@ class SoloGameRulesKey(StrEnum):
     """
 
     BEAN_COUNTERS = "bean_counters"
+    HYDRO_HOPPER = "hydro_hopper"
 
 
 class BeanCountersMode(StrEnum):
@@ -133,6 +134,35 @@ class BeanCountersStampKind(StrEnum):
     JELLYBEAN_ENTHUSIAST = "jellybean_enthusiast"  # Beat hard Jellybean
     JELLYBEAN_PROFESSIONAL = "jellybean_professional"  # Beat expert Jellybean
     TERTIARY_JELLYBEAN = "tertiary_jellybean"  # Beat extreme Jellybean
+
+
+class HydroHopperCraft(StrEnum):
+    """Hydro-Hopper ride craft (wiki Dock upgrades)."""
+
+    INNER_TUBE = "inner_tube"
+    WAKEBOARD = "wakeboard"
+
+
+class HydroHopperStampKind(StrEnum):
+    """Remake / private-server Hydro-Hopper stamp kinds (wiki descriptions).
+
+    Classic Disney Club Penguin awarded **no** Hydro-Hopper stamps
+    (``Stamps awarded: No``). These kinds document remake criteria so a catalog
+    can bind ``stamp_ids`` later; they are not Disney stamp-id claims.
+    """
+
+    NAUTICAL_NOVICE = "nautical_novice"  # Reach level 5
+    SAFE_TRAVELS = "safe_travels"  # Obtain an extra life ring
+    EASY_GLIDING = "easy_gliding"  # Gain 1000 points in a game
+    HYDRO_HURDLER = "hydro_hurdler"  # Jump over 3 obstacles in 1 jump
+    SKILLED_AT_SEA = "skilled_at_sea"  # Reach level 10
+    BALANCING_ACT = "balancing_act"  # Reach level 5 without losing a ring
+    BUOY_BOUNCER = "buoy_bouncer"  # Jump over 5 obstacles in 1 jump
+    CLOSE_CALL = "close_call"  # Get down to 0 rings, and back up to 3
+    CRUISING_CHAMP = "cruising_champ"  # Earn 5000 points in 1 game
+    SMOOTH_SAILING = "smooth_sailing"  # Reach level 5 without a single jump
+    GRAND_GLIDER = "grand_glider"  # Reach level 10 without losing a ring
+    MASTER_NAVIGATOR = "master_navigator"  # Reach level 16
 
 
 class FindFourCell(IntEnum):

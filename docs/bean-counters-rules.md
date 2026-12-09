@@ -26,7 +26,7 @@ Outbound uses `GameOverPacket` (no raw `%xt%` f-strings in domain). AS2 and AS3 
 | Bag secret | **50** coins per bag held across truck unload |
 | Coin credit | Not in Houdini `default_score_games` → **÷10** (Times.io `round`) |
 
-Domain type: `BeanCountersRules` / `SoloGameRulesKey.BEAN_COUNTERS` on `MiniGameDefinition`.
+Domain type: `BeanCountersRules` / `SoloGameRulesKey.BEAN_COUNTERS` on `MiniGameDefinition`. Shared stamp end-screen type: `GameEndStampInfo` (`timesio.domain.games.end_stamp`).
 
 ## Stamps surface
 
