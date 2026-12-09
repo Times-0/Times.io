@@ -407,9 +407,11 @@ class CardJitsuWaterMatchRules:
         chosen: dict[str, int | None] = {}
         hands: dict[str, list[dict[str, object]]] = {}
         card_seq = 0
+        start_row_cells = rows[1]["cells"]
+        assert isinstance(start_row_cells, list)
         for seat, col in enumerate(starts):
             # Start on second empty row (row uid 2 visually near waterfall edge).
-            cell = rows[1]["cells"][col]
+            cell = start_row_cells[col]
             assert isinstance(cell, dict)
             cell["has_player"] = True
             positions[str(seat)] = _as_int(cell["uid"])
@@ -915,7 +917,7 @@ class CardJitsuWaterMatchRules:
             )
             for seat in range(seat_count)
         }
-        follow = [
+        follow: list[tuple[object, ...]] = [
             (CardJitsuWaterCommand.GAME_WON.value, winner, 1, "00", "false"),
         ]
         return True, scores, follow

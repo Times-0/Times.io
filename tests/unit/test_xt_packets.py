@@ -41,6 +41,7 @@ from timesio.protocol.packets import (
     BuddyFindPacket,
     BuddyRequestPacket,
     CardJitsuFireGameMovePacket,
+    CardJitsuWaterGameMovePacket,
     CardMatchOverPacket,
     CareItemDeliveredPacket,
     CheckEpfMedalPacket,
@@ -135,7 +136,6 @@ from timesio.protocol.packets import (
     UpdateTableGamePacket,
     UpdateTablePacket,
     UpdateWaddlePacket,
-    CardJitsuWaterGameMovePacket,
 )
 
 

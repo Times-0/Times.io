@@ -22,6 +22,7 @@ from timesio.enums import (
 from timesio.errors import MatchError, WireError
 from timesio.protocol.packets import (
     CardJitsuFireGameMovePacket,
+    CardJitsuWaterGameMovePacket,
     CloseTableGamePacket,
     GameMovePacket,
     GameOverPacket,
@@ -36,7 +37,6 @@ from timesio.protocol.packets import (
     StartWaddlePacket,
     UpdateSledGamePacket,
     UpdateWaddlePacket,
-    CardJitsuWaterGameMovePacket,
     WireEncodable,
 )
 
@@ -1206,7 +1206,9 @@ class MatchService:
 
     async def _bootstrap_water_board(self, match: Match) -> list[WireEncodable]:
         """Emit Water ``bi`` / ``bv`` / ``cv`` + per-seat ``po`` / ``ci`` at ACTIVE."""
-        rules = match.rules
+        from timesio.domain.extensions import unwrap_match_rules
+
+        rules = unwrap_match_rules(match.rules)
         broadcasts = getattr(rules, "bootstrap_broadcasts", None)
         unicasts = getattr(rules, "bootstrap_unicasts", None)
         if not callable(broadcasts) or not callable(unicasts):

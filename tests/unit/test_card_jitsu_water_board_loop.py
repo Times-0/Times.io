@@ -17,8 +17,8 @@ from timesio.errors import MatchError
 from timesio.protocol.codec import decode_packet
 from timesio.protocol.handlers import build_world_router
 from timesio.protocol.packets import (
-    StartCardJitsuWaterMatchPacket,
     CardJitsuWaterGameMovePacket,
+    StartCardJitsuWaterMatchPacket,
 )
 from timesio.protocol.router import HandlerDeps
 
