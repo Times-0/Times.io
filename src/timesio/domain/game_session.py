@@ -122,7 +122,7 @@ class GameSessionService:
         return definition
 
     def seed_default_games(self) -> None:
-        """Register builtin arcade stubs (solo score titles through Smoothie Smash)."""
+        """Register builtin arcade stubs (solo score titles through Pufflescape)."""
         from timesio.domain.games import BUILTIN_MINI_GAMES
 
         for definition in BUILTIN_MINI_GAMES:

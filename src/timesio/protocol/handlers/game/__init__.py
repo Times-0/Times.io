@@ -3,9 +3,9 @@
 Category package: shared enter / score / leave surface with sibling modules
 per title (Cart Surfer, Ice Fishing, Bean Counters, Puffle Round-Up,
 Hydro-Hopper, Jet Pack Adventure, Thin Ice, Pizzatron 3000, Catchin' Waves,
-Aqua Grabber, Paint By Letters, DJ3K, Puffle Launch, Smoothie Smash). Wire
-spans ``j#jg`` and ``z#zo`` / ``z#lz`` (handlers register onto join + waddle
-routers).
+Aqua Grabber, Paint By Letters, DJ3K, Puffle Launch, Smoothie Smash,
+Bits & Bolts, Pufflescape). Wire spans ``j#jg`` and ``z#zo`` / ``z#lz``
+(handlers register onto join + waddle routers).
 
 Opcode discovery (clean-room; no GPL Timeline copy):
 - Club Penguin Protocol wiki Standard Packets ``j#jg`` (Join Game)
@@ -33,6 +33,7 @@ class GameOverBody(BaseModel):
 # Handlers + sibling title modules register after shared bodies exist.
 from timesio.protocol.handlers.game import aqua_grabber as aqua_grabber  # noqa: E402
 from timesio.protocol.handlers.game import bean_counters as bean_counters  # noqa: E402
+from timesio.protocol.handlers.game import bits_and_bolts as bits_and_bolts  # noqa: E402
 from timesio.protocol.handlers.game import cart_surfer as cart_surfer  # noqa: E402
 from timesio.protocol.handlers.game import catchin_waves as catchin_waves  # noqa: E402
 from timesio.protocol.handlers.game import dj3k as dj3k  # noqa: E402
@@ -43,6 +44,7 @@ from timesio.protocol.handlers.game import paint_by_letters as paint_by_letters 
 from timesio.protocol.handlers.game import pizzatron as pizzatron  # noqa: E402
 from timesio.protocol.handlers.game import puffle_launch as puffle_launch  # noqa: E402
 from timesio.protocol.handlers.game import puffle_roundup as puffle_roundup  # noqa: E402
+from timesio.protocol.handlers.game import pufflescape as pufflescape  # noqa: E402
 from timesio.protocol.handlers.game import smoothie_smash as smoothie_smash  # noqa: E402
 from timesio.protocol.handlers.game import thin_ice as thin_ice  # noqa: E402
 from timesio.protocol.handlers.game.session import (  # noqa: E402
@@ -56,6 +58,7 @@ __all__ = [
     "JoinArcadeGameBody",
     "aqua_grabber",
     "bean_counters",
+    "bits_and_bolts",
     "cart_surfer",
     "catchin_waves",
     "dj3k",
@@ -69,6 +72,7 @@ __all__ = [
     "pizzatron",
     "puffle_launch",
     "puffle_roundup",
+    "pufflescape",
     "smoothie_smash",
     "thin_ice",
 ]
