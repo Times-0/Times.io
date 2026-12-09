@@ -6,8 +6,8 @@ Clean-room wire (not Timeline GPL):
 - Leave via ``z#lz`` (project behavior inventory leave-game token) restoring
   the previous place room
 
-Full per-title engines (Astro Barrier, Jet Pack, Card-Jitsu mats, …) stay
-deferred beyond the stub catalog; this module is a thin shared session +
+Full per-title engines (Astro Barrier, Catchin' Waves, Card-Jitsu mats, …)
+stay deferred beyond the stub catalog; this module is a thin shared session +
 catalog of stub titles.
 """
 
@@ -122,7 +122,7 @@ class GameSessionService:
         return definition
 
     def seed_default_games(self) -> None:
-        """Register builtin arcade stubs (Cart/Fish + Bean/Roundup/Hydro)."""
+        """Register builtin arcade stubs (Cart/Fish + Bean/Roundup/Hydro + Jet/Thin/Pizza)."""
         from timesio.domain.games import BUILTIN_MINI_GAMES
 
         for definition in BUILTIN_MINI_GAMES:
