@@ -39,6 +39,7 @@ from timesio.domain.match import (
 )
 from timesio.domain.match_rules.card_jitsu import CardJitsuMatchRules
 from timesio.domain.match_rules.card_jitsu_fire import CardJitsuFireMatchRules
+from timesio.domain.match_rules.card_jitsu_water import CardJitsuWaterMatchRules
 from timesio.domain.match_rules.find_four import FindFourMatchRules
 from timesio.domain.match_rules.mancala import MancalaMatchRules
 from timesio.domain.match_rules.sled import SledMatchRules
@@ -614,6 +615,33 @@ class BuiltinCardJitsuFireMatchRulesModule:
 
 
 @dataclass(slots=True)
+class BuiltinCardJitsuWaterMatchRulesModule:
+    """In-tree Card-Jitsu Water rules stub (``rules_key='card_jitsu_water'``)."""
+
+    @property
+    def manifest(self) -> ExtensionManifest:
+        return ExtensionManifest(
+            extension_id="timesio.match.rules.card_jitsu_water",
+            kind=ExtensionKind.MATCH_RULES,
+            title="Card-Jitsu Water match rules stub",
+            version=1,
+            description=(
+                "Thin Water Sensei / Dojo Water mat binding; opaque zm tokens and "
+                "forfeit settle. Full Water board / waterfall engine stays deferred."
+            ),
+            entry_key=MatchRulesKey.CARD_JITSU_WATER.value,
+        )
+
+    def register(self, registry: ModuleRegistry) -> None:
+        registry.register_match_rules(
+            MatchRulesKey.CARD_JITSU_WATER.value,
+            CardJitsuWaterMatchRules(),
+            manifest=self.manifest,
+            replace=True,
+        )
+
+
+@dataclass(slots=True)
 class BuiltinSledMatchRulesModule:
     """In-tree Sled Racing rules stub (``rules_key='sled'``) for Ski Hill tracks."""
 
@@ -794,6 +822,7 @@ def build_default_module_registry(
         registry.register_module(BuiltinMancalaMatchRulesModule())
         registry.register_module(BuiltinCardJitsuMatchRulesModule())
         registry.register_module(BuiltinCardJitsuFireMatchRulesModule())
+        registry.register_module(BuiltinCardJitsuWaterMatchRulesModule())
         registry.register_module(BuiltinSledMatchRulesModule())
         registry.register_module(BuiltinTreasureHuntMatchRulesModule())
         registry.register_module(BuiltinModToolsModule())
@@ -817,6 +846,7 @@ def build_default_module_registry(
 __all__ = [
     "BuiltinCardJitsuFireMatchRulesModule",
     "BuiltinCardJitsuMatchRulesModule",
+    "BuiltinCardJitsuWaterMatchRulesModule",
     "BuiltinChatCommandsModule",
     "BuiltinFindFourMatchRulesModule",
     "BuiltinMancalaMatchRulesModule",

@@ -30,6 +30,7 @@ from timesio.protocol.packets import (
     JoinWaddlePacket,
     LeaveWaddlePacket,
     StartCardJitsuFireMatchPacket,
+    StartCardJitsuWaterMatchPacket,
     StartTableGamePacket,
     StartWaddlePacket,
     UpdateSledGamePacket,
@@ -1007,6 +1008,11 @@ class MatchService:
             fire_pkt = self._fire_match_start_packet(match)
             messages.append(fire_pkt)
 
+        water_pkt: StartCardJitsuWaterMatchPacket | None = None
+        if match.definition.rules_key == MatchRulesKey.CARD_JITSU_WATER.value:
+            water_pkt = self._water_match_start_packet(match)
+            messages.append(water_pkt)
+
         for seat in match.seats:
             occupant = seat.occupant
             if occupant is None or occupant.session is None:
@@ -1014,6 +1020,8 @@ class MatchService:
             await occupant.session.write(start_pkt)
             if fire_pkt is not None:
                 await occupant.session.write(fire_pkt)
+            if water_pkt is not None:
+                await occupant.session.write(water_pkt)
 
         if arena_join:
             # Stay READY until every seat sends ``z#jz`` → ``sz Sled``.
@@ -1073,6 +1081,39 @@ class MatchService:
         """Timeline-shaped ``cjms`` roster for Card-Jitsu Fire mat fill."""
         from timesio.domain.match_rules.card_jitsu_fire import CARD_JITSU_FIRE_ARENA_EXT_ID
 
+        colors, belts, penguin_ids = self._elemental_cjms_roster(match)
+        arena = match.definition.arena_ext_id or CARD_JITSU_FIRE_ARENA_EXT_ID
+        return StartCardJitsuFireMatchPacket(
+            waddle_id=match.definition.waddle_id,
+            arena_ext_id=arena,
+            stamp_room_ext_id=-arena,
+            mode=2,
+            colors=colors,
+            belts=belts,
+            penguin_ids=penguin_ids,
+        )
+
+    def _water_match_start_packet(self, match: Match) -> StartCardJitsuWaterMatchPacket:
+        """Timeline-shaped ``cjms`` roster for Card-Jitsu Water mat fill."""
+        from timesio.domain.match_rules.card_jitsu_water import CARD_JITSU_WATER_ARENA_EXT_ID
+
+        colors, belts, penguin_ids = self._elemental_cjms_roster(match)
+        arena = match.definition.arena_ext_id or CARD_JITSU_WATER_ARENA_EXT_ID
+        return StartCardJitsuWaterMatchPacket(
+            waddle_id=match.definition.waddle_id,
+            arena_ext_id=arena,
+            stamp_room_ext_id=-arena,
+            mode=2,
+            colors=colors,
+            belts=belts,
+            penguin_ids=penguin_ids,
+        )
+
+    def _elemental_cjms_roster(
+        self,
+        match: Match,
+    ) -> tuple[tuple[int, ...], tuple[int, ...], tuple[int, ...]]:
+        """Shared Fire/Water ``cjms`` roster: colors, belts, penguin ids."""
         colors: list[int] = []
         belts: list[int] = []
         penguin_ids: list[int] = []
@@ -1091,16 +1132,7 @@ class MatchService:
             penguin_ids.append(int(occupant.penguin_id) if occupant.penguin_id is not None else 0)
             colors.append(color)
             belts.append(belt)
-        arena = match.definition.arena_ext_id or CARD_JITSU_FIRE_ARENA_EXT_ID
-        return StartCardJitsuFireMatchPacket(
-            waddle_id=match.definition.waddle_id,
-            arena_ext_id=arena,
-            stamp_room_ext_id=-arena,
-            mode=2,
-            colors=tuple(colors),
-            belts=tuple(belts),
-            penguin_ids=tuple(penguin_ids),
-        )
+        return tuple(colors), tuple(belts), tuple(penguin_ids)
 
     async def _forfeit_participant(self, match: Match, session: Session) -> None:
         player = session.player

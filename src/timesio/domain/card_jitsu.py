@@ -13,6 +13,11 @@ Fire Sensei room ``953`` + Dojo Fire mats ``400–403`` (remapped off Timeline
 ``300–303``) bind :class:`~timesio.domain.match_rules.card_jitsu_fire.CardJitsuFireMatchRules`
 with arena ``997`` / ``cjms`` start — full Fire board stays deferred.
 
+Water Sensei room ``954`` + Dojo Water mats ``410–413`` (remapped off Timeline
+``300–303``; clear of Fire ``400–403``) bind
+:class:`~timesio.domain.match_rules.card_jitsu_water.CardJitsuWaterMatchRules`
+with arena ``995`` / ``cjms`` start — full Water board stays deferred.
+
 Clean-room: Timeline + Club Penguin wiki as primary behavior oracle; MIT
 Houdini contracts secondary (no Timeline GPL copied).
 """
@@ -28,6 +33,13 @@ from timesio.domain.match_rules.card_jitsu_fire import (
     FIRE_MAT_DEFS,
     FIRE_MAT_WADDLE_IDS,
     FIRE_SENSEI_ROOM_EXT_ID,
+)
+from timesio.domain.match_rules.card_jitsu_water import (
+    CARD_JITSU_WATER_ARENA_EXT_ID,
+    DOJO_WATER_EXT_ID,
+    WATER_MAT_DEFS,
+    WATER_MAT_WADDLE_IDS,
+    WATER_SENSEI_ROOM_EXT_ID,
 )
 from timesio.domain.room import RoomService
 from timesio.domain.session import Session
@@ -142,6 +154,23 @@ class CardJitsuMatService:
                 )
             )
 
+    def seed_water_mats(self) -> None:
+        """Seed Dojo Water waddles ``410–413`` → arena ``995`` (Water rules)."""
+        for waddle_id, seat_count in WATER_MAT_DEFS:
+            existing = self.matches.get(waddle_id)
+            if existing is not None:
+                continue
+            self.matches.register(
+                WaddleDefinition(
+                    waddle_id=waddle_id,
+                    room_ext_id=DOJO_WATER_EXT_ID,
+                    seat_count=seat_count,
+                    kind=MatchKind.WADDLE,
+                    arena_ext_id=CARD_JITSU_WATER_ARENA_EXT_ID,
+                    rules_key=MatchRulesKey.CARD_JITSU_WATER.value,
+                )
+            )
+
     async def join_matchmaking(self, session: Session) -> list[WireEncodable]:
         """``z#jmm`` — enqueue for Card-Jitsu; pair when two seekers are ready."""
         player = session.player
@@ -195,7 +224,7 @@ class CardJitsuMatService:
         self.queue = [item for item in self.queue if item.penguin_id != player.penguin_id]
 
     async def join_sensei_match(self, session: Session) -> list[WireEncodable]:
-        """``z#jsen`` — classic (``951``) or Fire (``953``) Sensei; else silent."""
+        """``z#jsen`` — classic / Fire / Water Sensei rooms; else silent."""
         player = session.player
         if player is None:
             raise CardJitsuError("join_sensei_match requires a bound player")
@@ -209,6 +238,9 @@ class CardJitsuMatService:
         elif room.ext_id == FIRE_SENSEI_ROOM_EXT_ID:
             arena_ext_id = CARD_JITSU_FIRE_ARENA_EXT_ID
             rules_key = MatchRulesKey.CARD_JITSU_FIRE.value
+        elif room.ext_id == WATER_SENSEI_ROOM_EXT_ID:
+            arena_ext_id = CARD_JITSU_WATER_ARENA_EXT_ID
+            rules_key = MatchRulesKey.CARD_JITSU_WATER.value
         else:
             # Timeline: ``jsen`` is room-gated; ignore outside Sensei rooms.
             return []
@@ -276,17 +308,22 @@ __all__ = [
     "CARD_JITSU_FIRE_ARENA_EXT_ID",
     "CARD_JITSU_MAT_WADDLE_MAX",
     "CARD_JITSU_MAT_WADDLE_MIN",
+    "CARD_JITSU_WATER_ARENA_EXT_ID",
     "DEFAULT_MATCHMAKING_TICK",
     "DOJO_COURT_EXT_ID",
     "DOJO_FIRE_EXT_ID",
     "DOJO_MAT_TABLE_IDS",
     "DOJO_MAT_WADDLE_IDS",
+    "DOJO_WATER_EXT_ID",
     "FIRE_MAT_DEFS",
     "FIRE_MAT_WADDLE_IDS",
     "FIRE_SENSEI_ROOM_EXT_ID",
     "SENSEI_NPC_NICKNAME",
     "SENSEI_NPC_PENGUIN_ID",
     "SENSEI_ROOM_EXT_ID",
+    "WATER_MAT_DEFS",
+    "WATER_MAT_WADDLE_IDS",
+    "WATER_SENSEI_ROOM_EXT_ID",
     "CardJitsuError",
     "CardJitsuMatService",
     "CardMatchmakingSeat",

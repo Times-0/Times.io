@@ -37,6 +37,11 @@ from timesio.domain.match_rules.card_jitsu_fire import (
     DOJO_FIRE_EXT_ID,
     FIRE_SENSEI_ROOM_EXT_ID,
 )
+from timesio.domain.match_rules.card_jitsu_water import (
+    CARD_JITSU_WATER_ARENA_EXT_ID,
+    DOJO_WATER_EXT_ID,
+    WATER_SENSEI_ROOM_EXT_ID,
+)
 from timesio.domain.match_rules.sled import SKI_HILL_EXT_ID, SLED_ARENA_EXT_ID
 from timesio.domain.match_rules.treasure_hunt import COVE_EXT_ID
 from timesio.domain.matchmaking import MatchmakingBridge
@@ -239,6 +244,7 @@ class WorldEngine:
         if self.seed_builtin_waddles:
             self.card_jitsu.seed_dojo_mats()
             self.card_jitsu.seed_fire_mats()
+            self.card_jitsu.seed_water_mats()
         if self.card_jitsu_snow is None:
             self.card_jitsu_snow = CardJitsuSnowService()
         if self.seed_builtin_tables:
@@ -469,6 +475,33 @@ class WorldEngine:
                 internal_id=CARD_JITSU_FIRE_ARENA_EXT_ID,
                 ext_id=CARD_JITSU_FIRE_ARENA_EXT_ID,
                 name="card_jitsu_fire_arena",
+                kind=RoomKind.MATCH_ARENA,
+                max_users=4,
+            )
+        )
+        self.rooms.register(
+            RoomDefinition(
+                internal_id=WATER_SENSEI_ROOM_EXT_ID,
+                ext_id=WATER_SENSEI_ROOM_EXT_ID,
+                name="water_sensei_room",
+                kind=RoomKind.PLACE,
+                max_users=40,
+            )
+        )
+        self.rooms.register(
+            RoomDefinition(
+                internal_id=DOJO_WATER_EXT_ID,
+                ext_id=DOJO_WATER_EXT_ID,
+                name="dojo_water",
+                kind=RoomKind.PLACE,
+                max_users=80,
+            )
+        )
+        self.rooms.register(
+            RoomDefinition(
+                internal_id=CARD_JITSU_WATER_ARENA_EXT_ID,
+                ext_id=CARD_JITSU_WATER_ARENA_EXT_ID,
+                name="card_jitsu_water_arena",
                 kind=RoomKind.MATCH_ARENA,
                 max_users=4,
             )

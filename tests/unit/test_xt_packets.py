@@ -122,6 +122,7 @@ from timesio.protocol.packets import (
     SpyPhonePacket,
     StartCardGamePacket,
     StartCardJitsuFireMatchPacket,
+    StartCardJitsuWaterMatchPacket,
     StartCardMatchPacket,
     StartMailPacket,
     StartTableGamePacket,
@@ -615,6 +616,15 @@ def test_card_jitsu_mat_packets() -> None:
         belts=(4, 0),
         penguin_ids=(7, 8),
     ).encode() == "%xt%cjms%400%997%-997%2%1%2%4%0%7%8%"
+    assert StartCardJitsuWaterMatchPacket(
+        waddle_id=410,
+        arena_ext_id=995,
+        stamp_room_ext_id=-995,
+        mode=2,
+        colors=(1, 2),
+        belts=(4, 0),
+        penguin_ids=(7, 8),
+    ).encode() == "%xt%cjms%410%995%-995%2%1%2%4%0%7%8%"
     assert MultiplayerSessionKeyPacket(
         room_id=996,
         session_key="abc-def",
