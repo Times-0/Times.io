@@ -125,6 +125,7 @@ class XtCategory(StrEnum):
     REDEEM = "red"
     PARTY = "party"
     TRANSFORM = "pt"
+    MUSIC_TRACK = "musictrack"
     ERROR = "e"
 
 
@@ -454,6 +455,28 @@ class TransformAction(XtAction):
     """
 
     SET_PLAYER_TRANSFORMATION = "spts"
+
+
+class MusicTrackAction(XtAction):
+    """Sound Studio music-track category (`musictrack#`) — UGC tracks + likes.
+
+    Clean-room: MIT Houdini ``XTPacket('musictrack', …)`` + ProtocolCP / Club Penguin
+    Protocol wiki Music Track Handlers (not Timeline GPL). Wire category is the
+    long-form ``musictrack`` token — **not** ``m#`` (chat). Houdini gated Vanilla;
+    Times.io serves AS2 + AS3 with the same opcodes. Blob/object-store for large
+    patterns remains deferred; stubs keep pattern text in Postgres.
+    """
+
+    BROADCASTING_MUSIC_TRACKS = "broadcastingmusictracks"
+    GET_MY_MUSIC_TRACKS = "getmymusictracks"
+    GET_SHARED_MUSIC_TRACKS = "getsharedmusictracks"
+    LOAD_MUSIC_TRACK = "loadmusictrack"
+    SAVE_MY_MUSIC_TRACK = "savemymusictrack"
+    REFRESH_MY_TRACK_LIKES = "refreshmytracklikes"
+    SHARE_MY_MUSIC_TRACK = "sharemymusictrack"
+    DELETE_TRACK = "deletetrack"
+    CAN_LIKE_TRACK = "canliketrack"
+    LIKE_TRACK = "liketrack"
 
 
 class FieldOpStatus(IntEnum):

@@ -16,6 +16,7 @@ from timesio.domain.inventory import InventoryService
 from timesio.domain.mail import MailService
 from timesio.domain.match import MatchService, MatchSettler
 from timesio.domain.moderation_tools import ModerationToolsService
+from timesio.domain.music import MusicTrackService
 from timesio.domain.ninja import NinjaService
 from timesio.domain.party import PartyService
 from timesio.domain.player import PlayerRuntime
@@ -75,6 +76,7 @@ class WorldEngine:
     epf: EpfService | None = None
     toys: ToyService | None = None
     ninja: NinjaService | None = None
+    music: MusicTrackService | None = None
     redeem: RedeemService | None = None
     party: PartyService | None = None
     transform: TransformService | None = None
@@ -185,6 +187,9 @@ class WorldEngine:
 
         if self.ninja is None:
             self.ninja = NinjaService()
+
+        if self.music is None:
+            self.music = MusicTrackService()
 
         if self.redeem is None:
             self.redeem = RedeemService(

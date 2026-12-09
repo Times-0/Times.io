@@ -42,6 +42,14 @@ from timesio.protocol.handlers.mail import (
 )
 from timesio.protocol.handlers.message import SendMessageBody, message_router, send_message
 from timesio.protocol.handlers.moderation import KickBody, MuteBody, moderation_router
+from timesio.protocol.handlers.musictrack import (
+    CanLikeTrackBody,
+    DeleteTrackBody,
+    LoadMusicTrackBody,
+    SaveMyMusicTrackBody,
+    ShareMyMusicTrackBody,
+    musictrack_router,
+)
 from timesio.protocol.handlers.ninja import GetNinjaRanksBody, ninja_router
 from timesio.protocol.handlers.party import (
     CommunicatorMessageViewedBody,
@@ -134,6 +142,7 @@ def build_world_router() -> PacketRouter:
     world_router.include_router(ninja_router)
     world_router.include_router(party_router)
     world_router.include_router(transform_router)
+    world_router.include_router(musictrack_router)
     return world_router
 
 
@@ -148,11 +157,13 @@ __all__ = [
     "BuddyFindBody",
     "BuddyRemoveBody",
     "BuddyRequestBody",
+    "CanLikeTrackBody",
     "CareItemIdBody",
     "CheckPuffleNameBody",
     "CommunicatorMessageViewedBody",
     "DeleteMailBody",
     "DeleteMailFromPlayerBody",
+    "DeleteTrackBody",
     "DeliverCareItemBody",
     "EarnStampBody",
     "EquipItemBody",
@@ -170,6 +181,7 @@ __all__ = [
     "JoinTableBody",
     "JoinWaddleBody",
     "KickBody",
+    "LoadMusicTrackBody",
     "MessageViewedBody",
     "MovePuffleBody",
     "MuteBody",
@@ -183,6 +195,7 @@ __all__ = [
     "RedeemCatalogCartBody",
     "RedeemCodeBody",
     "RemoveIgnoreBody",
+    "SaveMyMusicTrackBody",
     "SendActionBody",
     "SendEmoteBody",
     "SendFrameBody",
@@ -198,6 +211,7 @@ __all__ = [
     "SendTourGuideBody",
     "SetFieldOpStatusBody",
     "SetPlayerTransformationBody",
+    "ShareMyMusicTrackBody",
     "TreatPuffleBody",
     "WalkPuffleBody",
     "buddy_router",
@@ -214,6 +228,7 @@ __all__ = [
     "mail_router",
     "message_router",
     "moderation_router",
+    "musictrack_router",
     "ninja_router",
     "party_router",
     "puffle_router",

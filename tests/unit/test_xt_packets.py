@@ -562,6 +562,64 @@ def test_player_transformation_packets() -> None:
     assert pkt.args == ("15",)
 
 
+def test_sound_studio_music_track_packets() -> None:
+    from timesio.enums import MusicTrackAction
+    from timesio.protocol.packets import (
+        BroadcastingMusicTracksPacket,
+        CanLikeTrackPacket,
+        DeleteTrackPacket,
+        GetLikeCountForTrackPacket,
+        GetMyMusicTracksPacket,
+        GetSharedMusicTracksPacket,
+        LikeTrackPacket,
+        LoadMusicTrackPacket,
+        SaveMyMusicTrackPacket,
+        ShareMyMusicTrackPacket,
+    )
+
+    assert GetMyMusicTracksPacket(track_count=1, tracks="100001|Beat|0|0").encode() == (
+        "%xt%getmymusictracks%-1%1%100001|Beat|0|0%"
+    )
+    assert GetSharedMusicTracksPacket().encode() == "%xt%getsharedmusictracks%-1%0%%"
+    assert SaveMyMusicTrackPacket(track_id=3).encode() == "%xt%savemymusictrack%-1%3%"
+    assert ShareMyMusicTrackPacket().encode() == "%xt%sharemymusictrack%-1%1%"
+    assert DeleteTrackPacket().encode() == "%xt%deletetrack%-1%1%"
+    assert CanLikeTrackPacket(track_id=3, allowed=0).encode() == (
+        "%xt%canliketrack%-1%3%0%"
+    )
+    assert LikeTrackPacket(owner_id=1, track_id=3, likes=2, room_id=6).encode() == (
+        "%xt%liketrack%6%1%3%2%"
+    )
+    assert BroadcastingMusicTracksPacket().encode() == (
+        "%xt%broadcastingmusictracks%-1%0%-1%%"
+    )
+    assert GetLikeCountForTrackPacket(
+        owner_id=1,
+        track_wire_id="100001",
+        likes=4,
+    ).encode() == "%xt%getlikecountfortrack%-1%1%100001%4%"
+    assert LoadMusicTrackPacket(
+        track_id=1,
+        name="Beat",
+        sharing=1,
+        pattern="pat",
+        pattern_hash="hash",
+        likes=2,
+    ).encode() == "%xt%loadmusictrack%-1%1%Beat%1%pat%hash%2%"
+    dual = DualXtPacket(
+        category=XtCategory.MUSIC_TRACK,
+        handler=MusicTrackAction.GET_MY_MUSIC_TRACKS,
+        room_id=-1,
+        args=(),
+    ).encode()
+    assert dual == "%xt%musictrack%getmymusictracks%-1%"
+    pkt = decode_packet(dual)
+    assert pkt.action == "musictrack#getmymusictracks"
+    # Must not collide with chat ``m#``.
+    chat = decode_packet("%xt%m%sm%-1%1%hi%")
+    assert chat.action == "m#sm"
+
+
 def test_puffle_dig_gold_backyard_packets() -> None:
     from timesio.protocol.packets import (
         CareStationMenuChoicePacket,
