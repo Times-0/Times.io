@@ -1,14 +1,15 @@
-"""Table seat engine + active Find Four (table) match XT loop.
+"""Table seat engine + active table-match XT loop (Find Four / Mancala / …).
 
 Clean-room behavior from Timeline table logic + Club Penguin wiki / protocol
-inventory as primary; MIT Houdini ``RoomTable`` + ``ConnectFourLogic`` secondary
-(not GPL Timeline source).
+inventory as primary; MIT Houdini ``RoomTable`` + Connect Four / Mancala
+logic secondary (not GPL Timeline source).
 
 Seat population: ``a#jt`` / ``lt`` / ``gt`` (``jt`` / ``ut`` / ``lt``).
-Active loop: ``z#jz`` → ``jz`` / ``uz``; when both seats have joined → ``sz``;
-moves via ``z#zm`` / ``z#gz``; leave / disconnect mid-match → ``cz`` + settle
-``zo``. Tables do **not** auto-start on seat fill (unlike waddles) — both
-players must send ``jz``.
+Active loop: ``z#jz`` → ``jz`` / ``uz``; when both seats have joined → ``sz``
+(``FindFour`` / ``Mancala`` / …); moves via ``z#zm`` / ``z#gz``; leave /
+disconnect mid-match → ``cz`` + settle ``zo``. Tables do **not** auto-start on
+seat fill (unlike waddles) — both players must send ``jz``. Book Room tables
+``100–104`` bind Mancala; Coffee Shop ``1–2`` bind Find Four.
 """
 
 from __future__ import annotations
