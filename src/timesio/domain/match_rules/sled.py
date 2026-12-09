@@ -35,14 +35,25 @@ SLED_TRACK_DEFS: tuple[tuple[int, int], ...] = (
 )
 
 
+def _parse_xyz_time(parts: list[str]) -> tuple[float, float, float] | None:
+    if len(parts) != 3:
+        return None
+    try:
+        return float(parts[0]), float(parts[1]), float(parts[2])
+    except ValueError:
+        return None
+
+
 def parse_sled_move(
     move: str,
 ) -> tuple[SledMoveKind, tuple[float, float, float] | None] | None:
     """Parse a Sled Racing move token.
 
-    Accepted forms:
+    Accepted forms (Timeline ``zm`` seat,x,y,time + stub ``pos|…``):
     - ``finish``
     - ``pos|<x>|<y>|<time>`` (also ``,`` / space separators)
+    - ``<x>|<y>|<time>``
+    - ``<seat>|<x>|<y>|<time>`` (seat ignored; authority uses session seat)
     """
     text = move.strip().lower()
     if not text:
@@ -50,32 +61,31 @@ def parse_sled_move(
     if text == SledMoveKind.FINISH.value:
         return SledMoveKind.FINISH, None
 
-    kind_token: str
-    rest: str
-    for sep in ("|", ",", " "):
-        if sep in text:
-            kind_token, _, rest = text.partition(sep)
-            break
-    else:
+    normalized = text.replace(",", "|").replace(" ", "|")
+    parts = [p for p in normalized.split("|") if p]
+    if not parts:
         return None
 
-    try:
-        kind = SledMoveKind(kind_token.strip())
-    except ValueError:
-        return None
-    if kind is not SledMoveKind.POS:
-        return None
+    if parts[0] == SledMoveKind.POS.value:
+        pos = _parse_xyz_time(parts[1:])
+        if pos is None:
+            return None
+        return SledMoveKind.POS, pos
 
-    parts = [p for p in rest.replace(",", "|").replace(" ", "|").split("|") if p]
-    if len(parts) != 3:
-        return None
-    try:
-        x = float(parts[0])
-        y = float(parts[1])
-        time_value = float(parts[2])
-    except ValueError:
-        return None
-    return kind, (x, y, time_value)
+    if len(parts) == 3:
+        pos = _parse_xyz_time(parts)
+        if pos is None:
+            return None
+        return SledMoveKind.POS, pos
+
+    if len(parts) == 4:
+        # Timeline client includes seat as the first ``zm`` arg.
+        pos = _parse_xyz_time(parts[1:])
+        if pos is None:
+            return None
+        return SledMoveKind.POS, pos
+
+    return None
 
 
 def _payout_scores(seat_count: int) -> tuple[int, ...]:
@@ -171,7 +181,8 @@ class SledMatchRules:
                 accepted=True,
                 finished=False,
                 state_payload=self.wire_state(state),
-                move_args=(seat_index, f"{x}|{y}|{time_value}"),
+                # Timeline / Houdini broadcast: seat, x, y, time (separate XT args).
+                move_args=(seat_index, x, y, time_value),
                 scores=scores,
             )
 

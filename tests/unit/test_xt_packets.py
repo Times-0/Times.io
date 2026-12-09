@@ -83,6 +83,7 @@ from timesio.protocol.packets import (
     JoinRedeemPacket,
     JoinRoomPacket,
     JoinServerPacket,
+    JoinSledGamePacket,
     JoinTableGamePacket,
     JoinTablePacket,
     JoinWaddlePacket,
@@ -126,6 +127,7 @@ from timesio.protocol.packets import (
     TickCardMatchmakingPacket,
     UpdateCardGamePacket,
     UpdatePlayerClothingPacket,
+    UpdateSledGamePacket,
     UpdateTableGamePacket,
     UpdateTablePacket,
     UpdateWaddlePacket,
@@ -381,6 +383,9 @@ def test_waddle_and_match_packets() -> None:
         == "%xt%uw%1%7%1%0%"
     )
     assert StartWaddlePacket(room_id=1, waddle_id=7).encode() == "%xt%sw%1%7%"
+    assert StartWaddlePacket(room_id=999, waddle_id=102, seat_count=2).encode() == (
+        "%xt%sw%999%102%2%"
+    )
     assert GameStatePacket(room_id=900, state=(0, -1, 3, 2)).encode() == "%xt%gz%900%0%-1%3%2%"
     assert GameMovePacket(room_id=900, seat_index=0, move=3).encode() == "%xt%zm%900%0%3%"
     assert GameOverPacket(room_id=900, coins=12).encode() == "%xt%zo%900%12%"
@@ -444,6 +449,16 @@ def test_table_seat_packets() -> None:
     assert UpdateTableGamePacket(seat_index=0, nickname="one").encode() == "%xt%uz%0%one%"
     assert StartTableGamePacket(game_name="FindFour").encode() == "%xt%sz%FindFour%"
     assert CloseTableGamePacket(nickname="one").encode() == "%xt%cz%one%"
+    assert JoinSledGamePacket(
+        seat_index=0,
+        nickname="Hero",
+        color=14,
+        tube=5021,
+    ).encode() == "%xt%jz%0%Hero%14%5021%"
+    assert UpdateSledGamePacket(players=("Hero|14|0|Hero",)).encode() == (
+        "%xt%uz%1%Hero|14|0|Hero%"
+    )
+    assert StartTableGamePacket(game_name="Sled").encode() == "%xt%sz%Sled%"
     assert GameMovePacket(room_id=2, seat_index=0, move=(3, 5)).encode() == (
         "%xt%zm%2%0%3%5%"
     )
