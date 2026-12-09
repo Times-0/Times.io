@@ -41,6 +41,6 @@ Stamp *kinds* (`JetPackStampKind`) document wiki criteria (Lift Off, Fuel Rank 1
 
 ## Out of scope
 
-- Other arcade titles’ real engines (Thin Ice parallel)
+- Other arcade titles’ real engines (pipeline 6b pack continues beyond Jet Pack)
 - Card-Jitsu / EPF missions
 - Live coin-overdose Redis ban path

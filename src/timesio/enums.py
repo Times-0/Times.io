@@ -113,6 +113,7 @@ class SoloGameRulesKey(StrEnum):
     CART_SURFER = "cart_surfer"
     JET_PACK = "jet_pack"
     THIN_ICE = "thin_ice"
+    PIZZATRON = "pizzatron"
 
 
 class BeanCountersMode(StrEnum):
@@ -341,6 +342,43 @@ class ThinIceStampKind(StrEnum):
     ICE_TREKKER = "ice_trekker"  # Push all blocks to the correct position (69)
     ALL_COIN_BAGS = "all_coin_bags"  # Collect all coin bags on every level (70)
     ICE_MASTER = "ice_master"  # Master all the mazes (71)
+
+
+class PizzatronMode(StrEnum):
+    """Pizzatron 3000 / Candytron 3000 play modes (wiki)."""
+
+    NORMAL = "normal"
+    CANDY = "candy"
+
+
+class PizzatronOrderKind(StrEnum):
+    """Wiki specialty orders used by stamp criteria."""
+
+    HOT_SAUCE_SHRIMP = "hot_sauce_shrimp"  # Spice Sea
+    HOT_SAUCE_SQUID = "hot_sauce_squid"  # Fiery Squids
+    CHOCOLATE_JELLYBEAN = "chocolate_jellybean"  # Cocoa Beans (candy)
+    PINK_SAUCE_MARSHMALLOW = "pink_sauce_marshmallow"  # Candy Land (candy)
+    OTHER = "other"
+
+
+class PizzatronStampKind(StrEnum):
+    """Classic Disney Pizzatron 3000 stamp kinds (wiki + Timeline group 54).
+
+    Timeline ``games.json`` binds Pizzatron ``stamp_group_id`` **54**; crumb
+    stamp ids 392–410 (even). Times.io maps these kinds onto that group for
+    settle doubling / ``zo`` fields.
+    """
+
+    FOOD_FIASCO = "food_fiasco"  # 3 wrong pizzas (392)
+    JUST_DESSERT = "just_dessert"  # Play in Candy Mode (394)
+    CHEFS_HAT = "chefs_hat"  # 20 pizzas without mistakes (396)
+    SPICE_SEA = "spice_sea"  # 3 hot sauce + shrimp (398)
+    COCOA_BEANS = "cocoa_beans"  # 3 jellybean + chocolate (400)
+    FIERY_SQUIDS = "fiery_squids"  # 3 hot sauce + squid (402)
+    CANDY_LAND = "candy_land"  # 3 pink sauce + marshmallow (404)
+    PIZZA_CHEF = "pizza_chef"  # 30 pizzas without mistakes (406)
+    PIZZA_MASTER = "pizza_master"  # 40 pizzas without mistakes (408)
+    DESSERT_CHEF = "dessert_chef"  # 40 candy pizzas without mistakes (410)
 
 
 class FindFourCell(IntEnum):

@@ -153,7 +153,6 @@ async def test_bean_counters_divide_by_ten_coins() -> None:
         (902, 100, 10),  # Puffle Round-Up
         (903, 29, 3),  # Hydro-Hopper — round(29 / 10)
         (909, 55, 6),  # Thin Ice — round(55 / 10)
-        (910, 120, 12),  # Pizzatron 3000
         (926, 47, 5),  # DJ3K — round(47 / 10)
         (955, 80, 8),  # Puffle Launch
         (959, 35, 4),  # Smoothie Smash — round(35 / 10)
@@ -196,6 +195,27 @@ async def test_jet_pack_divide_by_ten_stamp_settle() -> None:
     assert scored.coins == 8
     assert scored.packet.encode() == "%xt%zo%906%8%%0%18%0%"
     assert await engine.economy.balance(1) == 8  # type: ignore[union-attr]
+
+
+@pytest.mark.asyncio
+async def test_pizzatron_divide_by_ten_stamp_settle() -> None:
+    engine = WorldEngine(world_id="1", capacity=50)
+    assert engine.games is not None
+    session = memory_session("a", _player(1))
+    await engine.rooms.join(session, 100)
+
+    entered = await engine.games.enter(session, 910)
+    assert not isinstance(entered, MatchError)
+    assert entered.session.definition == PIZZATRON
+    assert entered.session.definition.score_mode.value == "divide_by_ten"
+    assert entered.session.definition.rules_key == "pizzatron"
+
+    session.outbound.clear()
+    scored = await engine.games.score(session, 120)
+    assert not isinstance(scored, MatchError)
+    assert scored.coins == 12
+    assert scored.packet.encode() == "%xt%zo%910%12%%0%10%0%"
+    assert await engine.economy.balance(1) == 12  # type: ignore[union-attr]
 
 
 @pytest.mark.asyncio
