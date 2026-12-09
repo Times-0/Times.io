@@ -76,6 +76,10 @@ Prefer `@ChatCommandRegistry.on(ChatCommandName.…)` for built-ins, or `ModuleR
 
 ### Match rule variants
 
+Built-ins: `MatchRulesKey.STUB` (default waddles) and `MatchRulesKey.FIND_FOUR`
+(Coffee Shop tables via `TableDefinition.rules_key`). Unknown keys fall back to
+`StubMatchRules`.
+
 ```python
 @dataclass
 class MyRules:
@@ -86,6 +90,7 @@ class MyRules:
 
 registry.register_match_rules("my_rules", MyRules())
 # WaddleDefinition(..., rules_key="my_rules")
+# TableDefinition(..., rules_key=MatchRulesKey.FIND_FOUR)
 ```
 
 ### Mod tools
@@ -98,6 +103,7 @@ Built-ins register `kick` and `mute` handlers that delegate to `ModerationToolsS
 |--------|----------------|
 | `BuiltinChatCommandsModule` | `timesio.chat.commands.builtin` (+ per-command ids) |
 | `BuiltinMatchRulesModule` | `timesio.match.rules.stub` |
+| `BuiltinFindFourMatchRulesModule` | `timesio.match.rules.find_four` (Coffee Shop tables) |
 | `BuiltinModToolsModule` | `timesio.mod.tools.builtin` (+ kick/mute) |
 | `EchoChatCommandModule` | `timesio.chat.command.echo` (**example only**, not default) |
 

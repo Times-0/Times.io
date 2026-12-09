@@ -17,6 +17,7 @@ from timesio.enums import (
     MatchFailureKind,
     MatchKind,
     MatchPhase,
+    MatchRulesKey,
 )
 from timesio.errors import MatchError, WireError
 from timesio.protocol.packets import (
@@ -47,7 +48,7 @@ class WaddleDefinition(BaseModel):
     seat_count: int = Field(default=2, ge=1)
     kind: MatchKind = MatchKind.WADDLE
     arena_ext_id: int | None = None
-    rules_key: str = "stub"
+    rules_key: str = MatchRulesKey.STUB.value
     disconnect_policy: MatchDisconnectPolicy = MatchDisconnectPolicy.FORFEIT
 
 
@@ -250,7 +251,7 @@ class StubMatchRules:
 
 
 _RULES_REGISTRY: dict[str, MatchRules] = {
-    "stub": StubMatchRules(),
+    MatchRulesKey.STUB.value: StubMatchRules(),
 }
 _RULES_LOOKUP: Callable[[str], MatchRules] | None = None
 
@@ -481,7 +482,7 @@ class MatchService:
                     seat_count=2,
                     kind=MatchKind.WADDLE,
                     arena_ext_id=900,
-                    rules_key="stub",
+                    rules_key=MatchRulesKey.STUB.value,
                 )
             )
 

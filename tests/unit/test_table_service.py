@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import pytest
 
+from timesio.domain.match_rules.find_four import FindFourMatchRules
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.session import memory_session
 from timesio.domain.table import TableDefinition, TableService
 from timesio.domain.world import WorldEngine
-from timesio.enums import MatchFailureKind, MatchKind
+from timesio.enums import MatchFailureKind, MatchKind, MatchRulesKey
 from timesio.errors import MatchError
 from timesio.protocol.packets import GetTablesPacket, JoinTablePacket, UpdateTablePacket
 
@@ -25,6 +26,8 @@ async def test_seed_default_tables_in_coffee_shop() -> None:
     assert engine.tables.get(2) is not None
     assert engine.tables.get(1).definition.room_ext_id == 110
     assert engine.tables.get(1).definition.kind is MatchKind.TABLE
+    assert engine.tables.get(1).definition.rules_key == MatchRulesKey.FIND_FOUR.value
+    assert isinstance(engine.tables.get(1).rules, FindFourMatchRules)
 
 
 @pytest.mark.asyncio

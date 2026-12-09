@@ -51,6 +51,32 @@ class MatchKind(StrEnum):
     SOLO_SCORE = "solo_score"
 
 
+class MatchRulesKey(StrEnum):
+    """Trusted ``rules_key`` values for :class:`~timesio.domain.match.MatchRules`.
+
+    Unknown keys fall back to :class:`~timesio.domain.match.StubMatchRules`.
+    """
+
+    STUB = "stub"
+    FIND_FOUR = "find_four"
+
+
+class FindFourCell(IntEnum):
+    """Board cell occupancy for Find Four (Connect Four)."""
+
+    EMPTY = 0
+    PLAYER_ONE = 1
+    PLAYER_TWO = 2
+
+
+class FindFourOutcome(StrEnum):
+    """Terminal / in-progress outcome of a Find Four match."""
+
+    ONGOING = "ongoing"
+    WIN = "win"
+    DRAW = "draw"
+
+
 class MatchPhase(StrEnum):
     """Shared match lifecycle phases (lobby → settle → teardown)."""
 

@@ -147,8 +147,7 @@ class WorldEngine:
             self.tables = TableService(rooms=self.rooms)
         else:
             self.tables.bind_rooms(self.rooms)
-        if self.seed_builtin_tables:
-            self.tables.seed_default_tables()
+        # Builtin tables seed after ``extensions`` wires ``rules_lookup``.
 
         if self.games is None:
             self.games = GameSessionService(
@@ -191,9 +190,14 @@ class WorldEngine:
             if not self.extensions.frozen:
                 self.extensions.freeze()
         assert self.matches is not None
-        self.matches.bind_rules_lookup(self.extensions.as_rules_lookup())
+        assert self.tables is not None
+        rules_lookup = self.extensions.as_rules_lookup()
+        self.matches.bind_rules_lookup(rules_lookup)
+        self.tables.bind_rules_lookup(rules_lookup)
         if self.seed_builtin_waddles:
             self.matches.seed_default_waddles()
+        if self.seed_builtin_tables:
+            self.tables.seed_default_tables()
 
         if self.igloos is None:
             self.igloos = IglooService(rooms=self.rooms, world_id=self.world_id)

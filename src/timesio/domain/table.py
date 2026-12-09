@@ -2,19 +2,22 @@
 
 Clean-room behavior from MIT Houdini ``RoomTable`` + ``a#jt`` / ``lt`` / ``gt``
 (not Timeline GPL). Tables stay seated until leave/disconnect; fill does **not**
-auto-start a match (unlike waddles).
+auto-start a match (unlike waddles). Each table binds a
+:class:`~timesio.domain.match.MatchRules` variant via ``rules_key`` (Coffee Shop
+defaults to Find Four; unknown keys fall back to stub).
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from timesio.domain.match import MatchRules, get_match_rules
 from timesio.domain.room import RoomService
 from timesio.domain.session import Session
-from timesio.enums import MatchFailureKind, MatchKind
+from timesio.enums import MatchFailureKind, MatchKind, MatchRulesKey
 from timesio.errors import MatchError, WireError
 from timesio.protocol.packets import (
     GetTablesPacket,
@@ -34,7 +37,7 @@ class TableDefinition(BaseModel):
     room_ext_id: int = Field(ge=1)
     seat_count: int = Field(default=2, ge=1)
     kind: MatchKind = MatchKind.TABLE
-    rules_key: str = "stub"
+    rules_key: str = MatchRulesKey.STUB.value
 
 
 @dataclass(slots=True)
@@ -48,11 +51,12 @@ class TableSeat:
 
 @dataclass
 class GameTable:
-    """Live table instance with ordered seats."""
+    """Live table instance with ordered seats + bound match rules."""
 
     definition: TableDefinition
     seats: list[TableSeat] = field(default_factory=list)
     host_room_internal_id: int | None = None
+    rules: MatchRules = field(default_factory=lambda: get_match_rules(MatchRulesKey.STUB.value))
 
     @property
     def table_id(self) -> int:
@@ -61,6 +65,10 @@ class GameTable:
     @property
     def occupied_count(self) -> int:
         return len(self.seats)
+
+    @property
+    def rules_key(self) -> str:
+        return self.definition.rules_key
 
     def is_full(self) -> bool:
         return self.occupied_count >= self.definition.seat_count
@@ -99,8 +107,14 @@ class TableLeaveResult:
 class TableService:
     """Typed in-memory table seats (MVP; durable catalog later)."""
 
-    def __init__(self, rooms: RoomService) -> None:
+    def __init__(
+        self,
+        rooms: RoomService,
+        *,
+        rules_lookup: Callable[[str], MatchRules] | None = None,
+    ) -> None:
         self.rooms = rooms
+        self.rules_lookup: Callable[[str], MatchRules] = rules_lookup or get_match_rules
         self._definitions: dict[int, TableDefinition] = {}
         self._tables: dict[int, GameTable] = {}
         self._by_penguin: dict[int, int] = {}
@@ -109,9 +123,16 @@ class TableService:
         """Re-bind after ``WorldEngine.hydrate_places(replace=True)``."""
         self.rooms = rooms
 
+    def bind_rules_lookup(self, lookup: Callable[[str], MatchRules] | None) -> None:
+        """Point table registration at a trusted module-registry lookup."""
+        self.rules_lookup = lookup or get_match_rules
+
     def register(self, definition: TableDefinition) -> GameTable:
         self._definitions[definition.table_id] = definition
-        table = GameTable(definition=definition)
+        table = GameTable(
+            definition=definition,
+            rules=self.rules_lookup(definition.rules_key),
+        )
         self._tables[definition.table_id] = table
         return table
 
@@ -126,20 +147,18 @@ class TableService:
 
     def tables_in_room(self, room_ext_id: int) -> Sequence[GameTable]:
         return tuple(
-            table
-            for table in self._tables.values()
-            if table.definition.room_ext_id == room_ext_id
+            table for table in self._tables.values() if table.definition.room_ext_id == room_ext_id
         )
 
     def seed_default_tables(self) -> None:
-        """Coffee Shop 2-seat stub tables (tests / early gateways)."""
+        """Coffee Shop 2-seat Find Four tables (tests / early gateways)."""
         if 1 not in self._definitions:
             self.register(
                 TableDefinition(
                     table_id=1,
                     room_ext_id=110,
                     seat_count=2,
-                    rules_key="stub",
+                    rules_key=MatchRulesKey.FIND_FOUR.value,
                 )
             )
         if 2 not in self._definitions:
@@ -148,7 +167,7 @@ class TableService:
                     table_id=2,
                     room_ext_id=110,
                     seat_count=2,
-                    rules_key="stub",
+                    rules_key=MatchRulesKey.FIND_FOUR.value,
                 )
             )
 
@@ -274,9 +293,7 @@ class TableService:
         if room is None:
             return MatchError(MatchFailureKind.WRONG_ROOM)
 
-        entries = tuple(
-            table.population_entry() for table in self.tables_in_room(room.ext_id)
-        )
+        entries = tuple(table.population_entry() for table in self.tables_in_room(room.ext_id))
         packet = GetTablesPacket(room_id=room.internal_id, entries=entries)
         await session.write(packet)
         return packet

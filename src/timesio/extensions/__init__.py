@@ -7,6 +7,7 @@ into :func:`timesio.domain.extensions.build_default_module_registry` via the
 
 from timesio.domain.extensions import (
     BuiltinChatCommandsModule,
+    BuiltinFindFourMatchRulesModule,
     BuiltinMatchRulesModule,
     BuiltinModToolsModule,
     ExtensionError,
@@ -19,6 +20,7 @@ from timesio.extensions.example_echo import EchoChatCommandModule
 
 __all__ = [
     "BuiltinChatCommandsModule",
+    "BuiltinFindFourMatchRulesModule",
     "BuiltinMatchRulesModule",
     "BuiltinModToolsModule",
     "EchoChatCommandModule",

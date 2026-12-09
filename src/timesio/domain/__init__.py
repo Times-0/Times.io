@@ -27,6 +27,7 @@ from timesio.domain.event_bus import (
 )
 from timesio.domain.extensions import (
     BuiltinChatCommandsModule,
+    BuiltinFindFourMatchRulesModule,
     BuiltinMatchRulesModule,
     BuiltinModToolsModule,
     ExtensionError,
@@ -114,6 +115,16 @@ from timesio.domain.match import (
     Participant,
     StubMatchRules,
     WaddleDefinition,
+)
+from timesio.domain.match_rules import (
+    FIND_FOUR_COLUMN_COUNT,
+    FIND_FOUR_DRAW_SCORE,
+    FIND_FOUR_LOSS_SCORE,
+    FIND_FOUR_ROW_COUNT,
+    FIND_FOUR_WIN_LENGTH,
+    FIND_FOUR_WIN_SCORE,
+    FindFourMatchRules,
+    parse_find_four_move,
 )
 from timesio.domain.matchmaking import (
     MatchAssignment,
@@ -227,8 +238,16 @@ __all__ = [
     "EarnedStamp",
     "EquipResult",
     "BuiltinChatCommandsModule",
+    "BuiltinFindFourMatchRulesModule",
     "BuiltinMatchRulesModule",
     "BuiltinModToolsModule",
+    "FIND_FOUR_COLUMN_COUNT",
+    "FIND_FOUR_DRAW_SCORE",
+    "FIND_FOUR_LOSS_SCORE",
+    "FIND_FOUR_ROW_COUNT",
+    "FIND_FOUR_WIN_LENGTH",
+    "FIND_FOUR_WIN_SCORE",
+    "FindFourMatchRules",
     "EventBusError",
     "EventBusMatchmakingAdapter",
     "EventEnvelope",
@@ -370,6 +389,7 @@ __all__ = [
     "StampError",
     "StampService",
     "StubMatchRules",
+    "parse_find_four_move",
     "GameTable",
     "TableDefinition",
     "TableService",
