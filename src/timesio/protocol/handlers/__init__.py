@@ -41,6 +41,7 @@ from timesio.protocol.handlers.join import (
     join_player,
     join_router,
 )
+from timesio.protocol.handlers.jump import ServerJumpBody, jump_router, server_jump
 from timesio.protocol.handlers.mail import (
     DeleteMailBody,
     DeleteMailFromPlayerBody,
@@ -148,6 +149,7 @@ def build_world_router() -> PacketRouter:
     world_router.include_router(epf_router)
     world_router.include_router(toy_router)
     world_router.include_router(ninja_router)
+    world_router.include_router(jump_router)
     world_router.include_router(party_router)
     world_router.include_router(transform_router)
     world_router.include_router(musictrack_router)
@@ -220,6 +222,7 @@ __all__ = [
     "SendSnowballBody",
     "SendStageLineBody",
     "SendTourGuideBody",
+    "ServerJumpBody",
     "SetFieldOpStatusBody",
     "SetPlayerTransformationBody",
     "ShareMyMusicTrackBody",
@@ -238,6 +241,7 @@ __all__ = [
     "join_arcade_game",
     "join_player",
     "join_router",
+    "jump_router",
     "leave_arcade_game",
     "mail_router",
     "message_router",
@@ -249,6 +253,7 @@ __all__ = [
     "redeem_router",
     "refresh_router",
     "send_message",
+    "server_jump",
     "setting_router",
     "stamp_router",
     "table_router",

@@ -521,6 +521,23 @@ class NinjaAction(XtAction):
     GET_SNOW_LEVEL = "gsl"
 
 
+class JumpAction(XtAction):
+    """Server-jump category (`q#`) — mint Redis confirm for cross-world handoff.
+
+    Clean-room: Club Penguin Protocol / private-server behavior inventory for
+    ``q#sj`` (not Timeline GPL). Outbound confirm uses bare ``sj``; room peers
+    see ``sjf``. Distinct from ``u#sj`` joke broadcast (:class:`UserAction`).
+    """
+
+    SERVER_JUMP = "sj"
+
+
+class JumpLineMode(StrEnum):
+    """Inbound ``q#sj`` mode token for JumpLine / friends cross-server clients."""
+
+    JUMP_LINE = "jumpline"
+
+
 class PartyAction(XtAction):
     """Party-event category (`party#`) — cookie state + quest progress.
 

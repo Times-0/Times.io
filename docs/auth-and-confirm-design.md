@@ -99,4 +99,4 @@ OOP `LoginSuccessPacket` — no domain f-strings.
 - Chat / activation-hash `;` UX / WebAuthn
 - Live Firebase credentials / product `$fire` session minting (typed stubs only — see [friends-cp-firebase-stubs.md](./friends-cp-firebase-stubs.md))
 - Postgres content catalogs (secondary core)
-- Jump-line confirm (`q#sj`) — later; same Redis confirm helpers
+- Jump-line confirm (`q#sj`) — done; same Redis confirm helpers (`PresenceService.mint_confirm`)

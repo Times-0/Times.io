@@ -42,7 +42,7 @@ These are **not** “parked forever” product deferrals; they are unfinished co
 | Gap | Status on `main` @ `2889310` |
 |-----|------------------------------|
 | Live Postgres **LISTEN/NOTIFY** wiring (`SYNC_MODE=db_listen` default) | Open — `SyncDispatcher` is in-process fan-out only |
-| Jump-line confirm (`q#sj`) | Open — reuse Redis confirm helpers |
+| Jump-line confirm (`q#sj`) | **Done** — `q#sj` mints Redis confirm (`handlers/jump/`); room `sjf` + bare `sj` reply |
 | Timeline → Times.io data migration script | Open — separate later track |
 
 ---
