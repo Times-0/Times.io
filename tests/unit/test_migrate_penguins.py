@@ -97,7 +97,7 @@ async def test_unknown_entity_raises() -> None:
     settings = MigrationSettings(mode=MigrationMode.DRY_RUN)
     async with MigrationRunner(settings, source=source) as runner:
         with pytest.raises(MigrationError) as excinfo:
-            await runner.run(("coins",))
+            await runner.run(("not_a_real_entity",))
     assert excinfo.value.fault is MigrationFault.UNKNOWN_ENTITY
 
 
@@ -108,6 +108,11 @@ def test_registry_exposes_penguins() -> None:
     assert "inventory" in registry
     assert "assets" in registry
     assert "friendships" in registry
+    assert "avatars" in registry
+    assert "coins" in registry
+    assert "bans" in registry
+    assert "ignores" in registry
+    assert "friendship_requests" in registry
 
 
 @pytest.mark.asyncio

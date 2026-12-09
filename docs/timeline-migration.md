@@ -1,6 +1,6 @@
 # Timeline → Times.io data migration
 
-**Status:** partial — identity + adjacent ownership/social mappers (not a full dump)  
+**Status:** partial — identity + ownership/social + avatars/coins/bans (not a full dump)  
 **Date:** 2026-12-08 (America/Los_Angeles)  
 **Entry:** `python -m timesio.migrate` (default **dry-run**)
 
@@ -31,6 +31,9 @@ uv run python -m timesio.migrate --apply --entities penguins
 
 # Adjacent ownership / social wave (after penguins + content catalogs)
 uv run python -m timesio.migrate --dry-run --entities inventory,assets,igloo_homes,igloo_placements,friendships
+
+# Avatars / economy / moderation / remaining social
+uv run python -m timesio.migrate --dry-run --entities avatars,coins,bans,ignores,friendship_requests
 ```
 
 | Env | Meaning |
@@ -41,7 +44,7 @@ uv run python -m timesio.migrate --dry-run --entities inventory,assets,igloo_hom
 | `TIMESIO_MIGRATE_ENTITIES` | CSV entity keys (default `penguins`) |
 | `TIMESIO_MIGRATE_BATCH_SIZE` | Fetch batch size (default `500`) |
 
-**Apply prerequisites:** seed Times.io content catalogs (`items`, `furniture_types`, `igloo_types`, `floors`, `locations`) and migrate `penguins` before ownership/social entities. Prefer entity order: `penguins` → `inventory` / `assets` / `friendships` → `igloo_homes` → `igloo_placements`.
+**Apply prerequisites:** seed Times.io content catalogs (`items`, `furniture_types`, `igloo_types`, `floors`, `locations`) and migrate `penguins` before ownership/social/outfit/economy entities. Prefer entity order: `penguins` → `avatars` / `inventory` / `assets` / `friendships` / `friendship_requests` / `ignores` → `igloo_homes` → `igloo_placements` → `coins` / `bans`.
 
 ## Proven paths
 
@@ -98,7 +101,57 @@ Active home only: join `igloos` where `penguins.igloo = igloos.id` (Times.io is 
 | `friends.friend` (SWID → `penguins.id`) | `friendships.friend_id` |
 | (accepted buddy) | `status_code=accepted` |
 
-`bff` is preview-only (Friends-cp side-channel; not a `friendships` column). Pending `requests` / `ignores` are follow-ups.
+`bff` is preview-only (Friends-cp side-channel; not a `friendships` column).
+
+### `avatars`
+
+| Timeline MySQL | Times.io Postgres |
+|----------------|-------------------|
+| `avatars.penguin_id` | `penguin_profiles.penguin_id` |
+| `avatars.color/head/face/neck/body/hand/feet/photo/avatar/language` | same slot columns |
+| `avatars.pin` | `penguin_profiles.flag` |
+
+Outfit merge upserts slot columns; nickname is carried from `penguins` for insert-if-missing.
+
+### `coins`
+
+| Timeline MySQL | Times.io Postgres |
+|----------------|-------------------|
+| `coins.id` | `coin_ledger.id` (preserved for idempotent upsert) |
+| `coins.penguin_id` | `coin_ledger.penguin_id` |
+| `coins.transaction` | `coin_ledger.delta` |
+| `coins.comment` | `coin_ledger.reason_code` via keyword → `CoinLedgerReason` (else `other`) |
+| `coins.time` | `coin_ledger.created_at` |
+| `SUM(transaction)` per penguin | `coin_balances.balance` (cache refreshed on apply) |
+
+### `bans`
+
+| Timeline MySQL | Times.io Postgres |
+|----------------|-------------------|
+| `bans.id` | `bans.id` (preserved) |
+| `bans.penguin_id` | `bans.penguin_id` |
+| (operator-issued history) | `reason_code=manual` (`BanReasonCode`) |
+| `bans.moderator` (`0` → NULL) | `bans.issued_by_id` |
+| `bans.time` / `bans.expire` | `starts_at` / `ends_at` |
+| `bans.comment` + `type` | `notes` (type retained as `timeline_type=N`) |
+
+### `ignores`
+
+| Timeline MySQL | Times.io Postgres |
+|----------------|-------------------|
+| `ignores.penguin_id` | `ignore_list.penguin_id` |
+| `ignores.ignored` | `ignore_list.ignore_id` |
+| `ignores.ignored_on` | `ignore_list.created_at` |
+
+### `friendship_requests`
+
+| Timeline MySQL | Times.io Postgres |
+|----------------|-------------------|
+| `requests.requested_by` (SWID → id) | `friendships.penguin_id` (requester) |
+| `requests.penguin_id` (recipient) | `friendships.friend_id` |
+| (pending request) | `status_code=pending` |
+
+Apply uses insert-or-ignore so accepted/blocked edges are never downgraded.
 
 ### Password policy
 
@@ -124,6 +177,11 @@ src/timesio/migrate/
     igloo_homes.py
     igloo_placements.py
     friendships.py
+    avatars.py
+    coins.py
+    bans.py
+    ignores.py
+    friendship_requests.py
 ```
 
 ## Explicit non-goals (this track)
@@ -132,17 +190,18 @@ src/timesio/migrate/
 - Runtime dual-write or MySQL in the world process
 - Kafka / Firebase / untrusted plugin loader
 - Legacy password login verify/rehash
-- `avatars` outfit merge, `coins` ledger wave, bans, pending requests, ignores (follow-ups)
+- Product UI dump of migration progress
 
 ## Tests
 
 - `tests/unit/test_migrate_config.py` — DSN / mode validation
 - `tests/unit/test_migrate_penguins.py` — identity map + dry-run runner
 - `tests/unit/test_migrate_inventory.py` / `test_migrate_assets.py` / `test_migrate_igloo.py` / `test_migrate_friendships.py`
+- `tests/unit/test_migrate_avatars.py` / `test_migrate_coins.py` / `test_migrate_bans.py` / `test_migrate_ignores.py` / `test_migrate_friendship_requests.py`
 - `tests/unit/test_migrate_legacy.py` — legacy password markers
 
 ## Follow-ups
 
 1. Legacy password verify-on-login → Argon2id rehash (or operator reset tooling)
-2. Next entity waves: `avatars` → `penguin_profiles` outfit slots, `coins` → ledger + balance, bans, ignores / requests
+2. Later entity waves: memberships, mail, puffles, stamps, ninja, currencies, …
 3. Optional `scripts/migrate-timeline.sh` thin wrapper once ops runbooks harden
