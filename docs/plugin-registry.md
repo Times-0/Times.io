@@ -154,10 +154,12 @@ Prefer `@ChatCommandRegistry.on(ChatCommandName.…)` for built-ins, or `ModuleR
 ### Match rule variants
 
 Built-ins: `MatchRulesKey.STUB` (default waddles), `MatchRulesKey.FIND_FOUR`
-(Coffee Shop tables), `MatchRulesKey.MANCALA` (Book Room tables), and
-`MatchRulesKey.CARD_JITSU` (Dojo / Sensei / igloo mats) via
-`TableDefinition.rules_key` / waddle defs. Unknown keys fall back to
-`StubMatchRules`. Registered rules are wrapped in `IsolatedMatchRules` when isolation is on.
+(Coffee Shop tables), `MatchRulesKey.MANCALA` (Book Room tables),
+`MatchRulesKey.CARD_JITSU` (Dojo / Sensei / igloo mats),
+`MatchRulesKey.SLED` (Ski Hill tracks), and `MatchRulesKey.TREASURE_HUNT`
+(Cove tables) via `TableDefinition.rules_key` / waddle defs. Unknown keys fall
+back to `StubMatchRules`. Registered rules are wrapped in `IsolatedMatchRules`
+when isolation is on.
 
 ```python
 @dataclass
@@ -185,6 +187,8 @@ Built-ins register `kick` and `mute` handlers that delegate to `ModerationToolsS
 | `BuiltinFindFourMatchRulesModule` | `timesio.match.rules.find_four` (Coffee Shop tables) | (always on) |
 | `BuiltinMancalaMatchRulesModule` | `timesio.match.rules.mancala` (Book Room tables) | (always on) |
 | `BuiltinCardJitsuMatchRulesModule` | `timesio.match.rules.card_jitsu` (Dojo / Sensei mats) | (always on) |
+| `BuiltinSledMatchRulesModule` | `timesio.match.rules.sled` (Ski Hill tracks) | (always on) |
+| `BuiltinTreasureHuntMatchRulesModule` | `timesio.match.rules.treasure_hunt` (Cove tables) | (always on) |
 | `BuiltinModToolsModule` | `timesio.mod.tools.builtin` (+ kick/mute) | (always on) |
 | `EchoChatCommandModule` | `timesio.chat.command.echo` | `echo` (opt-in) |
 

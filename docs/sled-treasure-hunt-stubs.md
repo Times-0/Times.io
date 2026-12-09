@@ -1,0 +1,38 @@
+# Sled Racing + Treasure Hunt MatchRules stubs
+
+**Status:** thin `MatchRules` + table/waddle binding (sibling to Find Four / Mancala / Card-Jitsu)  
+**Constraint:** Apache-2.0 clean-room — MIT Houdini + public CP Protocol wiki contracts; no Timeline GPL.
+
+## MatchRules
+
+| Rules key | Module | Binding |
+|-----------|--------|---------|
+| `sled` | `domain/match_rules/sled.py` | Ski Hill (`230`) waddles `100–103` → arena `999` |
+| `treasure_hunt` | `domain/match_rules/treasure_hunt.py` | Cove (`422`) tables `300–307` |
+
+Registered via `BuiltinSledMatchRulesModule` + `BuiltinTreasureHuntMatchRulesModule` on the trusted `#47` `ModuleRegistry` (wrapped in `IsolatedMatchRules` when isolation is on). `StubMatchRules` stays the default for the Town stub waddle.
+
+### Sled Racing
+
+- Move tokens: `pos|<x>|<y>|<time>` (broadcast) and `finish` (claim next place)
+- Finish-order payouts sized for `MatchSettler` ÷10 → Houdini coins `[20, 10, 5, 5]`
+- Seat counts: track `100`→4, `101`→3, `102`/`103`→2
+- Entry: existing `z#jw` / `w#jx` / `z#zm` (no new XT opcodes)
+
+### Treasure Hunt
+
+- Move tokens: `right|<i>` / `down|<i>` (or Houdini `movie|direction|index`)
+- Seat 0 digs rows; seat 1 digs columns; cell reveals after both axes dug
+- Deterministic stub board (diagonal coins + one gem + one emerald); 12 turns
+- Shared winnings ×10 for `MatchSettler` ÷10
+- Entry: existing `a#jt` / table match path (no new XT opcodes)
+
+## Coordination
+
+Dojo Card-Jitsu mats moved to waddle ids `310–313` so Ski Hill can own classic track ids `100–103` under `MatchService`'s global waddle keyspace (room-scoped keys remain deferred).
+
+## Out of scope
+
+- Full client-auth sled physics / stamp awards
+- Treasure Hunt RNG map + stamp thresholds
+- Table→active match XT loop polish

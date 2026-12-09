@@ -158,7 +158,7 @@ def test_registry_and_dojo_mat_bind() -> None:
     engine = WorldEngine(world_id="1", capacity=20)
     assert engine.card_jitsu is not None
     assert engine.matches is not None
-    mat = engine.matches.get(100)
+    mat = engine.matches.get(310)
     assert mat is not None
     assert mat.definition.rules_key == MatchRulesKey.CARD_JITSU.value
     assert mat.definition.room_ext_id == 320

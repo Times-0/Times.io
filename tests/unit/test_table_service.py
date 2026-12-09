@@ -6,6 +6,11 @@ import pytest
 
 from timesio.domain.match_rules.find_four import FindFourMatchRules
 from timesio.domain.match_rules.mancala import MancalaMatchRules
+from timesio.domain.match_rules.treasure_hunt import (
+    COVE_EXT_ID,
+    TREASURE_HUNT_TABLE_IDS,
+    TreasureHuntMatchRules,
+)
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.session import memory_session
 from timesio.domain.table import TableDefinition, TableService
@@ -46,6 +51,21 @@ async def test_seed_default_tables_in_book_room_mancala() -> None:
         from timesio.domain.extensions import unwrap_match_rules
 
         assert isinstance(unwrap_match_rules(table.rules), MancalaMatchRules)
+
+
+@pytest.mark.asyncio
+async def test_seed_default_tables_in_cove_treasure_hunt() -> None:
+    engine = WorldEngine(world_id="1", capacity=20)
+    assert engine.tables is not None
+    for table_id in TREASURE_HUNT_TABLE_IDS:
+        table = engine.tables.get(table_id)
+        assert table is not None
+        assert table.definition.room_ext_id == COVE_EXT_ID
+        assert table.definition.kind is MatchKind.TABLE
+        assert table.definition.rules_key == MatchRulesKey.TREASURE_HUNT.value
+        from timesio.domain.extensions import unwrap_match_rules
+
+        assert isinstance(unwrap_match_rules(table.rules), TreasureHuntMatchRules)
 
 
 @pytest.mark.asyncio

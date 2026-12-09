@@ -27,6 +27,8 @@ from timesio.domain.ignore import IgnoreService
 from timesio.domain.inventory import InventoryService
 from timesio.domain.mail import MailService
 from timesio.domain.match import MatchService, MatchSettler
+from timesio.domain.match_rules.sled import SKI_HILL_EXT_ID, SLED_ARENA_EXT_ID
+from timesio.domain.match_rules.treasure_hunt import COVE_EXT_ID
 from timesio.domain.matchmaking import MatchmakingBridge
 from timesio.domain.moderation_tools import ModerationToolsService
 from timesio.domain.music import (
@@ -216,6 +218,7 @@ class WorldEngine:
         self.tables.bind_rules_lookup(rules_lookup)
         if self.seed_builtin_waddles:
             self.matches.seed_default_waddles()
+            self.matches.seed_ski_hill_tracks()
         if self.card_jitsu is None:
             self.card_jitsu = CardJitsuMatService(matches=self.matches, rooms=self.rooms)
         else:
@@ -426,6 +429,33 @@ class WorldEngine:
                 name="card_jitsu_arena",
                 kind=RoomKind.MATCH_ARENA,
                 max_users=4,
+            )
+        )
+        self.rooms.register(
+            RoomDefinition(
+                internal_id=SKI_HILL_EXT_ID,
+                ext_id=SKI_HILL_EXT_ID,
+                name="ski_hill",
+                kind=RoomKind.PLACE,
+                max_users=80,
+            )
+        )
+        self.rooms.register(
+            RoomDefinition(
+                internal_id=SLED_ARENA_EXT_ID,
+                ext_id=SLED_ARENA_EXT_ID,
+                name="sled_racing",
+                kind=RoomKind.MATCH_ARENA,
+                max_users=4,
+            )
+        )
+        self.rooms.register(
+            RoomDefinition(
+                internal_id=COVE_EXT_ID,
+                ext_id=COVE_EXT_ID,
+                name="cove",
+                kind=RoomKind.PLACE,
+                max_users=80,
             )
         )
 

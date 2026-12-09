@@ -4,7 +4,8 @@ Clean-room behavior from MIT Houdini ``RoomTable`` + ``a#jt`` / ``lt`` / ``gt``
 (not Timeline GPL). Tables stay seated until leave/disconnect; fill does **not**
 auto-start a match (unlike waddles). Each table binds a
 :class:`~timesio.domain.match.MatchRules` variant via ``rules_key`` (Coffee Shop
-defaults to Find Four; Book Room to Mancala; unknown keys fall back to stub).
+defaults to Find Four; Book Room to Mancala; Cove to Treasure Hunt; unknown keys
+fall back to stub).
 """
 
 from __future__ import annotations
@@ -179,6 +180,19 @@ class TableService:
                         room_ext_id=111,
                         seat_count=2,
                         rules_key=MatchRulesKey.MANCALA.value,
+                    )
+                )
+        # Cove Treasure Hunt tables 300–307 (classic CP / Houdini room_table ids).
+        from timesio.domain.match_rules.treasure_hunt import COVE_EXT_ID, TREASURE_HUNT_TABLE_IDS
+
+        for table_id in TREASURE_HUNT_TABLE_IDS:
+            if table_id not in self._definitions:
+                self.register(
+                    TableDefinition(
+                        table_id=table_id,
+                        room_ext_id=COVE_EXT_ID,
+                        seat_count=2,
+                        rules_key=MatchRulesKey.TREASURE_HUNT.value,
                     )
                 )
 
