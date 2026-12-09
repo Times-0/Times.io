@@ -11,9 +11,11 @@ from timesio.domain.games import (
     BEAN_COUNTERS,
     CART_SURFER,
     CATCHIN_WAVES,
+    DJ3K,
     HYDRO_HOPPER,
     ICE_FISHING,
     JET_PACK,
+    PAINT_BY_LETTERS,
     PIZZATRON,
     PUFFLE_ROUNDUP,
     THIN_ICE,
@@ -44,11 +46,13 @@ async def test_seed_registers_builtin_arcade_rooms() -> None:
     assert engine.games.get(910) == PIZZATRON
     assert engine.games.get(912) == CATCHIN_WAVES
     assert engine.games.get(916) == AQUA_GRABBER
+    assert engine.games.get(917) == PAINT_BY_LETTERS
+    assert engine.games.get(926) == DJ3K
     # Stub match arena keeps room 900; Astro Barrier deferred until remap.
     assert engine.games.get(900) is None
     match_room = engine.rooms.get_by_ext(900)
     assert match_room is not None and match_room.kind is RoomKind.MATCH_ARENA
-    for ext_id in (901, 902, 903, 904, 905, 906, 909, 910, 912, 916):
+    for ext_id in (901, 902, 903, 904, 905, 906, 909, 910, 912, 916, 917, 926):
         room = engine.rooms.get_by_ext(ext_id)
         assert room is not None and room.kind is RoomKind.ARCADE
 
@@ -111,6 +115,7 @@ async def test_bean_counters_divide_by_ten_coins() -> None:
         (903, 29, 3),  # Hydro-Hopper — round(29 / 10)
         (909, 55, 6),  # Thin Ice — round(55 / 10)
         (910, 120, 12),  # Pizzatron 3000
+        (926, 47, 5),  # DJ3K — round(47 / 10)
     ],
 )
 async def test_pack_titles_divide_by_ten(
@@ -152,6 +157,7 @@ async def test_jet_pack_raw_score_coins() -> None:
     [
         (912, CATCHIN_WAVES, 88, 88),
         (916, AQUA_GRABBER, 64, 64),
+        (917, PAINT_BY_LETTERS, 90, 90),
     ],
 )
 async def test_waves_aqua_raw_score_coins(
