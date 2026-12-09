@@ -758,12 +758,18 @@ class MatchService:
         room_id = player.room_id if player.room_id is not None else -1
         if result.move_args:
             seat_token = _as_int(result.move_args[0])
-            move_token: str | int
-            raw_move = result.move_args[1] if len(result.move_args) > 1 else move
-            if isinstance(raw_move, (str, int)) and not isinstance(raw_move, bool):
-                move_token = raw_move
-            else:
+            extras = result.move_args[1:]
+            move_token: str | int | tuple[object, ...]
+            if len(extras) == 0:
                 move_token = move
+            elif len(extras) == 1:
+                raw_move = extras[0]
+                if isinstance(raw_move, (str, int)) and not isinstance(raw_move, bool):
+                    move_token = raw_move
+                else:
+                    move_token = move
+            else:
+                move_token = extras
         else:
             seat_token = seat.index
             move_token = move

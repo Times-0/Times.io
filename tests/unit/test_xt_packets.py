@@ -46,6 +46,7 @@ from timesio.protocol.packets import (
     CheckPuffleNamePacket,
     CheckPuffleNameShortPacket,
     CloseCardGamePacket,
+    CloseTableGamePacket,
     DeleteMailFromPlayerPacket,
     DualXtPacket,
     ErrorPacket,
@@ -82,6 +83,7 @@ from timesio.protocol.packets import (
     JoinRedeemPacket,
     JoinRoomPacket,
     JoinServerPacket,
+    JoinTableGamePacket,
     JoinTablePacket,
     JoinWaddlePacket,
     LeaveTablePacket,
@@ -119,10 +121,12 @@ from timesio.protocol.packets import (
     StartCardGamePacket,
     StartCardMatchPacket,
     StartMailPacket,
+    StartTableGamePacket,
     StartWaddlePacket,
     TickCardMatchmakingPacket,
     UpdateCardGamePacket,
     UpdatePlayerClothingPacket,
+    UpdateTableGamePacket,
     UpdateTablePacket,
     UpdateWaddlePacket,
 )
@@ -436,6 +440,13 @@ def test_table_seat_packets() -> None:
         "%xt%gt%2%1|one,two%2|%"
     )
     assert GetTablesPacket(room_id=2, entries=()).encode() == "%xt%gt%2%"
+    assert JoinTableGamePacket(seat_index=0).encode() == "%xt%jz%0%"
+    assert UpdateTableGamePacket(seat_index=0, nickname="one").encode() == "%xt%uz%0%one%"
+    assert StartTableGamePacket(game_name="FindFour").encode() == "%xt%sz%FindFour%"
+    assert CloseTableGamePacket(nickname="one").encode() == "%xt%cz%one%"
+    assert GameMovePacket(room_id=2, seat_index=0, move=(3, 5)).encode() == (
+        "%xt%zm%2%0%3%5%"
+    )
 
     dual = DualXtPacket(
         category=XtCategory.TABLE,
@@ -447,6 +458,16 @@ def test_table_seat_packets() -> None:
     pkt = decode_packet(dual)
     assert pkt.action == "a#jt"
     assert pkt.args == ("1",)
+
+    jz = DualXtPacket(
+        category=XtCategory.WADDLE,
+        handler=WaddleAction.JOIN_TABLE_GAME,
+        room_id=-1,
+        args=(),
+    ).encode()
+    assert jz == "%xt%z%jz%-1%"
+    jz_pkt = decode_packet(jz)
+    assert jz_pkt.action == "z#jz"
 
 
 def test_epf_spy_phone_packets() -> None:

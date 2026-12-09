@@ -1,4 +1,4 @@
-"""Active-match waddle handlers (`z#gz` / `zm`)."""
+"""Active-match waddle / table handlers (`z#gz` / `zm`)."""
 
 from __future__ import annotations
 
@@ -20,6 +20,16 @@ class SendMoveBody(BaseModel):
     move: str
 
 
+def _at_table_match(session: Session, engine: WorldEngine) -> bool:
+    player = session.player
+    return (
+        player is not None
+        and player.table_id is not None
+        and engine.tables is not None
+        and engine.tables.table_of(player.penguin_id) is not None
+    )
+
+
 @waddle_router.on(WaddleAction.GET_GAME)
 async def get_game(
     packet: DecodedPacket,
@@ -27,11 +37,17 @@ async def get_game(
     engine: WorldEngine,
 ) -> None:
     del packet
+    if _at_table_match(session, engine):
+        assert engine.tables is not None
+        table_state = await engine.tables.get_game_state(session)
+        if isinstance(table_state, MatchError) and table_state.wire is not None:
+            await session.write(table_state.wire.as_packet())
+        return
     if engine.matches is None:
         return
-    result = await engine.matches.get_game_state(session)
-    if isinstance(result, MatchError) and result.wire is not None:
-        await session.write(result.wire.as_packet())
+    waddle_state = await engine.matches.get_game_state(session)
+    if isinstance(waddle_state, MatchError) and waddle_state.wire is not None:
+        await session.write(waddle_state.wire.as_packet())
 
 
 @waddle_router.on(WaddleAction.SEND_MOVE)
@@ -41,14 +57,20 @@ async def send_move(
     session: Session,
     engine: WorldEngine,
 ) -> None:
-    """``z#zm`` — join remaining args so Card-Jitsu ``pick|<el>|<val>|<color>`` fits one token."""
-    if engine.matches is None:
-        return
+    """``z#zm`` — join remaining args so Card-Jitsu / Find Four multi-token moves fit."""
     tokens = [str(arg) for arg in packet.args] if packet.args else [body.move]
     move = "|".join(tokens) if tokens else body.move
-    result = await engine.matches.apply_move(session, move)
-    if isinstance(result, MatchError) and result.wire is not None:
-        await session.write(result.wire.as_packet())
+    if _at_table_match(session, engine):
+        assert engine.tables is not None
+        table_move = await engine.tables.apply_move(session, move)
+        if isinstance(table_move, MatchError) and table_move.wire is not None:
+            await session.write(table_move.wire.as_packet())
+        return
+    if engine.matches is None:
+        return
+    waddle_move = await engine.matches.apply_move(session, move)
+    if isinstance(waddle_move, MatchError) and waddle_move.wire is not None:
+        await session.write(waddle_move.wire.as_packet())
 
 
 __all__ = [
