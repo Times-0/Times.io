@@ -31,7 +31,7 @@ Timeline Fire mats `{300–303}` collide with Cove Treasure Hunt tables `300–3
 ## Out of scope
 
 - Full Fire board / battle engine (`nt` / `sb` / `rb` / …)
-- Water Sensei / Water mats (`954` / `816` / `995`)
+- Water Sensei / Water mats (see [card-jitsu-water-sensei-stubs.md](./card-jitsu-water-sensei-stubs.md))
 - Snow board / Tusk engine (Snow **world entry** stubs: see [card-jitsu-snow-entry-stubs.md](./card-jitsu-snow-entry-stubs.md))
 - Power cards, live crumb deal catalogs, Fire XP beyond existing `ni#gfl`
 - Sled Racing waddle→arena match-loop polish

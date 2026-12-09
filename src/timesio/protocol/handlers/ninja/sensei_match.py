@@ -16,7 +16,7 @@ async def join_sensei_match(
     session: Session,
     engine: WorldEngine,
 ) -> None:
-    """``z#jsen`` — classic (``951``) or Fire (``953``) Sensei; emit ``scard``."""
+    """``z#jsen`` — classic / Fire / Water Sensei rooms; emit ``scard``."""
     del packet
     if session.player is None or engine.card_jitsu is None:
         return

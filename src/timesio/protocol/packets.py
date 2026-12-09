@@ -1668,6 +1668,33 @@ class StartCardJitsuFireMatchPacket(XtPacket):
         )
 
 
+class StartCardJitsuWaterMatchPacket(XtPacket):
+    """Water mat start: ``%xt%cjms%<waddle>%<arena>%<stamp>%<mode>%<roster…>%``.
+
+    Same Timeline ``cjms`` shape as Fire; default stamp room ``-995``.
+    """
+
+    waddle_id: int
+    arena_ext_id: int
+    stamp_room_ext_id: int = -995
+    mode: int = 2
+    colors: tuple[int, ...] = ()
+    belts: tuple[int, ...] = ()
+    penguin_ids: tuple[int, ...] = ()
+
+    def parts(self) -> tuple[object, ...]:
+        return (
+            "cjms",
+            self.waddle_id,
+            self.arena_ext_id,
+            self.stamp_room_ext_id,
+            self.mode,
+            *self.colors,
+            *self.belts,
+            *self.penguin_ids,
+        )
+
+
 class MultiplayerSessionKeyPacket(XtPacket):
     """Card-Jitsu Snow handoff: ``%xt%mpsk%<room>%<session_key>%<mode>%``.
 
