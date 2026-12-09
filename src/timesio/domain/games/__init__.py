@@ -11,7 +11,10 @@ from timesio.domain.games.bean_counters import BEAN_COUNTERS
 from timesio.domain.games.cart_surfer import CART_SURFER
 from timesio.domain.games.hydro_hopper import HYDRO_HOPPER
 from timesio.domain.games.ice_fishing import ICE_FISHING
+from timesio.domain.games.jet_pack import JET_PACK
+from timesio.domain.games.pizzatron import PIZZATRON
 from timesio.domain.games.puffle_roundup import PUFFLE_ROUNDUP
+from timesio.domain.games.thin_ice import THIN_ICE
 
 BUILTIN_MINI_GAMES: tuple[MiniGameDefinition, ...] = (
     BEAN_COUNTERS,
@@ -19,6 +22,9 @@ BUILTIN_MINI_GAMES: tuple[MiniGameDefinition, ...] = (
     HYDRO_HOPPER,
     ICE_FISHING,
     CART_SURFER,
+    JET_PACK,
+    THIN_ICE,
+    PIZZATRON,
 )
 
 __all__ = [
@@ -27,6 +33,9 @@ __all__ = [
     "CART_SURFER",
     "HYDRO_HOPPER",
     "ICE_FISHING",
+    "JET_PACK",
     "MiniGameDefinition",
+    "PIZZATRON",
     "PUFFLE_ROUNDUP",
+    "THIN_ICE",
 ]

@@ -175,6 +175,96 @@ async def test_bean_counters_join_score_divide_as2_as3(capability: Capability) -
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("capability", [Capability.AS2, Capability.AS3])
+async def test_thin_ice_join_score_divide_as2_as3(capability: Capability) -> None:
+    engine = WorldEngine(world_id="1", capacity=50)
+    router = build_world_router()
+    session = memory_session("a", _player(1, capability=capability))
+    session.phase = ConnectionPhase.WORLD
+    await engine.rooms.join(session, 100)
+    session.outbound.clear()
+    deps = HandlerDeps().bind(session, engine)
+
+    await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet(
+            DualXtPacket(
+                category=XtCategory.JOIN,
+                handler=JoinAction.JOIN_GAME,
+                room_id=-1,
+                args=(909,),
+            ).encode()
+        ),
+        deps,
+    )
+    assert session.player is not None
+    assert session.player.playing is True
+    assert engine.rooms.room_of(1) is engine.rooms.get_by_ext(909)
+
+    session.outbound.clear()
+    await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet(
+            DualXtPacket(
+                category=XtCategory.WADDLE,
+                handler=WaddleAction.GAME_OVER,
+                room_id=-1,
+                args=(55,),
+            ).encode()
+        ),
+        deps,
+    )
+    assert GameOverPacket(room_id=909, coins=6).encode() in session.outbound
+    assert engine.economy is not None
+    assert await engine.economy.balance(1) == 6
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("capability", [Capability.AS2, Capability.AS3])
+async def test_jet_pack_join_score_raw_as2_as3(capability: Capability) -> None:
+    engine = WorldEngine(world_id="1", capacity=50)
+    router = build_world_router()
+    session = memory_session("a", _player(1, capability=capability))
+    session.phase = ConnectionPhase.WORLD
+    await engine.rooms.join(session, 100)
+    session.outbound.clear()
+    deps = HandlerDeps().bind(session, engine)
+
+    await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet(
+            DualXtPacket(
+                category=XtCategory.JOIN,
+                handler=JoinAction.JOIN_GAME,
+                room_id=-1,
+                args=(906,),
+            ).encode()
+        ),
+        deps,
+    )
+    assert session.player is not None
+    assert session.player.playing is True
+    assert engine.rooms.room_of(1) is engine.rooms.get_by_ext(906)
+
+    session.outbound.clear()
+    await router.dispatch(
+        ConnectionPhase.WORLD,
+        decode_packet(
+            DualXtPacket(
+                category=XtCategory.WADDLE,
+                handler=WaddleAction.GAME_OVER,
+                room_id=-1,
+                args=(42,),
+            ).encode()
+        ),
+        deps,
+    )
+    assert GameOverPacket(room_id=906, coins=42).encode() in session.outbound
+    assert engine.economy is not None
+    assert await engine.economy.balance(1) == 42
+
+
+@pytest.mark.asyncio
 async def test_unknown_jg_sends_wrong_type() -> None:
     engine = WorldEngine(world_id="1", capacity=50)
     router = build_world_router()

@@ -11,7 +11,10 @@ from timesio.domain.games import (
     CART_SURFER,
     HYDRO_HOPPER,
     ICE_FISHING,
+    JET_PACK,
+    PIZZATRON,
     PUFFLE_ROUNDUP,
+    THIN_ICE,
 )
 from timesio.domain.player import PlayerRuntime
 from timesio.domain.session import memory_session
@@ -34,11 +37,14 @@ async def test_seed_registers_builtin_arcade_rooms() -> None:
     assert engine.games.get(901) == BEAN_COUNTERS
     assert engine.games.get(902) == PUFFLE_ROUNDUP
     assert engine.games.get(903) == HYDRO_HOPPER
+    assert engine.games.get(906) == JET_PACK
+    assert engine.games.get(909) == THIN_ICE
+    assert engine.games.get(910) == PIZZATRON
     # Stub match arena keeps room 900; Astro Barrier deferred until remap.
     assert engine.games.get(900) is None
     match_room = engine.rooms.get_by_ext(900)
     assert match_room is not None and match_room.kind is RoomKind.MATCH_ARENA
-    for ext_id in (901, 902, 903, 904, 905):
+    for ext_id in (901, 902, 903, 904, 905, 906, 909, 910):
         room = engine.rooms.get_by_ext(ext_id)
         assert room is not None and room.kind is RoomKind.ARCADE
 
@@ -99,6 +105,8 @@ async def test_bean_counters_divide_by_ten_coins() -> None:
     [
         (902, 100, 10),  # Puffle Round-Up
         (903, 29, 3),  # Hydro-Hopper — round(29 / 10)
+        (909, 55, 6),  # Thin Ice — round(55 / 10)
+        (910, 120, 12),  # Pizzatron 3000
     ],
 )
 async def test_pack_titles_divide_by_ten(
@@ -114,6 +122,24 @@ async def test_pack_titles_divide_by_ten(
     scored = await engine.games.score(session, score)
     assert not isinstance(scored, MatchError)
     assert scored.coins == coins
+
+
+@pytest.mark.asyncio
+async def test_jet_pack_raw_score_coins() -> None:
+    engine = WorldEngine(world_id="1", capacity=50)
+    assert engine.games is not None
+    session = memory_session("a", _player(1))
+    await engine.rooms.join(session, 100)
+
+    entered = await engine.games.enter(session, 906)
+    assert not isinstance(entered, MatchError)
+    assert entered.session.definition == JET_PACK
+
+    session.outbound.clear()
+    scored = await engine.games.score(session, 75)
+    assert not isinstance(scored, MatchError)
+    assert scored.coins == 75  # raw_score mode (Houdini default_score_games)
+    assert await engine.economy.balance(1) == 75  # type: ignore[union-attr]
 
 
 @pytest.mark.asyncio
