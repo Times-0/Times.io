@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, MutableMapping, Sequence
+from collections.abc import Callable, Mapping, MutableMapping, Sequence
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -252,13 +252,33 @@ class StubMatchRules:
 _RULES_REGISTRY: dict[str, MatchRules] = {
     "stub": StubMatchRules(),
 }
+_RULES_LOOKUP: Callable[[str], MatchRules] | None = None
+
+
+def set_match_rules_lookup(lookup: Callable[[str], MatchRules] | None) -> None:
+    """Install a process-level rules lookup (trusted :class:`ModuleRegistry`)."""
+    global _RULES_LOOKUP
+    _RULES_LOOKUP = lookup
 
 
 def get_match_rules(key: str) -> MatchRules:
+    """Resolve ``rules_key`` via startup registry lookup, else built-in map."""
+    if _RULES_LOOKUP is not None:
+        return _RULES_LOOKUP(key)
     rules = _RULES_REGISTRY.get(key)
     if rules is None:
         return StubMatchRules()
     return rules
+
+
+def register_builtin_match_rules(key: str, rules: MatchRules, *, replace: bool = False) -> None:
+    """Explicit startup registration into the module-level fallback map."""
+    normalized = key.strip().lower()
+    if not normalized:
+        raise ValueError("match rules key must be non-empty")
+    if normalized in _RULES_REGISTRY and not replace:
+        raise ValueError(f"duplicate match rules key: {normalized!r}")
+    _RULES_REGISTRY[normalized] = rules
 
 
 @dataclass(slots=True)
@@ -411,10 +431,12 @@ class MatchService:
         *,
         economy: EconomyService | None = None,
         settler: MatchSettler | None = None,
+        rules_lookup: Callable[[str], MatchRules] | None = None,
     ) -> None:
         self.rooms = rooms
         self.economy = economy or EconomyService(store=MemoryEconomyStore())
         self.settler = settler or MatchSettler(economy=self.economy)
+        self.rules_lookup: Callable[[str], MatchRules] = rules_lookup or get_match_rules
         self._definitions: dict[int, WaddleDefinition] = {}
         self._matches: dict[int, Match] = {}  # waddle_id -> Match
         self._by_penguin: dict[int, int] = {}  # penguin_id -> waddle_id
@@ -423,9 +445,16 @@ class MatchService:
         """Re-bind after ``WorldEngine.hydrate_places(replace=True)``."""
         self.rooms = rooms
 
+    def bind_rules_lookup(self, lookup: Callable[[str], MatchRules] | None) -> None:
+        """Point waddle registration at a trusted module-registry lookup."""
+        self.rules_lookup = lookup or get_match_rules
+
     def register(self, definition: WaddleDefinition) -> Match:
         self._definitions[definition.waddle_id] = definition
-        match = Match.from_definition(definition)
+        match = Match.from_definition(
+            definition,
+            rules=self.rules_lookup(definition.rules_key),
+        )
         self._matches[definition.waddle_id] = match
         return match
 

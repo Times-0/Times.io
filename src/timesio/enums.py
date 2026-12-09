@@ -654,6 +654,20 @@ class ChatCommandStatus(StrEnum):
     ERROR = "error"
 
 
+class ExtensionKind(StrEnum):
+    """Independent extension points for the trusted startup module registry."""
+
+    CHAT_COMMAND = "chat_command"
+    MATCH_RULES = "match_rules"
+    MOD_TOOL = "mod_tool"
+
+
+class ExtensionSource(StrEnum):
+    """Where an extension may come from — only ``IN_TREE`` is supported."""
+
+    IN_TREE = "in_tree"
+
+
 class ModerationToolStatus(StrEnum):
     """Outcome of an ``o#k`` / ``o#m`` moderation-tool attempt."""
 

@@ -9,6 +9,7 @@ from timesio.domain.chat import ChatService
 from timesio.domain.economy import EconomyService, MemoryEconomyStore
 from timesio.domain.epf import EpfService
 from timesio.domain.event_bus import EventBusPort, MemoryEventBus
+from timesio.domain.extensions import ModuleRegistry, build_default_module_registry
 from timesio.domain.friends import FriendService
 from timesio.domain.friends_presence_bridge import FriendsPresenceBridge
 from timesio.domain.furniture import FurnitureService
@@ -67,6 +68,7 @@ class WorldEngine:
     matches: MatchService | None = None
     matchmaking: MatchmakingBridge | None = None
     event_bus: EventBusPort | None = None
+    extensions: ModuleRegistry | None = None
     seed_builtin_waddles: bool = True
     tables: TableService | None = None
     seed_builtin_tables: bool = True
@@ -127,8 +129,7 @@ class WorldEngine:
             self.matches.bind_rooms(self.rooms)
             self.matches.economy = self.economy
             self.matches.settler = MatchSettler(economy=self.economy)
-        if self.seed_builtin_waddles:
-            self.matches.seed_default_waddles()
+        # Builtin waddles seed after ``extensions`` wires ``rules_lookup``.
 
         if self.event_bus is None:
             self.event_bus = MemoryEventBus()
@@ -173,6 +174,26 @@ class WorldEngine:
                 disconnect=self.disconnect,
                 sessions=self.players,
             )
+
+        if self.extensions is None:
+            assert self.chat is not None
+            self.extensions = build_default_module_registry(
+                rooms=self.rooms,
+                economy=self.economy,
+                commands=self.chat.commands,
+                mod_tools=self.mod_tools,
+            )
+        else:
+            if self.extensions.commands is None and self.chat is not None:
+                self.extensions.commands = self.chat.commands
+            if self.extensions.mod_tools is None:
+                self.extensions.mod_tools = self.mod_tools
+            if not self.extensions.frozen:
+                self.extensions.freeze()
+        assert self.matches is not None
+        self.matches.bind_rules_lookup(self.extensions.as_rules_lookup())
+        if self.seed_builtin_waddles:
+            self.matches.seed_default_waddles()
 
         if self.igloos is None:
             self.igloos = IglooService(rooms=self.rooms, world_id=self.world_id)
