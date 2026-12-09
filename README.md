@@ -43,7 +43,7 @@ src/timesio/
   gateway/      # login + world TCP (NUL framing)
   protocol/     # XT packets, codec, typed router/handlers, adapters
   domain/       # OOP world + room engines (priority)
-  sync/         # SYNC_MODE dispatcher (stub)
+  sync/         # SYNC_MODE dispatcher (stub; Kafka/NATS → domain/event_bus stubs)
   infra/        # Postgres / Redis / typed rate limits / config
     models/     # SQLAlchemy mapped table classes
   content/      # crumbs loaders (stub)

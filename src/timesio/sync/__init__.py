@@ -23,9 +23,11 @@ class SyncEvent:
 class SyncDispatcher:
     """OOP sync façade over configurable modes.
 
-    Full LISTEN/NOTIFY and event-bus wiring stay deferred; this type still owns
-    mode policy, lifecycle, subscriber fan-out, and an in-process event log so
-    services can depend on a real object (not a no-op skeleton).
+    Full LISTEN/NOTIFY stays deferred here. The Kafka/NATS-shaped
+    :class:`~timesio.domain.event_bus.EventBusPort` stubs live under
+    ``domain.event_bus``; this type still owns SYNC_MODE policy, lifecycle,
+    subscriber fan-out, and an in-process event log so services can depend on
+    a real object (not a no-op skeleton).
     """
 
     mode: SyncMode = SyncMode.DB_LISTEN

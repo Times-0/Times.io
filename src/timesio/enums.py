@@ -110,6 +110,23 @@ class MatchmakingBusTopic(StrEnum):
     ASSIGNMENTS = "matchmaking.assignments"
 
 
+class EventBusBackend(StrEnum):
+    """Deferred bus backends — only ``MEMORY`` is implemented in stubs."""
+
+    MEMORY = "memory"
+    KAFKA = "kafka"
+    NATS = "nats"
+
+
+class EventBusTopic(StrEnum):
+    """Well-known Kafka topic / NATS subject names (stubs; no live brokers)."""
+
+    SYNC_INVALIDATE = "timesio.sync.invalidate"
+    WORLD_FANOUT = "timesio.world.fanout"
+    MATCHMAKING_TICKETS = "matchmaking.tickets"
+    MATCHMAKING_ASSIGNMENTS = "matchmaking.assignments"
+
+
 class PacketKind(StrEnum):
     XML = "xml"
     XT = "xt"
