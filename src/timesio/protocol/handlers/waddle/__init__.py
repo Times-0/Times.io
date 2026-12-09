@@ -1,6 +1,8 @@
 """Waddle-category handlers (`z#`) — join/leave/list + stub match moves.
 
 Shared category types/helpers live here; per-opcode handlers stay in sibling modules.
+Solo arcade ``z#zo`` / ``z#lz`` register from ``handlers.game.session`` when that
+package is mounted (see ``handlers.__init__``).
 """
 
 from __future__ import annotations

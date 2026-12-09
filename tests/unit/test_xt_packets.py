@@ -8,6 +8,7 @@ from timesio.enums import (
     EpfAction,
     IgnoreAction,
     InventoryAction,
+    JoinAction,
     MailAction,
     MailSendStatus,
     MessageAction,
@@ -387,6 +388,27 @@ def test_waddle_and_match_packets() -> None:
     jx_pkt = decode_packet(join_game)
     assert jx_pkt.action == "w#jx"
     assert jx_pkt.args == ("100", "1")
+
+    arcade_join = DualXtPacket(
+        category=XtCategory.JOIN,
+        handler=JoinAction.JOIN_GAME,
+        room_id=-1,
+        args=(905,),
+    ).encode()
+    assert arcade_join == "%xt%j%jg%-1%905%"
+    jg_pkt = decode_packet(arcade_join)
+    assert jg_pkt.action == "j#jg"
+    assert jg_pkt.args == ("905",)
+
+    leave_game = DualXtPacket(
+        category=XtCategory.WADDLE,
+        handler=WaddleAction.LEAVE_GAME,
+        room_id=-1,
+        args=(),
+    ).encode()
+    assert leave_game == "%xt%z%lz%-1%"
+    lz_pkt = decode_packet(leave_game)
+    assert lz_pkt.action == "z#lz"
 
 
 def test_table_seat_packets() -> None:

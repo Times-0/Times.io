@@ -137,6 +137,7 @@ class JoinAction(XtAction):
     JOIN_SERVER = "js"
     JOIN_ROOM = "jr"
     JOIN_PLAYER = "jp"
+    JOIN_GAME = "jg"
     GET_ROOM_SYNCED = "grs"
     GET_JOINED_IGLOO = "gji"
 
@@ -170,7 +171,12 @@ class MessageAction(XtAction):
 
 
 class WaddleAction(XtAction):
-    """Waddle / multiplayer category (`z#`) — lobby seats + active match moves."""
+    """Waddle / multiplayer + solo arcade category (`z#`).
+
+    Lobby seats + active match moves share this category with solo mini-game
+    score / leave stubs (MIT Houdini ``zo``; leave-game ``lz`` from the
+    project behavior inventory). AS2 and AS3 share these opcodes.
+    """
 
     JOIN_WADDLE = "jw"
     LEAVE_WADDLE = "lw"
@@ -178,6 +184,7 @@ class WaddleAction(XtAction):
     GET_GAME = "gz"
     SEND_MOVE = "zm"
     GAME_OVER = "zo"
+    LEAVE_GAME = "lz"
 
 
 class WaddleGameAction(XtAction):

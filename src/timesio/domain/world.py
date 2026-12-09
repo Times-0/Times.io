@@ -10,6 +10,7 @@ from timesio.domain.economy import EconomyService, MemoryEconomyStore
 from timesio.domain.epf import EpfService
 from timesio.domain.friends import FriendService
 from timesio.domain.furniture import FurnitureService
+from timesio.domain.game_session import GameSessionService
 from timesio.domain.igloo import IglooService
 from timesio.domain.ignore import IgnoreService
 from timesio.domain.inventory import InventoryService
@@ -63,6 +64,8 @@ class WorldEngine:
     seed_builtin_waddles: bool = True
     tables: TableService | None = None
     seed_builtin_tables: bool = True
+    games: GameSessionService | None = None
+    seed_builtin_games: bool = True
     economy: EconomyService | None = None
     mod_tools: ModerationToolsService | None = None
     igloos: IglooService | None = None
@@ -125,6 +128,18 @@ class WorldEngine:
             self.tables.bind_rooms(self.rooms)
         if self.seed_builtin_tables:
             self.tables.seed_default_tables()
+
+        if self.games is None:
+            self.games = GameSessionService(
+                rooms=self.rooms,
+                economy=self.economy,
+                seed_builtin=self.seed_builtin_games,
+            )
+        else:
+            self.games.bind_rooms(self.rooms)
+            self.games.bind_economy(self.economy)
+            if self.seed_builtin_games:
+                self.games.seed_default_games()
 
         if self.mod_tools is None:
             self.mod_tools = ModerationToolsService(
@@ -278,6 +293,10 @@ class WorldEngine:
                 self.matches.bind_rooms(self.rooms)
             if self.tables is not None:
                 self.tables.bind_rooms(self.rooms)
+            if self.games is not None:
+                self.games.bind_rooms(self.rooms)
+                if self.seed_builtin_games:
+                    self.games.seed_default_games()
             if self.igloos is not None:
                 self.igloos.bind_rooms(self.rooms)
             if self.puffles is not None:
@@ -288,6 +307,8 @@ class WorldEngine:
         self.rooms.merge_definitions(definitions, drop_missing=replace)
         if self.tables is not None:
             self.tables.bind_rooms(self.rooms)
+        if self.games is not None:
+            self.games.bind_rooms(self.rooms)
         if self.igloos is not None:
             self.igloos.bind_rooms(self.rooms)
         if self.puffles is not None:
