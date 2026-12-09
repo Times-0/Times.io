@@ -61,6 +61,8 @@ class MatchRulesKey(StrEnum):
     FIND_FOUR = "find_four"
     MANCALA = "mancala"
     CARD_JITSU = "card_jitsu"
+    SLED = "sled"
+    TREASURE_HUNT = "treasure_hunt"
 
 
 class FindFourCell(IntEnum):
@@ -118,6 +120,44 @@ class CardJitsuMoveKind(StrEnum):
     PICK = "pick"
     JUDGE = "judge"
     POWER = "power"
+
+
+class SledMoveKind(StrEnum):
+    """Authoritative move kinds for Sled Racing ``z#zm`` stub tokens."""
+
+    POS = "pos"
+    FINISH = "finish"
+
+
+class SledOutcome(StrEnum):
+    """Terminal / in-progress outcome of a Sled Racing match stub."""
+
+    ONGOING = "ongoing"
+    FINISHED = "finished"
+
+
+class TreasureHuntDirection(StrEnum):
+    """Treasure Hunt dig axis (player 0 rows / player 1 columns)."""
+
+    RIGHT = "right"
+    DOWN = "down"
+
+
+class TreasureHuntCell(IntEnum):
+    """Treasure Hunt cell types (Houdini ``TreasureHuntLogic`` wire values)."""
+
+    NONE = 0
+    COIN = 1
+    GEM = 2
+    GEM_PIECE = 3
+    EMERALD = 4
+
+
+class TreasureHuntOutcome(StrEnum):
+    """Terminal / in-progress outcome of a Treasure Hunt match stub."""
+
+    ONGOING = "ongoing"
+    FINISHED = "finished"
 
 
 class MatchPhase(StrEnum):

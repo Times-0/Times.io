@@ -486,6 +486,28 @@ class MatchService:
                 )
             )
 
+    def seed_ski_hill_tracks(self) -> None:
+        """Ski Hill sled tracks (waddle 100–103) → arena 999 with Sled rules."""
+        from timesio.domain.match_rules.sled import (
+            SKI_HILL_EXT_ID,
+            SLED_ARENA_EXT_ID,
+            SLED_TRACK_DEFS,
+        )
+
+        for waddle_id, seat_count in SLED_TRACK_DEFS:
+            if waddle_id in self._definitions:
+                continue
+            self.register(
+                WaddleDefinition(
+                    waddle_id=waddle_id,
+                    room_ext_id=SKI_HILL_EXT_ID,
+                    seat_count=seat_count,
+                    kind=MatchKind.WADDLE,
+                    arena_ext_id=SLED_ARENA_EXT_ID,
+                    rules_key=MatchRulesKey.SLED.value,
+                )
+            )
+
     def update_waddle_packet(self, match: Match, room_id: int) -> UpdateWaddlePacket:
         return UpdateWaddlePacket(
             room_id=room_id,

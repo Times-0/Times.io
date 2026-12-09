@@ -40,6 +40,8 @@ from timesio.domain.match import (
 from timesio.domain.match_rules.card_jitsu import CardJitsuMatchRules
 from timesio.domain.match_rules.find_four import FindFourMatchRules
 from timesio.domain.match_rules.mancala import MancalaMatchRules
+from timesio.domain.match_rules.sled import SledMatchRules
+from timesio.domain.match_rules.treasure_hunt import TreasureHuntMatchRules
 from timesio.domain.moderation_tools import ModerationToolResult, ModerationToolsService
 from timesio.domain.plugin_config import PluginConfig
 from timesio.domain.room import RoomService
@@ -584,6 +586,60 @@ class BuiltinCardJitsuMatchRulesModule:
 
 
 @dataclass(slots=True)
+class BuiltinSledMatchRulesModule:
+    """In-tree Sled Racing rules stub (``rules_key='sled'``) for Ski Hill tracks."""
+
+    @property
+    def manifest(self) -> ExtensionManifest:
+        return ExtensionManifest(
+            extension_id="timesio.match.rules.sled",
+            kind=ExtensionKind.MATCH_RULES,
+            title="Sled Racing match rules stub",
+            version=1,
+            description=(
+                "Thin finish-order MatchRules for Ski Hill sled tracks; "
+                "full client-auth race physics stay deferred."
+            ),
+            entry_key=MatchRulesKey.SLED.value,
+        )
+
+    def register(self, registry: ModuleRegistry) -> None:
+        registry.register_match_rules(
+            MatchRulesKey.SLED.value,
+            SledMatchRules(),
+            manifest=self.manifest,
+            replace=True,
+        )
+
+
+@dataclass(slots=True)
+class BuiltinTreasureHuntMatchRulesModule:
+    """In-tree Treasure Hunt rules stub (``rules_key='treasure_hunt'``) for Cove tables."""
+
+    @property
+    def manifest(self) -> ExtensionManifest:
+        return ExtensionManifest(
+            extension_id="timesio.match.rules.treasure_hunt",
+            kind=ExtensionKind.MATCH_RULES,
+            title="Treasure Hunt match rules stub",
+            version=1,
+            description=(
+                "Thin dig-grid MatchRules for Cove Treasure Hunt tables; "
+                "full stamp / rarity engines stay deferred."
+            ),
+            entry_key=MatchRulesKey.TREASURE_HUNT.value,
+        )
+
+    def register(self, registry: ModuleRegistry) -> None:
+        registry.register_match_rules(
+            MatchRulesKey.TREASURE_HUNT.value,
+            TreasureHuntMatchRules(),
+            manifest=self.manifest,
+            replace=True,
+        )
+
+
+@dataclass(slots=True)
 class BuiltinModToolsModule:
     """In-tree kick / mute tools over :class:`ModerationToolsService`."""
 
@@ -709,6 +765,8 @@ def build_default_module_registry(
         registry.register_module(BuiltinFindFourMatchRulesModule())
         registry.register_module(BuiltinMancalaMatchRulesModule())
         registry.register_module(BuiltinCardJitsuMatchRulesModule())
+        registry.register_module(BuiltinSledMatchRulesModule())
+        registry.register_module(BuiltinTreasureHuntMatchRulesModule())
         registry.register_module(BuiltinModToolsModule())
 
     resolved: dict[str, ExtensionModule] = {}
@@ -734,6 +792,8 @@ __all__ = [
     "BuiltinMancalaMatchRulesModule",
     "BuiltinMatchRulesModule",
     "BuiltinModToolsModule",
+    "BuiltinSledMatchRulesModule",
+    "BuiltinTreasureHuntMatchRulesModule",
     "ExtensionError",
     "ExtensionManifest",
     "ExtensionModule",

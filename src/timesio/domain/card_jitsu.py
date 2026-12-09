@@ -29,6 +29,9 @@ from timesio.protocol.packets import (
 SENSEI_ROOM_EXT_ID = 951
 CARD_JITSU_ARENA_EXT_ID = 998
 DOJO_COURT_EXT_ID = 320
+# Dojo Court mats sit outside Ski Hill sled tracks (100–103) and the igloo
+# clamp range (200–300) under MatchService's global waddle id keyspace.
+DOJO_MAT_WADDLE_IDS: tuple[int, ...] = (310, 311, 312, 313)
 CARD_JITSU_MAT_WADDLE_MIN = 200
 CARD_JITSU_MAT_WADDLE_MAX = 300
 SENSEI_NPC_PENGUIN_ID = -1
@@ -97,8 +100,8 @@ class CardJitsuMatService:
         )
 
     def seed_dojo_mats(self) -> None:
-        """Dojo Court mats (waddle 100–103) → arena 998 with Card-Jitsu rules."""
-        for waddle_id in (100, 101, 102, 103):
+        """Dojo Court mats (waddle 310–313) → arena 998 with Card-Jitsu rules."""
+        for waddle_id in DOJO_MAT_WADDLE_IDS:
             if self.matches.get(waddle_id) is not None:
                 continue
             self.matches.register(
@@ -234,6 +237,7 @@ __all__ = [
     "CARD_JITSU_MAT_WADDLE_MIN",
     "DEFAULT_MATCHMAKING_TICK",
     "DOJO_COURT_EXT_ID",
+    "DOJO_MAT_WADDLE_IDS",
     "SENSEI_NPC_NICKNAME",
     "SENSEI_NPC_PENGUIN_ID",
     "SENSEI_ROOM_EXT_ID",

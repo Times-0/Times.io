@@ -19,10 +19,9 @@ Outbound packets use expanded names (`JoinCardMatchmakingPacket`, `StartCardMatc
 
 `CardJitsuMatchRules` (`rules_key=card_jitsu`) — thin simultaneous pick → elemental RPS judge → first to 3 round wins. Full deal / power-card / color-bank / Fire / Water engines stay deferred.
 
-Registered via `BuiltinCardJitsuMatchRulesModule` on the trusted `#47` `ModuleRegistry`. Dojo Court mats `100–103` seed with this key; temporary Sensei / matchmaking mats use arena `998`.
+Registered via `BuiltinCardJitsuMatchRulesModule` on the trusted `#47` `ModuleRegistry`. Dojo Court mats `310–313` seed with this key (outside Ski Hill sled `100–103` and igloo clamp `200–300` under the global waddle id keyspace); temporary Sensei / matchmaking mats use arena `998`.
 
 ## Out of scope
 
-- Sled / Treasure Hunt (different rules families; not the same thin stub surface)
 - Full Card-Jitsu Fire / Water / Snow
 - Real stamp awards / belt XP thresholds beyond Sensei entry
