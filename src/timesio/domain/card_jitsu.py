@@ -1,12 +1,12 @@
-"""Card-Jitsu mat entry stubs — matchmaking, Sensei join, igloo mats.
+"""Card-Jitsu mat session service — matchmaking, Sensei join, igloo mats.
 
 Beyond Sensei ``ni#`` rank/card queries ([#31](https://github.com/Times-0/Times.io/pull/31)):
 typed ``z#jmm`` / ``lmm`` / ``jsen`` / ``gwcj`` surfaces that bind temporary
-waddles to :class:`~timesio.domain.match_rules.card_jitsu.CardJitsuMatchRules`.
+waddles to :class:`~timesio.domain.match_rules.card_jitsu.CardJitsuMatchRules`
+(color-bank win conditions; deal/power engines still deferred).
 
-Clean-room: MIT Houdini ``houdini/handlers/games/match.py`` contracts + public
-CP Protocol wiki (no Timeline GPL). Full deal/power engines and Fire/Water
-variants stay deferred.
+Clean-room: Timeline + Club Penguin wiki as primary behavior oracle; MIT
+Houdini contracts secondary (no Timeline GPL copied).
 """
 
 from __future__ import annotations
