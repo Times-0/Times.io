@@ -272,6 +272,8 @@ async def test_jet_pack_join_score_raw_as2_as3(capability: Capability) -> None:
         (912, 50, 50),  # Catchin' Waves — raw
         (916, 33, 33),  # Aqua Grabber — raw
         (917, 40, 40),  # Paint By Letters — raw
+        (952, 70, 70),  # Dance Contest — raw
+        (950, 45, 45),  # System Defender arcade — raw (medals stay f#epfgrantreward)
     ],
 )
 async def test_waves_aqua_join_score_raw_as2_as3(

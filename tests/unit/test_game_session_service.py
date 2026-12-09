@@ -12,6 +12,7 @@ from timesio.domain.games import (
     BITS_AND_BOLTS,
     CART_SURFER,
     CATCHIN_WAVES,
+    DANCE_CONTEST,
     DJ3K,
     HYDRO_HOPPER,
     ICE_FISHING,
@@ -22,6 +23,7 @@ from timesio.domain.games import (
     PUFFLE_ROUNDUP,
     PUFFLESCAPE,
     SMOOTHIE_SMASH,
+    SYSTEM_DEFENDER_ARCADE,
     THIN_ICE,
 )
 from timesio.domain.player import PlayerRuntime
@@ -56,6 +58,8 @@ async def test_seed_registers_builtin_arcade_rooms() -> None:
     assert engine.games.get(959) == SMOOTHIE_SMASH
     assert engine.games.get(956) == BITS_AND_BOLTS
     assert engine.games.get(957) == PUFFLESCAPE
+    assert engine.games.get(952) == DANCE_CONTEST
+    assert engine.games.get(950) == SYSTEM_DEFENDER_ARCADE
     # Stub match arena keeps room 900; Astro Barrier deferred until remap.
     assert engine.games.get(900) is None
     match_room = engine.rooms.get_by_ext(900)
@@ -73,6 +77,8 @@ async def test_seed_registers_builtin_arcade_rooms() -> None:
         916,
         917,
         926,
+        950,
+        952,
         955,
         956,
         957,
@@ -187,6 +193,8 @@ async def test_jet_pack_raw_score_coins() -> None:
         (912, CATCHIN_WAVES, 88, 88),
         (916, AQUA_GRABBER, 64, 64),
         (917, PAINT_BY_LETTERS, 90, 90),
+        (952, DANCE_CONTEST, 70, 70),
+        (950, SYSTEM_DEFENDER_ARCADE, 45, 45),
     ],
 )
 async def test_waves_aqua_raw_score_coins(

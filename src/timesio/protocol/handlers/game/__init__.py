@@ -4,8 +4,9 @@ Category package: shared enter / score / leave surface with sibling modules
 per title (Cart Surfer, Ice Fishing, Bean Counters, Puffle Round-Up,
 Hydro-Hopper, Jet Pack Adventure, Thin Ice, Pizzatron 3000, Catchin' Waves,
 Aqua Grabber, Paint By Letters, DJ3K, Puffle Launch, Smoothie Smash,
-Bits & Bolts, Pufflescape). Wire spans ``j#jg`` and ``z#zo`` / ``z#lz``
-(handlers register onto join + waddle routers).
+Bits & Bolts, Pufflescape, Dance Contest, System Defender arcade). Wire
+spans ``j#jg`` and ``z#zo`` / ``z#lz`` (handlers register onto join + waddle
+routers). System Defender medals remain on ``f#epfgrantreward``.
 
 Opcode discovery (clean-room; no GPL Timeline copy):
 - Club Penguin Protocol wiki Standard Packets ``j#jg`` (Join Game)
@@ -36,6 +37,7 @@ from timesio.protocol.handlers.game import bean_counters as bean_counters  # noq
 from timesio.protocol.handlers.game import bits_and_bolts as bits_and_bolts  # noqa: E402
 from timesio.protocol.handlers.game import cart_surfer as cart_surfer  # noqa: E402
 from timesio.protocol.handlers.game import catchin_waves as catchin_waves  # noqa: E402
+from timesio.protocol.handlers.game import dance_contest as dance_contest  # noqa: E402
 from timesio.protocol.handlers.game import dj3k as dj3k  # noqa: E402
 from timesio.protocol.handlers.game import hydro_hopper as hydro_hopper  # noqa: E402
 from timesio.protocol.handlers.game import ice_fishing as ice_fishing  # noqa: E402
@@ -46,6 +48,7 @@ from timesio.protocol.handlers.game import puffle_launch as puffle_launch  # noq
 from timesio.protocol.handlers.game import puffle_roundup as puffle_roundup  # noqa: E402
 from timesio.protocol.handlers.game import pufflescape as pufflescape  # noqa: E402
 from timesio.protocol.handlers.game import smoothie_smash as smoothie_smash  # noqa: E402
+from timesio.protocol.handlers.game import system_defender as system_defender  # noqa: E402
 from timesio.protocol.handlers.game import thin_ice as thin_ice  # noqa: E402
 from timesio.protocol.handlers.game.session import (  # noqa: E402
     game_over,
@@ -61,6 +64,7 @@ __all__ = [
     "bits_and_bolts",
     "cart_surfer",
     "catchin_waves",
+    "dance_contest",
     "dj3k",
     "game_over",
     "hydro_hopper",
@@ -74,5 +78,6 @@ __all__ = [
     "puffle_roundup",
     "pufflescape",
     "smoothie_smash",
+    "system_defender",
     "thin_ice",
 ]
