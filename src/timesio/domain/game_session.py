@@ -6,9 +6,13 @@ Clean-room wire (not Timeline GPL):
 - Leave via ``z#lz`` (project behavior inventory leave-game token) restoring
   the previous place room
 
-Full per-title engines (Astro Barrier, Card-Jitsu mats, …) stay deferred
-beyond the stub catalog; this module is a thin shared session + catalog of
-stub titles.
+Full per-title engines (Card-Jitsu mats, …) stay deferred beyond the stub
+catalog; this module is a thin shared session + catalog of stub titles.
+
+Astro Barrier (CP room 900) is intentionally omitted: stub match arena owns
+``ext_id`` 900 as ``RoomKind.MATCH_ARENA``. Registering a solo
+``MiniGameDefinition`` on 900 would bind ``j#jg``/``z#zo``/``z#lz`` onto that
+same place without remapping the arena — defer until the arena moves off 900.
 """
 
 from __future__ import annotations
