@@ -1668,6 +1668,21 @@ class StartCardJitsuFireMatchPacket(XtPacket):
         )
 
 
+class MultiplayerSessionKeyPacket(XtPacket):
+    """Card-Jitsu Snow handoff: ``%xt%mpsk%<room>%<session_key>%<mode>%``.
+
+    Timeline wires this when a client enters Snow game room ``996`` (external
+    CJS / Snowflake client). Mode is typically ``smart``.
+    """
+
+    room_id: int
+    session_key: str
+    mode: str = "smart"
+
+    def parts(self) -> tuple[object, ...]:
+        return ("mpsk", self.room_id, self.session_key, self.mode)
+
+
 class UpdateCardGamePacket(XtPacket):
     """Card-Jitsu roster update: ``%xt%uz%<seat|nick|color|belt…>%``."""
 

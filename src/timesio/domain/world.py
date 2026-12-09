@@ -11,6 +11,11 @@ from timesio.domain.card_jitsu import (
     SENSEI_ROOM_EXT_ID,
     CardJitsuMatService,
 )
+from timesio.domain.card_jitsu_snow import (
+    CARD_JITSU_SNOW_GAME_EXT_ID,
+    SNOW_DOJO_EXT_ID,
+    CardJitsuSnowService,
+)
 from timesio.domain.chat import ChatService
 from timesio.domain.dance_club import DanceClubBroadcastService
 from timesio.domain.economy import EconomyService, MemoryEconomyStore
@@ -113,6 +118,7 @@ class WorldEngine:
     toys: ToyService | None = None
     ninja: NinjaService | None = None
     card_jitsu: CardJitsuMatService | None = None
+    card_jitsu_snow: CardJitsuSnowService | None = None
     music: MusicTrackService | None = None
     object_store: ObjectStorePort | None = None
     dance_club: DanceClubBroadcastService | None = None
@@ -233,6 +239,8 @@ class WorldEngine:
         if self.seed_builtin_waddles:
             self.card_jitsu.seed_dojo_mats()
             self.card_jitsu.seed_fire_mats()
+        if self.card_jitsu_snow is None:
+            self.card_jitsu_snow = CardJitsuSnowService()
         if self.seed_builtin_tables:
             self.tables.seed_default_tables()
 
@@ -463,6 +471,25 @@ class WorldEngine:
                 name="card_jitsu_fire_arena",
                 kind=RoomKind.MATCH_ARENA,
                 max_users=4,
+            )
+        )
+        self.rooms.register(
+            RoomDefinition(
+                internal_id=SNOW_DOJO_EXT_ID,
+                ext_id=SNOW_DOJO_EXT_ID,
+                name="snow_dojo",
+                kind=RoomKind.PLACE,
+                max_users=80,
+            )
+        )
+        # Snow game room is client-joinable (``j#jr`` → ``mpsk``); not a waddle arena.
+        self.rooms.register(
+            RoomDefinition(
+                internal_id=CARD_JITSU_SNOW_GAME_EXT_ID,
+                ext_id=CARD_JITSU_SNOW_GAME_EXT_ID,
+                name="card_jitsu_snow",
+                kind=RoomKind.PLACE,
+                max_users=40,
             )
         )
         self.rooms.register(

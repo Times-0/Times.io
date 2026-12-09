@@ -37,6 +37,13 @@ async def join_room(
         return
     if engine.games is not None:
         await engine.games.on_room_leave(session)
+    # Card-Jitsu Snow: Timeline emits ``mpsk`` on enter game room ``996``.
+    if engine.card_jitsu_snow is not None:
+        await engine.card_jitsu_snow.on_join_snow_game(
+            session,
+            room_ext_id=result.room.ext_id,
+            room_internal_id=result.room.internal_id,
+        )
     await sync_open_toys(session, engine)
 
 
