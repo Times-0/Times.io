@@ -44,7 +44,7 @@ These are **not** “parked forever” product deferrals; they are unfinished co
 |-----|------------------|
 | Live Postgres **LISTEN/NOTIFY** wiring (`SYNC_MODE=db_listen` default) | **Done** — [#50](https://github.com/Times-0/Times.io/pull/50) `sync/pg_listen.py` + `docs/sync-listen-notify.md` |
 | Jump-line confirm (`q#sj`) | **Done** — `q#sj` mints Redis confirm (`handlers/jump/`); room `sjf` + bare `sj` reply |
-| Timeline → Times.io data migration script | Open — separate later track |
+| Timeline → Times.io data migration script | **Partial** — foundation scaffold (`python -m timesio.migrate`, dry-run + `penguins` mapper); see [timeline-migration.md](./timeline-migration.md). Full table dump / legacy-password login still open |
 
 ---
 
@@ -59,4 +59,4 @@ These are **not** “parked forever” product deferrals; they are unfinished co
 ## References
 
 - Project store (canonical planning): `docs/deferred-pipeline.md` under the Times.io Project agent store; remaining-work summary in that store’s `internal/deferred-pipeline-remaining.md`
-- In-repo companions: [deferred-core-basics.md](./deferred-core-basics.md), [event-bus-stubs.md](./event-bus-stubs.md), [matchmaking-cluster-stubs.md](./matchmaking-cluster-stubs.md), [friends-cp-firebase-stubs.md](./friends-cp-firebase-stubs.md), [plugin-registry.md](./plugin-registry.md), [sound-studio-broadcast.md](./sound-studio-broadcast.md), [schema-architecture.md](./schema-architecture.md)
+- In-repo companions: [deferred-core-basics.md](./deferred-core-basics.md), [event-bus-stubs.md](./event-bus-stubs.md), [matchmaking-cluster-stubs.md](./matchmaking-cluster-stubs.md), [friends-cp-firebase-stubs.md](./friends-cp-firebase-stubs.md), [plugin-registry.md](./plugin-registry.md), [sound-studio-broadcast.md](./sound-studio-broadcast.md), [schema-architecture.md](./schema-architecture.md), [timeline-migration.md](./timeline-migration.md)

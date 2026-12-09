@@ -66,7 +66,7 @@ Login XML, protocol validation, presence seams, settings/admin, gateway phases, 
 | Gap | Track |
 |-----|-------|
 | Inventory / friends / igloo / stamps **handlers** | Tables/models present; feature services later |
-| Timeline→Times.io data migration script | Separate, later |
+| Timeline→Times.io data migration script | **Partial** — scaffold + `penguins` dry-run/apply path; see [timeline-migration.md](./timeline-migration.md) |
 | Jump-line confirm (`q#sj`) | **Done** — `handlers/jump/` + Redis `mint_confirm` |
 | Live LISTEN/NOTIFY wiring (dispatcher already OOP) | **Done** — `sync/pg_listen.py` + `docs/sync-listen-notify.md` |
 
