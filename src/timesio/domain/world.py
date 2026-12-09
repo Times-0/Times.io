@@ -294,6 +294,8 @@ class WorldEngine:
 
         if self.stamps is None:
             self.stamps = StampService()
+        if self.games is not None:
+            self.games.bind_stamps(self.stamps)
 
         if self.stamp_covers is None:
             self.stamp_covers = StampCoverService(
