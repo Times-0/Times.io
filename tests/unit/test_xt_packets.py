@@ -92,6 +92,7 @@ from timesio.protocol.packets import (
     LoadPlayerPacket,
     LoginSuccessPacket,
     MailReceivedPacket,
+    MultiplayerSessionKeyPacket,
     PartyCookiePacket,
     PartyQuestUpdatePacket,
     PuffleTrickPacket,
@@ -614,6 +615,11 @@ def test_card_jitsu_mat_packets() -> None:
         belts=(4, 0),
         penguin_ids=(7, 8),
     ).encode() == "%xt%cjms%400%997%-997%2%1%2%4%0%7%8%"
+    assert MultiplayerSessionKeyPacket(
+        room_id=996,
+        session_key="abc-def",
+        mode="smart",
+    ).encode() == "%xt%mpsk%996%abc-def%smart%"
     assert UpdateCardGamePacket(players=("0|Sensei|14|10", "1|Hero|1|4")).encode() == (
         "%xt%uz%0|Sensei|14|10%1|Hero|1|4%"
     )

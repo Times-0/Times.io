@@ -37,7 +37,7 @@ Players stay in Dojo Court (no arena `sw`). Temporary Sensei / matchmaking / igl
 
 ## Out of scope
 
-- Full Card-Jitsu Fire board / Water / Snow battle engines (Fire **entry** stubs: see [card-jitsu-fire-sensei-stubs.md](./card-jitsu-fire-sensei-stubs.md))
+- Full Card-Jitsu Fire board / Water / Snow battle engines (Fire **entry** stubs: see [card-jitsu-fire-sensei-stubs.md](./card-jitsu-fire-sensei-stubs.md); Snow **mpsk** entry: see [card-jitsu-snow-entry-stubs.md](./card-jitsu-snow-entry-stubs.md))
 - Power-card effects / live crumb hand deal catalogs
 - Real stamp awards / belt XP thresholds beyond Sensei entry
 - Card-Jitsu `jz` nick/color/belt form (table loop uses Find Four seat-only `jz`)

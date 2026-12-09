@@ -10,6 +10,12 @@ from timesio.domain.card_jitsu import (
     CardJitsuError,
     CardJitsuMatService,
 )
+from timesio.domain.card_jitsu_snow import (
+    CARD_JITSU_SNOW_GAME_EXT_ID,
+    CARD_JITSU_SNOW_SESSION_MODE,
+    SNOW_DOJO_EXT_ID,
+    CardJitsuSnowService,
+)
 from timesio.domain.chat import ChatSayResult, ChatSayStatus, ChatService
 from timesio.domain.commands import (
     ChatCommandContext,
@@ -298,6 +304,8 @@ __all__ = [
     "BuiltinTreasureHuntMatchRulesModule",
     "CARD_JITSU_ARENA_EXT_ID",
     "CARD_JITSU_FIRE_ARENA_EXT_ID",
+    "CARD_JITSU_SNOW_GAME_EXT_ID",
+    "CARD_JITSU_SNOW_SESSION_MODE",
     "CARD_JITSU_BANK_TARGET",
     "CARD_JITSU_DRAW_SCORE",
     "CARD_JITSU_LOSS_SCORE",
@@ -309,9 +317,11 @@ __all__ = [
     "CardJitsuError",
     "CardJitsuMatchRules",
     "CardJitsuMatService",
+    "CardJitsuSnowService",
     "DOJO_COURT_EXT_ID",
     "DOJO_FIRE_EXT_ID",
     "FIRE_SENSEI_ROOM_EXT_ID",
+    "SNOW_DOJO_EXT_ID",
     "FIND_FOUR_COLUMN_COUNT",
     "FIND_FOUR_DRAW_SCORE",
     "FIND_FOUR_LOSS_SCORE",
