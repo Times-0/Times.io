@@ -7,8 +7,8 @@ Clean-room wire (not Timeline GPL):
   the previous place room
 
 Per-title engines bind via ``MiniGameDefinition.rules_key`` (Bean Counters,
-Puffle Round-Up, Hydro-Hopper, …). Remaining arcade titles stay on the shared
-stub score path until scheduled under deferred-pipeline 6b.
+Puffle Round-Up, Hydro-Hopper, Ice Fishing, …). Remaining arcade titles stay
+on the shared stub score path until scheduled under deferred-pipeline 6b.
 
 Astro Barrier (CP room 900) is intentionally omitted: stub match arena owns
 ``ext_id`` 900 as ``RoomKind.MATCH_ARENA``. Registering a solo
@@ -249,6 +249,12 @@ class GameSessionService:
                     score,
                     stamp_ids=game.definition.stamp_ids,
                 )
+            elif game.definition.rules_key == SoloGameRulesKey.ICE_FISHING.value:
+                coins, stamp_fields = await self._ice_fishing_settle(
+                    player.penguin_id,
+                    score,
+                    stamp_ids=game.definition.stamp_ids,
+                )
             else:
                 coins = self.coins_for_score(game.definition, score)
         except MatchError as exc:
@@ -345,6 +351,30 @@ class GameSessionService:
         from timesio.domain.games.hydro_hopper import HydroHopperRules
 
         rules = HydroHopperRules(stamp_ids=stamp_ids)
+        owned: list[int] = []
+        recent: list[int] = []
+        if self.stamps is not None:
+            earned = await self.stamps.list_earned(penguin_id)
+            owned = [row.stamp_id for row in earned]
+            recent = [row.stamp_id for row in earned if row.is_recent]
+        settle = rules.settle(
+            score,
+            owned_stamp_ids=owned,
+            recent_stamp_ids=recent,
+            total_stamps=len(owned),
+        )
+        return settle.coins, settle.stamp_info.as_parts()
+
+    async def _ice_fishing_settle(
+        self,
+        penguin_id: int,
+        score: int,
+        *,
+        stamp_ids: tuple[int, ...],
+    ) -> tuple[int, tuple[str, int, int, int]]:
+        from timesio.domain.games.ice_fishing import IceFishingRules
+
+        rules = IceFishingRules(stamp_ids=stamp_ids)
         owned: list[int] = []
         recent: list[int] = []
         if self.stamps is not None:
