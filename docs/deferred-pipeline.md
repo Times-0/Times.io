@@ -1,7 +1,7 @@
 # Times.io deferred / later-todo pipeline
 
 **Status:** parked intentionally — not forgotten  
-**Audited:** 2026-12-08 (America/Los_Angeles) against `Times-0/Times.io` `main` @ `2889310` (includes merged plugin registry [#47](https://github.com/Times-0/Times.io/pull/47))  
+**Audited:** 2026-12-08 (America/Los_Angeles) against `Times-0/Times.io` `main` (plugin registry [#47](https://github.com/Times-0/Times.io/pull/47); plugin config/isolation row **#11** / TI-63 per user direction 2026-12-08)  
 **Why separate:** MVP build order is **world + room → chat → multiplayer/waddle**. These items are **explicitly out of MVP** but remain on the roadmap so they do not vanish from planning.
 
 Canonical “not MVP” callouts also live in [timesio-system-redesign.md](./timesio-system-redesign.md) §2/§8 and [rewrite-decisions.md](./rewrite-decisions.md).
@@ -21,17 +21,18 @@ Canonical “not MVP” callouts also live in [timesio-system-redesign.md](./tim
 
 | # | Item | Status | Origin / note | Revisit when |
 |---|------|--------|---------------|--------------|
-| 1 | **Kafka / NATS (or other bus)** | **stubbed** | [#46](https://github.com/Times-0/Times.io/pull/46): `EventBusPort` / `MemoryEventBus` + `docs/event-bus-stubs.md`. MVP sync stays Redis pub/sub + Postgres NOTIFY (`SyncDispatcher`; full LISTEN/NOTIFY wiring still open — see remaining-work summary). | Multi-world fan-out outgrows Redis pub/sub, or ops needs durable event log |
+| 1 | **Kafka / NATS (or other bus)** | **stubbed** | [#46](https://github.com/Times-0/Times.io/pull/46): `EventBusPort` / `MemoryEventBus` + `docs/event-bus-stubs.md`. MVP sync stays Redis pub/sub + Postgres NOTIFY (`SyncDispatcher` + [#50](https://github.com/Times-0/Times.io/pull/50) LISTEN/NOTIFY). | Multi-world fan-out outgrows Redis pub/sub, or ops needs durable event log |
 | 2 | **Separate matchmaking cluster** | **stubbed** | [#45](https://github.com/Times-0/Times.io/pull/45): `MatchmakingCluster` / `MemoryMatchmaker` + thin bus. In-world `MatchService` remains the live path. | Horizontal match load or cross-world lobbies demand extraction |
 | 3 | **Friends-cp / friends social plane** | **stubbed** | Presence spine [#24](https://github.com/Times-0/Times.io/pull/24) + buddy XT [#32](https://github.com/Times-0/Times.io/pull/32) + typed plane [#43](https://github.com/Times-0/Times.io/pull/43): `FriendsCpPlane` / `FriendsPresenceBridge` — no live Disney UI | Full Friends-cp product / JumpLine side-channel after stubs |
 | 4 | **Firebase auth / `$fire` path** | **stubbed** | [#43](https://github.com/Times-0/Times.io/pull/43): `StubFirebaseAuth` / `MemoryFirebasePresence` — no credentials; Argon2id remains SoR | Only if product still wants Firebase clients |
 | 5 | **EPF** | **partial** | Field-ops / spy-phone XT landed [#29](https://github.com/Times-0/Times.io/pull/29) (`f#epfga`/`epfsa`/`epfgr`/`epfgf`/`epfsf`/`epfai`/`epfgm`/`spy`). **Still open:** mission / System Defender game engines (overlap with #6b). | After match engines + content crumbs for missions |
 | 6 | **Sound Studio / blob assets** | **partial** | XT stubs landed [#41](https://github.com/Times-0/Times.io/pull/41) (`musictrack#…`). **Still open:** object/blob store for large patterns; timed Dance Club broadcast engine | When UGC audio/assets need blob store / timed Dance Club broadcast |
-| 6b | **Individual mini-game engines** | **partial** | Shared enter/score/leave XT stubs [#42](https://github.com/Times-0/Times.io/pull/42) for **Cart Surfer** + **Ice Fishing**; next stub pack adds **Bean Counters** / **Puffle Round-Up** / **Hydro-Hopper**. **Find Four** `MatchRules` + Coffee Shop `rules_key` binding landed (plugin registry). Default waddles still `StubMatchRules` ([#13](https://github.com/Times-0/Times.io/pull/13)/[#33](https://github.com/Times-0/Times.io/pull/33)/[#34](https://github.com/Times-0/Times.io/pull/34)). Ninja Sensei entry stubs [#31](https://github.com/Times-0/Times.io/pull/31). | Full rules / stamps / overdose for remaining arcade titles: Astro Barrier (room 900 held by stub match arena), Jet Pack Adventure, Thin Ice, Pizzatron, Catchin' Waves, Aqua Grabber, Paint By Letters, DJ3K, Puffle party games, System Defender, Dance Contest, Puffle Launch, Bits & Bolts, Pufflescape, Smoothie, Spy Drills, missions; plus multiplayer Mancala / Treasure Hunt / Sled / Card-Jitsu mat logic beyond stub; table→active match XT loop for Find Four |
+| 6b | **Individual mini-game engines** | **partial** | Shared enter/score/leave XT stubs [#42](https://github.com/Times-0/Times.io/pull/42) + [#52](https://github.com/Times-0/Times.io/pull/52) for **Cart Surfer**, **Ice Fishing**, **Bean Counters**, **Puffle Round-Up**, **Hydro-Hopper**. **Find Four** `MatchRules` + Coffee Shop `rules_key` binding landed (plugin registry). Default waddles still `StubMatchRules` ([#13](https://github.com/Times-0/Times.io/pull/13)/[#33](https://github.com/Times-0/Times.io/pull/33)/[#34](https://github.com/Times-0/Times.io/pull/34)). Ninja Sensei entry stubs [#31](https://github.com/Times-0/Times.io/pull/31). | Full rules / stamps / overdose for remaining arcade titles: Astro Barrier (room 900 held by stub match arena), Jet Pack Adventure, Thin Ice, Pizzatron, Catchin' Waves, Aqua Grabber, Paint By Letters, DJ3K, Puffle party games, System Defender, Dance Contest, Puffle Launch, Bits & Bolts, Pufflescape, Smoothie, Spy Drills, missions; plus multiplayer Mancala / Treasure Hunt / Sled / Card-Jitsu mat logic beyond stub; table→active match XT loop for Find Four |
 | 7 | **Product LLM features** (NPC, tooling) | **open** | Chat moderation LLM port landed [#12](https://github.com/Times-0/Times.io/pull/12) (rules + httpx, fail-open). Product NPC/tooling LLM not started. | After product decides NPC/tooling scope |
 | 8 | **Igloo / puffle** | **partial** | Join [#17](https://github.com/Times-0/Times.io/pull/17), puffle domain/handlers [#18](https://github.com/Times-0/Times.io/pull/18)/[#19](https://github.com/Times-0/Times.io/pull/19), furniture [#23](https://github.com/Times-0/Times.io/pull/23), care UX [#39](https://github.com/Times-0/Times.io/pull/39), dig/gold/backyard/care-station [#40](https://github.com/Times-0/Times.io/pull/40). **Still open:** AS3 `g#gii` non-furniture slices; remaining puffle polish / catalogs | Polish / catalog completeness later |
 | 9 | **Economy outbound XT** (`gtc`, …); chat **command registry** / `o#k`/`o#m` | **done** | Landed [#16](https://github.com/Times-0/Times.io/pull/16) (2026-12-07); plugin registry [#47](https://github.com/Times-0/Times.io/pull/47) mounts trusted chat-command modules | Done — revisit only for gaps |
 | 10 | **Postgres SoR content catalogs** (rooms, items, floors, …) | **done** | Seed/hydrate [#11](https://github.com/Times-0/Times.io/pull/11); live invalidate → remount [#14](https://github.com/Times-0/Times.io/pull/14) | Done — revisit only for catalog coverage gaps |
+| 11 | **Plugin config + isolation** (+ later loader/marketplace) | **open** | Tracker **TI-63**; foundation remains trusted [#47](https://github.com/Times-0/Times.io/pull/47) `ModuleRegistry` (no Timeline MRO). **Requirements:** (1) easier plugin definition via config — YAML/TOML/env-backed Pydantic list of manifests / enable flags mapping to in-tree modules first; (2) hard isolation — plugin exceptions must not crash the main game (per-call try/supervise; fail closed for that extension); (3) later optional dynamic loader / marketplace track — explicit design before any untrusted path import. See [plugin-registry.md](./plugin-registry.md) Deferred next. | After Find Four / chat/mod mount points are stable; schedule config+isolation before any untrusted loader |
 
 ---
 
@@ -39,9 +40,9 @@ Canonical “not MVP” callouts also live in [timesio-system-redesign.md](./tim
 
 These are **not** “parked forever” product deferrals; they are unfinished core/infra seams still called out in [deferred-core-basics.md](./deferred-core-basics.md):
 
-| Gap | Status on `main` @ `2889310` |
-|-----|------------------------------|
-| Live Postgres **LISTEN/NOTIFY** wiring (`SYNC_MODE=db_listen` default) | Open — `SyncDispatcher` is in-process fan-out only |
+| Gap | Status on `main` |
+|-----|------------------|
+| Live Postgres **LISTEN/NOTIFY** wiring (`SYNC_MODE=db_listen` default) | **Done** — [#50](https://github.com/Times-0/Times.io/pull/50) `sync/pg_listen.py` + `docs/sync-listen-notify.md` |
 | Jump-line confirm (`q#sj`) | **Done** — `q#sj` mints Redis confirm (`handlers/jump/`); room `sjf` + bare `sj` reply |
 | Timeline → Times.io data migration script | Open — separate later track |
 
@@ -53,6 +54,7 @@ These are **not** “parked forever” product deferrals; they are unfinished co
 2. When scheduling one of these, open a tracker task and link this doc.  
 3. Prefer adapting the locked stack (Postgres SoR, Redis hot plane, asyncio domain) before introducing a new infrastructure seat.
 4. **Stubbed ≠ done.** Memory adapters / XT stubs close the “boundary freeze” task; live brokers, Disney UI, blob stores, and real game rules remain open until explicitly scheduled.
+5. **Plugin evolution stays on this pipeline.** Trusted `ModuleRegistry` (#47) is the foundation; config-defined manifests + hard isolation (TI-63) come next; any dynamic loader / marketplace needs an explicit design before untrusted path import — never Timeline-style MRO hot-load in core.
 
 ## References
 

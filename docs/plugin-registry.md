@@ -23,6 +23,14 @@ Independent ports today:
 - No runtime un-register / hot-reload of production modules (freeze after bootstrap).
 - No GPL Timeline plugin source.
 
+## Deferred next (TI-63 — pipeline #11)
+
+Foundation stays this trusted `ModuleRegistry`. Scheduled on the [deferred pipeline](./deferred-pipeline.md) (not MVP):
+
+1. **Config-defined plugins** — YAML/TOML/env-backed Pydantic list of manifests / enable flags mapping to **in-tree** modules first (declare/enable without hand-wiring every call site).
+2. **Hard isolation** — plugin exceptions must not crash the main game; per-call try/supervise and **fail closed** for that extension only.
+3. **Later: optional dynamic loader / marketplace** — explicit design before any untrusted path import. Still no Timeline MRO hot-load in core.
+
 ## API — `timesio.domain.extensions`
 
 | Type | Role |
