@@ -1508,6 +1508,144 @@ class SetPlayerTransformationPacket(XtPacket):
         return ("spts", self.room_id, self.penguin_id, self.avatar_id)
 
 
+# --- Sound Studio music tracks (single-form outbound; inbound is ``musictrack#``) ---
+
+
+class BroadcastingMusicTracksPacket(XtPacket):
+    """Studio playlist: ``%xt%broadcastingmusictracks%<room>%<count>%<pos>%<rows>%``."""
+
+    track_count: int = 0
+    playlist_position: int = -1
+    tracks: str = ""
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return (
+            "broadcastingmusictracks",
+            self.room_id,
+            self.track_count,
+            self.playlist_position,
+            self.tracks,
+        )
+
+
+class GetMyMusicTracksPacket(XtPacket):
+    """Own tracks: ``%xt%getmymusictracks%<room>%<count>%<rows>%``."""
+
+    track_count: int = 0
+    tracks: str = ""
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("getmymusictracks", self.room_id, self.track_count, self.tracks)
+
+
+class GetSharedMusicTracksPacket(XtPacket):
+    """Shared tracks: ``%xt%getsharedmusictracks%<room>%<count>%<rows>%``."""
+
+    track_count: int = 0
+    tracks: str = ""
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("getsharedmusictracks", self.room_id, self.track_count, self.tracks)
+
+
+class LoadMusicTrackPacket(XtPacket):
+    """Load score: ``%xt%loadmusictrack%<room>%<id>%<name>%<share>%<pat>%<hash>%<likes>%``."""
+
+    track_id: int
+    name: str
+    sharing: int
+    pattern: str
+    pattern_hash: str
+    likes: int = 0
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return (
+            "loadmusictrack",
+            self.room_id,
+            self.track_id,
+            self.name,
+            self.sharing,
+            self.pattern,
+            self.pattern_hash,
+            self.likes,
+        )
+
+
+class SaveMyMusicTrackPacket(XtPacket):
+    """Save ack: ``%xt%savemymusictrack%<room>%<track_id>%``."""
+
+    track_id: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("savemymusictrack", self.room_id, self.track_id)
+
+
+class GetLikeCountForTrackPacket(XtPacket):
+    """Like count: ``%xt%getlikecountfortrack%<room>%<owner>%<wire_id>%<likes>%``."""
+
+    owner_id: int
+    track_wire_id: str
+    likes: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return (
+            "getlikecountfortrack",
+            self.room_id,
+            self.owner_id,
+            self.track_wire_id,
+            self.likes,
+        )
+
+
+class ShareMyMusicTrackPacket(XtPacket):
+    """Share toggle ack: ``%xt%sharemymusictrack%<room>%1%``."""
+
+    success: int = 1
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("sharemymusictrack", self.room_id, self.success)
+
+
+class DeleteTrackPacket(XtPacket):
+    """Delete ack: ``%xt%deletetrack%<room>%1%``."""
+
+    success: int = 1
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("deletetrack", self.room_id, self.success)
+
+
+class CanLikeTrackPacket(XtPacket):
+    """Can-like: ``%xt%canliketrack%<room>%<track_id>%<allowed>%``."""
+
+    track_id: int
+    allowed: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("canliketrack", self.room_id, self.track_id, self.allowed)
+
+
+class LikeTrackPacket(XtPacket):
+    """Like broadcast: ``%xt%liketrack%<room>%<owner>%<track_id>%<likes>%``."""
+
+    owner_id: int
+    track_id: int
+    likes: int
+    room_id: int = -1
+
+    def parts(self) -> tuple[object, ...]:
+        return ("liketrack", self.room_id, self.owner_id, self.track_id, self.likes)
+
+
 # --- Dual-form helper for category#handler opcodes ---
 
 

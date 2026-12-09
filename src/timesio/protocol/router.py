@@ -22,6 +22,7 @@ from timesio.enums import (
     MailAction,
     MessageAction,
     ModerationToolAction,
+    MusicTrackAction,
     NinjaAction,
     PartyAction,
     PuffleAction,
@@ -82,6 +83,7 @@ _CATEGORY_FOR_ACTION: dict[type[XtAction], XtCategory] = {
     NinjaAction: XtCategory.NINJA,
     PartyAction: XtCategory.PARTY,
     TransformAction: XtCategory.TRANSFORM,
+    MusicTrackAction: XtCategory.MUSIC_TRACK,
 }
 
 
