@@ -59,6 +59,7 @@ class MatchRulesKey(StrEnum):
 
     STUB = "stub"
     FIND_FOUR = "find_four"
+    CARD_JITSU = "card_jitsu"
 
 
 class FindFourCell(IntEnum):
@@ -75,6 +76,31 @@ class FindFourOutcome(StrEnum):
     ONGOING = "ongoing"
     WIN = "win"
     DRAW = "draw"
+
+
+class CardJitsuElement(StrEnum):
+    """Card-Jitsu elemental RPS tokens (fire / water / snow)."""
+
+    FIRE = "f"
+    WATER = "w"
+    SNOW = "s"
+
+
+class CardJitsuOutcome(StrEnum):
+    """Terminal / in-progress outcome of a Card-Jitsu mat match stub."""
+
+    ONGOING = "ongoing"
+    WIN = "win"
+    DRAW = "draw"
+
+
+class CardJitsuMoveKind(StrEnum):
+    """Authoritative move kinds for Card-Jitsu ``z#zm`` stub tokens."""
+
+    DEAL = "deal"
+    PICK = "pick"
+    JUDGE = "judge"
+    POWER = "power"
 
 
 class MatchPhase(StrEnum):
@@ -252,8 +278,10 @@ class WaddleAction(XtAction):
     Lobby seats + active match moves share this category with solo mini-game
     score / leave stubs (MIT Houdini ``zo``; leave-game ``lz`` from the
     project behavior inventory). EPF mission entry stubs also land here:
-    Spy Drills ``zr`` / ``zc`` and medal-stamp check ``epfsf`` (MIT Houdini
-    ``XTPacket(..., ext='z')``). AS2 and AS3 share these opcodes.
+    Spy Drills ``zr`` / ``zc`` and medal-stamp check ``epfsf``. Card-Jitsu mat
+    entry stubs also land here: matchmaking ``jmm`` / ``lmm``, Sensei ``jsen``,
+    igloo mat ``gwcj`` (MIT Houdini ``XTPacket(..., ext='z')``). AS2 and AS3
+    share these opcodes.
     """
 
     JOIN_WADDLE = "jw"
@@ -266,6 +294,10 @@ class WaddleAction(XtAction):
     GET_SPY_DRILLS = "zr"
     COMPLETE_SPY_DRILL = "zc"
     CHECK_EPF_MEDAL = "epfsf"
+    JOIN_CARD_MATCHMAKING = "jmm"
+    LEAVE_CARD_MATCHMAKING = "lmm"
+    JOIN_SENSEI_MATCH = "jsen"
+    GET_CARD_JITSU_MAT = "gwcj"
 
 
 class WaddleGameAction(XtAction):
@@ -529,7 +561,8 @@ class NinjaAction(XtAction):
     Clean-room: public Club Penguin Protocol wiki Standard Packets + MIT Houdini
     ``ni#gnr`` / ``ni#gnl`` / ``ni#gcd`` / ``ni#gfl`` / ``ni#gwl`` / ``ni#gsl``
     contracts (not Timeline GPL). Wire category ``ni`` is ninja; ignore/block
-    list owns ``n#`` (:class:`XtCategory.IGNORE`).
+    list owns ``n#`` (:class:`XtCategory.IGNORE`). Mat matchmaking / Sensei
+    join / igloo mats use ``z#`` (:class:`WaddleAction`).
     """
 
     GET_NINJA_RANKS = "gnr"

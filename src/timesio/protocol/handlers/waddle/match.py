@@ -41,10 +41,12 @@ async def send_move(
     session: Session,
     engine: WorldEngine,
 ) -> None:
-    del packet
+    """``z#zm`` — join remaining args so Card-Jitsu ``pick|<el>|<val>`` fits one token."""
     if engine.matches is None:
         return
-    result = await engine.matches.apply_move(session, body.move)
+    tokens = [str(arg) for arg in packet.args] if packet.args else [body.move]
+    move = "|".join(tokens) if tokens else body.move
+    result = await engine.matches.apply_move(session, move)
     if isinstance(result, MatchError) and result.wire is not None:
         await session.write(result.wire.as_packet())
 

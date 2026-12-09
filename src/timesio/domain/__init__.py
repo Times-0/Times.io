@@ -1,5 +1,12 @@
 """Domain kernel: world + room + chat + match/waddle + economy."""
 
+from timesio.domain.card_jitsu import (
+    CARD_JITSU_ARENA_EXT_ID,
+    DOJO_COURT_EXT_ID,
+    SENSEI_ROOM_EXT_ID,
+    CardJitsuError,
+    CardJitsuMatService,
+)
 from timesio.domain.chat import ChatSayResult, ChatSayStatus, ChatService
 from timesio.domain.commands import (
     ChatCommandContext,
@@ -26,6 +33,7 @@ from timesio.domain.event_bus import (
     new_event_id,
 )
 from timesio.domain.extensions import (
+    BuiltinCardJitsuMatchRulesModule,
     BuiltinChatCommandsModule,
     BuiltinFindFourMatchRulesModule,
     BuiltinMatchRulesModule,
@@ -117,14 +125,21 @@ from timesio.domain.match import (
     WaddleDefinition,
 )
 from timesio.domain.match_rules import (
+    CARD_JITSU_DRAW_SCORE,
+    CARD_JITSU_LOSS_SCORE,
+    CARD_JITSU_WIN_ROUNDS,
+    CARD_JITSU_WIN_SCORE,
     FIND_FOUR_COLUMN_COUNT,
     FIND_FOUR_DRAW_SCORE,
     FIND_FOUR_LOSS_SCORE,
     FIND_FOUR_ROW_COUNT,
     FIND_FOUR_WIN_LENGTH,
     FIND_FOUR_WIN_SCORE,
+    CardJitsuMatchRules,
     FindFourMatchRules,
+    parse_card_jitsu_move,
     parse_find_four_move,
+    round_winner_seat,
 )
 from timesio.domain.matchmaking import (
     MatchAssignment,
@@ -237,10 +252,20 @@ __all__ = [
     "EconomyService",
     "EarnedStamp",
     "EquipResult",
+    "BuiltinCardJitsuMatchRulesModule",
     "BuiltinChatCommandsModule",
     "BuiltinFindFourMatchRulesModule",
     "BuiltinMatchRulesModule",
     "BuiltinModToolsModule",
+    "CARD_JITSU_ARENA_EXT_ID",
+    "CARD_JITSU_DRAW_SCORE",
+    "CARD_JITSU_LOSS_SCORE",
+    "CARD_JITSU_WIN_ROUNDS",
+    "CARD_JITSU_WIN_SCORE",
+    "CardJitsuError",
+    "CardJitsuMatchRules",
+    "CardJitsuMatService",
+    "DOJO_COURT_EXT_ID",
     "FIND_FOUR_COLUMN_COUNT",
     "FIND_FOUR_DRAW_SCORE",
     "FIND_FOUR_LOSS_SCORE",
@@ -248,6 +273,9 @@ __all__ = [
     "FIND_FOUR_WIN_LENGTH",
     "FIND_FOUR_WIN_SCORE",
     "FindFourMatchRules",
+    "SENSEI_ROOM_EXT_ID",
+    "parse_card_jitsu_move",
+    "round_winner_seat",
     "EventBusError",
     "EventBusMatchmakingAdapter",
     "EventEnvelope",

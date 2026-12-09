@@ -1506,6 +1506,105 @@ class GetSnowLevelPacket(XtPacket):
         )
 
 
+# --- Card-Jitsu mat / matchmaking (single-form outbound; inbound is ``z#``) ---
+
+
+class JoinCardMatchmakingPacket(XtPacket):
+    """Join Card-Jitsu matchmaking ack: ``%xt%jmm%<nickname>%``."""
+
+    nickname: str
+
+    def parts(self) -> tuple[object, ...]:
+        return ("jmm", self.nickname)
+
+
+class TickCardMatchmakingPacket(XtPacket):
+    """Matchmaking tick: ``%xt%tmm%<tick>%<nickname…>%``."""
+
+    tick: int
+    nicknames: tuple[str, ...] = ()
+
+    def parts(self) -> tuple[object, ...]:
+        return ("tmm", self.tick, *self.nicknames)
+
+
+class StartCardMatchPacket(XtPacket):
+    """Matched Card-Jitsu start: ``%xt%scard%<room>%<waddle>%<seats>%<tick>%<roster…>%``."""
+
+    room_ext_id: int
+    waddle_id: int
+    seat_count: int
+    tick: int = 0
+    roster: tuple[str, ...] = ()
+
+    def parts(self) -> tuple[object, ...]:
+        return (
+            "scard",
+            self.room_ext_id,
+            self.waddle_id,
+            self.seat_count,
+            self.tick,
+            *self.roster,
+        )
+
+
+class UpdateCardGamePacket(XtPacket):
+    """Card-Jitsu roster update: ``%xt%uz%<seat|nick|color|belt…>%``."""
+
+    players: tuple[str, ...] = ()
+
+    def parts(self) -> tuple[object, ...]:
+        return ("uz", *self.players)
+
+
+class StartCardGamePacket(XtPacket):
+    """Card-Jitsu game start: ``%xt%sz%``."""
+
+    def parts(self) -> tuple[object, ...]:
+        return ("sz",)
+
+
+class JoinCardGameSeatPacket(XtPacket):
+    """Join Card-Jitsu seat: ``%xt%jz%<seat>%<nick>%<color>%<belt>%``."""
+
+    seat_index: int
+    nickname: str
+    color: int
+    belt_rank: int = 0
+
+    def parts(self) -> tuple[object, ...]:
+        return ("jz", self.seat_index, self.nickname, self.color, self.belt_rank)
+
+
+class CloseCardGamePacket(XtPacket):
+    """Opponent left Card-Jitsu: ``%xt%cz%<nickname>%``."""
+
+    nickname: str
+
+    def parts(self) -> tuple[object, ...]:
+        return ("cz", self.nickname)
+
+
+class CardMatchOverPacket(XtPacket):
+    """Card-Jitsu match over: ``%xt%czo%<unused>%<winner_seat>%[card_ids…]%``."""
+
+    unused: int = 0
+    winner_seat: int
+    winning_card_ids: tuple[int, ...] = ()
+
+    def parts(self) -> tuple[object, ...]:
+        return ("czo", self.unused, self.winner_seat, *self.winning_card_ids)
+
+
+class AwardNinjaBeltPacket(XtPacket):
+    """Belt award: ``%xt%cza%<belt_rank>%``."""
+
+    belt_rank: int
+
+    def parts(self) -> tuple[object, ...]:
+        return ("cza", self.belt_rank)
+
+
 class LoadPlayerPacket(XtPacket):
     """Load-player stub: ``%xt%lp%-1%<player>%<id>%0%0%0%0%0%0%``."""
 
