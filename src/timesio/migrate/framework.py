@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Protocol, TypeVar
 
@@ -37,6 +37,10 @@ class EntityMapper[RowT: BaseModel](Protocol):
 
     async def apply_batch(self, rows: Sequence[RowT]) -> int:
         """Insert mapped rows into Times.io Postgres. Returns rows written."""
+        ...
+
+    def preview(self, mapped: RowT) -> Mapping[str, object]:
+        """JSON-safe dry-run sample fields for one mapped row."""
         ...
 
 

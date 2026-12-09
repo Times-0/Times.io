@@ -44,7 +44,7 @@ These are **not** “parked forever” product deferrals; they are unfinished co
 |-----|------------------|
 | Live Postgres **LISTEN/NOTIFY** wiring (`SYNC_MODE=db_listen` default) | **Done** — [#50](https://github.com/Times-0/Times.io/pull/50) `sync/pg_listen.py` + `docs/sync-listen-notify.md` |
 | Jump-line confirm (`q#sj`) | **Done** — `q#sj` mints Redis confirm (`handlers/jump/`); room `sjf` + bare `sj` reply |
-| Timeline → Times.io data migration script | **Partial** — foundation scaffold (`python -m timesio.migrate`, dry-run + `penguins` mapper); see [timeline-migration.md](./timeline-migration.md). Full table dump / legacy-password login still open |
+| Timeline → Times.io data migration script | **Partial** — dry-run/apply mappers for `penguins`, `inventory`, `assets`, `igloo_homes`/`igloo_placements`, `friendships`; see [timeline-migration.md](./timeline-migration.md). Full dump / avatars+coins+bans / legacy-password login still open |
 
 ---
 

@@ -1,4 +1,8 @@
-"""Timeline → Times.io data migration (explicit, offline; not a MySQL clone)."""
+"""Timeline → Times.io data migration (explicit, offline; not a MySQL clone).
+
+Registered entities: penguins, inventory, assets, igloo_homes,
+igloo_placements, friendships.
+"""
 
 from __future__ import annotations
 

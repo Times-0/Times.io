@@ -35,7 +35,10 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--entities",
         default=None,
-        help="Comma-separated entity keys (default: penguins)",
+        help=(
+            "Comma-separated entity keys "
+            "(penguins,inventory,assets,igloo_homes,igloo_placements,friendships)"
+        ),
     )
     parser.add_argument(
         "--batch-size",
