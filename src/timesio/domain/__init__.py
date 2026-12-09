@@ -2,7 +2,10 @@
 
 from timesio.domain.card_jitsu import (
     CARD_JITSU_ARENA_EXT_ID,
+    CARD_JITSU_FIRE_ARENA_EXT_ID,
     DOJO_COURT_EXT_ID,
+    DOJO_FIRE_EXT_ID,
+    FIRE_SENSEI_ROOM_EXT_ID,
     SENSEI_ROOM_EXT_ID,
     CardJitsuError,
     CardJitsuMatService,
@@ -33,6 +36,7 @@ from timesio.domain.event_bus import (
     new_event_id,
 )
 from timesio.domain.extensions import (
+    BuiltinCardJitsuFireMatchRulesModule,
     BuiltinCardJitsuMatchRulesModule,
     BuiltinChatCommandsModule,
     BuiltinFindFourMatchRulesModule,
@@ -283,6 +287,7 @@ __all__ = [
     "EconomyService",
     "EarnedStamp",
     "EquipResult",
+    "BuiltinCardJitsuFireMatchRulesModule",
     "BuiltinCardJitsuMatchRulesModule",
     "BuiltinChatCommandsModule",
     "BuiltinFindFourMatchRulesModule",
@@ -292,6 +297,7 @@ __all__ = [
     "BuiltinSledMatchRulesModule",
     "BuiltinTreasureHuntMatchRulesModule",
     "CARD_JITSU_ARENA_EXT_ID",
+    "CARD_JITSU_FIRE_ARENA_EXT_ID",
     "CARD_JITSU_BANK_TARGET",
     "CARD_JITSU_DRAW_SCORE",
     "CARD_JITSU_LOSS_SCORE",
@@ -304,6 +310,8 @@ __all__ = [
     "CardJitsuMatchRules",
     "CardJitsuMatService",
     "DOJO_COURT_EXT_ID",
+    "DOJO_FIRE_EXT_ID",
+    "FIRE_SENSEI_ROOM_EXT_ID",
     "FIND_FOUR_COLUMN_COUNT",
     "FIND_FOUR_DRAW_SCORE",
     "FIND_FOUR_LOSS_SCORE",

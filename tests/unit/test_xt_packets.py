@@ -119,6 +119,7 @@ from timesio.protocol.packets import (
     SetStampBookCoverPacket,
     SpyPhonePacket,
     StartCardGamePacket,
+    StartCardJitsuFireMatchPacket,
     StartCardMatchPacket,
     StartMailPacket,
     StartTableGamePacket,
@@ -589,6 +590,15 @@ def test_card_jitsu_mat_packets() -> None:
         tick=0,
         roster=("A|1", "B|2"),
     ).encode() == "%xt%scard%998%42%2%0%A|1%B|2%"
+    assert StartCardJitsuFireMatchPacket(
+        waddle_id=400,
+        arena_ext_id=997,
+        stamp_room_ext_id=-997,
+        mode=2,
+        colors=(1, 2),
+        belts=(4, 0),
+        penguin_ids=(7, 8),
+    ).encode() == "%xt%cjms%400%997%-997%2%1%2%4%0%7%8%"
     assert UpdateCardGamePacket(players=("0|Sensei|14|10", "1|Hero|1|4")).encode() == (
         "%xt%uz%0|Sensei|14|10%1|Hero|1|4%"
     )
