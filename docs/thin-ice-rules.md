@@ -40,6 +40,6 @@ Stamp *kinds* (`ThinIceStampKind`) document wiki criteria (coin-bag ladders, Ice
 
 ## Out of scope
 
-- Other arcade titles’ real engines (Jet Pack Adventure next in 6b pack)
+- Other arcade titles’ real engines (pipeline 6b pack continues beyond Thin Ice)
 - Card-Jitsu / EPF missions
 - Live coin-overdose Redis ban path
