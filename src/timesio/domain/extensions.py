@@ -589,18 +589,19 @@ class BuiltinCardJitsuMatchRulesModule:
 
 @dataclass(slots=True)
 class BuiltinCardJitsuFireMatchRulesModule:
-    """In-tree Card-Jitsu Fire rules stub (``rules_key='card_jitsu_fire'``)."""
+    """In-tree Card-Jitsu Fire board rules (``rules_key='card_jitsu_fire'``)."""
 
     @property
     def manifest(self) -> ExtensionManifest:
         return ExtensionManifest(
             extension_id="timesio.match.rules.card_jitsu_fire",
             kind=ExtensionKind.MATCH_RULES,
-            title="Card-Jitsu Fire match rules stub",
-            version=1,
+            title="Card-Jitsu Fire board match rules",
+            version=2,
             description=(
-                "Thin Fire Sensei / Dojo Fire mat binding; opaque zm tokens and "
-                "forfeit settle. Full Fire board / battle engine stays deferred."
+                "Fire board / energy / battle MatchRules for Dojo Fire mats and "
+                "Fire Sensei (is/cb/ct/co/cc/ir). Live card catalogs, stamps, "
+                "and Sensei AI depth stay deferred."
             ),
             entry_key=MatchRulesKey.CARD_JITSU_FIRE.value,
         )

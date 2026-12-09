@@ -169,6 +169,53 @@ class CardJitsuMoveKind(StrEnum):
     POWER = "power"
 
 
+class CardJitsuFireMoveKind(StrEnum):
+    """Inbound Card-Jitsu Fire board ``z#zm`` subtokens (wiki / Timeline wire)."""
+
+    SPINNER = "is"
+    CHOOSE_BOARD = "cb"
+    CHOOSE_TRUMP = "ct"
+    CHOOSE_OPPONENT = "co"
+    CHOOSE_CARD = "cc"
+    READY = "ir"
+
+
+class CardJitsuFirePhase(StrEnum):
+    """Authoritative Fire board turn phases."""
+
+    SPIN = "spin"
+    LAND = "land"
+    CHOOSE_TRUMP = "choose_trump"
+    CHOOSE_OPPONENT = "choose_opponent"
+    BATTLE = "battle"
+    READY = "ready"
+    FINISHED = "finished"
+
+
+class CardJitsuFireTileSymbol(StrEnum):
+    """Outer-ring Fire board tile symbols (16-space layout)."""
+
+    BATTLE = "b"
+    SNOW = "s"
+    WATER = "w"
+    FIRE = "f"
+    CYCLE = "c"
+
+
+class CardJitsuFireBattleType(StrEnum):
+    """Fire battle kinds: element/trump (``bt``) vs classic duel (``be``)."""
+
+    TRUMP = "bt"
+    DUEL = "be"
+
+
+class CardJitsuFireOutcome(StrEnum):
+    """Terminal / in-progress outcome of a Card-Jitsu Fire match."""
+
+    ONGOING = "ongoing"
+    WIN = "win"
+
+
 class SledMoveKind(StrEnum):
     """Authoritative move kinds for Sled Racing ``z#zm`` stub tokens."""
 
