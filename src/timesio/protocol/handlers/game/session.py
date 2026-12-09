@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from timesio.domain.session import Session
 from timesio.domain.world import WorldEngine
-from timesio.enums import JoinAction, WaddleAction
+from timesio.enums import JoinAction, MatchRulesKey, WaddleAction
 from timesio.errors import MatchError
 from timesio.protocol.codec import DecodedPacket
 from timesio.protocol.handlers.game import GameOverBody
@@ -42,9 +42,16 @@ async def game_over(
     player = session.player
     if player is None:
         return
-    # Multiplayer waddle / table matches ignore inbound ``zo`` (Houdini).
-    if engine.matches is not None and engine.matches.match_of(player.penguin_id) is not None:
-        return
+    # Sled: inbound ``zo`` claims finish place (Timeline + Houdini payout path).
+    if engine.matches is not None:
+        match = engine.matches.match_of(player.penguin_id)
+        if match is not None:
+            if match.definition.rules_key == MatchRulesKey.SLED.value:
+                sled = await engine.matches.claim_finish(session)
+                if isinstance(sled, MatchError) and sled.wire is not None:
+                    await session.write(sled.wire.as_packet())
+            # Other multiplayer waddles ignore inbound ``zo``.
+            return
     if player.table_id is not None:
         return
     if engine.games is None:

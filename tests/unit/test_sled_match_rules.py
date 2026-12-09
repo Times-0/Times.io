@@ -25,6 +25,8 @@ def test_parse_sled_move() -> None:
     assert parse_sled_move("finish") == (SledMoveKind.FINISH, None)
     assert parse_sled_move("pos|1.5|2|3") == (SledMoveKind.POS, (1.5, 2.0, 3.0))
     assert parse_sled_move("pos,0,1,2") == (SledMoveKind.POS, (0.0, 1.0, 2.0))
+    assert parse_sled_move("1.5|2|3") == (SledMoveKind.POS, (1.5, 2.0, 3.0))
+    assert parse_sled_move("0|1.5|2|3") == (SledMoveKind.POS, (1.5, 2.0, 3.0))
     assert parse_sled_move("") is None
     assert parse_sled_move("pos|1|2") is None
     assert parse_sled_move("nope") is None
@@ -50,7 +52,7 @@ def test_position_update_does_not_finish() -> None:
     assert result.accepted is True
     assert result.finished is False
     assert state["positions"][0] == (10.0, 20.0, 1.5)
-    assert result.move_args == (0, "10.0|20.0|1.5")
+    assert result.move_args == (0, 10.0, 20.0, 1.5)
 
 
 def test_finish_order_payouts() -> None:
@@ -136,6 +138,12 @@ async def test_sled_via_match_service_settle() -> None:
     await engine.rooms.join(b, 100)
     await engine.matches.join_waddle(a, 71)
     await engine.matches.join_waddle(b, 71)
+    # Sled stays READY after ``sw`` until arena ``z#jz`` from every seat.
+    ready_a = await engine.matches.join_match_game(a)
+    assert not isinstance(ready_a, MatchError)
+    ready_b = await engine.matches.join_match_game(b)
+    assert not isinstance(ready_b, MatchError)
+    assert ready_b.started is True
 
     first = await engine.matches.apply_move(a, "finish")
     assert not isinstance(first, MatchError)

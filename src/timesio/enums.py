@@ -365,11 +365,12 @@ class WaddleAction(XtAction):
 
     Lobby seats + active match moves share this category with solo mini-game
     score / leave stubs (MIT Houdini ``zo``; leave-game ``lz`` from the
-    project behavior inventory). Table active-game entry ``jz`` (Find Four /
-    Mancala / Treasure Hunt) also lands here — seat join stays on ``a#jt``.
-    EPF mission entry stubs also land here: Spy Drills ``zr`` / ``zc`` and
-    medal-stamp check ``epfsf``. Card-Jitsu mat entry stubs also land here:
-    matchmaking ``jmm`` / ``lmm``, Sensei ``jsen``, igloo mat ``gwcj``
+    project behavior inventory). Active-game entry ``jz`` also lands here for
+    tables (Find Four / Mancala / Treasure Hunt / Card-Jitsu — seat join stays
+    on ``a#jt``) and Sled arena readiness after waddle ``sw``. EPF mission
+    entry stubs also land here: Spy Drills ``zr`` / ``zc`` and medal-stamp
+    check ``epfsf``. Card-Jitsu mat entry stubs also land here: matchmaking
+    ``jmm`` / ``lmm``, Sensei ``jsen``, igloo mat ``gwcj``
     (MIT Houdini ``XTPacket(..., ext='z')``). AS2 and AS3 share these opcodes.
     """
 

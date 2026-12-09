@@ -14,10 +14,11 @@ Registered via `BuiltinSledMatchRulesModule` + `BuiltinTreasureHuntMatchRulesMod
 
 ### Sled Racing
 
-- Move tokens: `pos|<x>|<y>|<time>` (broadcast) and `finish` (claim next place)
+- Move tokens: `pos|<x>|<y>|<time>`, bare `x|y|time`, or Timeline `seat|x|y|time`; `finish` / inbound `z#zo` claims next place
 - Finish-order payouts sized for `MatchSettler` ÷10 → Houdini coins `[20, 10, 5, 5]`
 - Seat counts: track `100`→4, `101`→3, `102`/`103`→2
-- Entry: existing `z#jw` / `w#jx` / `z#zm` (no new XT opcodes)
+- Entry: existing `z#jw` / `w#jx` (no new XT opcodes)
+- **Waddle→arena active match XT loop** covered: fill → `sw` arena `999` (READY) → `z#jz`/`uz` → `sz Sled` → `z#zm`/`gz` → `zo`/`leave`/`cz`. Integration: `tests/unit/test_sled_waddle_match_loop.py`.
 
 ### Treasure Hunt
 
@@ -36,4 +37,3 @@ Dojo Card-Jitsu mats use TableService ids `310–313` (Dojo Court) so Ski Hill c
 
 - Full client-auth sled physics / stamp awards
 - Treasure Hunt RNG map + stamp thresholds / Timeline-rich `gz` layout
-- Sled Racing waddle→arena match XT loop polish (separate from Cove tables)

@@ -21,13 +21,17 @@ from timesio.enums import (
 )
 from timesio.errors import MatchError, WireError
 from timesio.protocol.packets import (
+    CloseTableGamePacket,
     GameMovePacket,
     GameOverPacket,
     GameStatePacket,
     JoinGamePacket,
+    JoinSledGamePacket,
     JoinWaddlePacket,
     LeaveWaddlePacket,
+    StartTableGamePacket,
     StartWaddlePacket,
+    UpdateSledGamePacket,
     UpdateWaddlePacket,
     WireEncodable,
 )
@@ -82,6 +86,7 @@ class Participant:
 class MatchSeat:
     index: int
     occupant: Participant | None = None
+    game_joined: bool = False
 
     @property
     def occupied(self) -> bool:
@@ -423,6 +428,35 @@ class JoinGameResult:
     started: bool = False
 
 
+@dataclass(slots=True)
+class MatchJoinGameResult:
+    """Outcome of arena ``z#jz`` (Sled readiness) after waddle ``sw``."""
+
+    match: Match
+    seat_index: int
+    started: bool
+    joiner_messages: list[WireEncodable]
+    match_messages: list[WireEncodable] = field(default_factory=list)
+    start_messages: list[WireEncodable] = field(default_factory=list)
+
+
+def waddle_game_wire_name(rules_key: str) -> str:
+    """Timeline ``sz`` name token for a waddle ``rules_key`` (Houdini bare ``sz`` secondary)."""
+    if rules_key == MatchRulesKey.SLED.value:
+        return "Sled"
+    return rules_key
+
+
+def _sled_roster_token(*, nickname: str, color: int, tube: int) -> str:
+    """Timeline/Houdini sled ``uz`` seat token: ``nick|color|tube|nick``."""
+    return f"{nickname}|{color}|{tube}|{nickname}"
+
+
+def _requires_arena_join(rules_key: str) -> bool:
+    """Waddle rules that stay READY after ``sw`` until every seat sends ``z#jz``."""
+    return rules_key == MatchRulesKey.SLED.value
+
+
 class MatchService:
     """First-class waddle/table match lifecycle (stub rules for MVP tests)."""
 
@@ -607,10 +641,28 @@ class MatchService:
 
         seat_index = seat.index
         seat.occupant = None
+        seat.game_joined = False
         player.waddling = False
+        player.playing = False
         self._by_penguin.pop(player.penguin_id, None)
 
-        room_id = match.host_room_internal_id or (player.room_id or -1)
+        # Arena READY leave (Sled after ``sw``): restore host Ski Hill before uw.
+        arena_ext = match.definition.arena_ext_id
+        current = self.rooms.room_of(player.penguin_id)
+        if (
+            match.phase is MatchPhase.READY
+            and arena_ext is not None
+            and current is not None
+            and current.ext_id == arena_ext
+        ):
+            await self.rooms.join(session, match.definition.room_ext_id)
+
+        host_room = self.rooms.get_by_ext(match.definition.room_ext_id)
+        room_id = (
+            match.host_room_internal_id
+            or (host_room.internal_id if host_room is not None else None)
+            or (player.room_id or -1)
+        )
         leave_pkt = LeaveWaddlePacket(room_id=room_id, waddle_id=match.definition.waddle_id)
         update_pkt = self.update_waddle_packet(match, room_id)
         messages_to_leaver: list[WireEncodable] = []
@@ -718,21 +770,113 @@ class MatchService:
             started=seated.started,
         )
 
+    async def join_match_game(self, session: Session) -> MatchJoinGameResult | MatchError:
+        """``z#jz`` — enter the active waddle game after arena ``sw`` (Sled primary).
+
+        Clean-room: Timeline SledRacing ``joinGame`` → ``jz`` / ``uz`` / ``sz Sled``
+        when every track seat is ready. Stub town waddles auto-ACTIVE on fill and
+        do not use this path.
+        """
+        player = session.player
+        if player is None:
+            raise RuntimeError("join_match_game requires a bound player")
+
+        match = self.match_of(player.penguin_id)
+        if match is None:
+            return MatchError(MatchFailureKind.NOT_SEATED)
+        if not _requires_arena_join(match.definition.rules_key):
+            return MatchError(MatchFailureKind.WRONG_PHASE)
+        if match.phase is MatchPhase.ACTIVE:
+            return MatchError(MatchFailureKind.WRONG_PHASE, wire=WireError.BUSY)
+        if match.phase is not MatchPhase.READY:
+            return MatchError(MatchFailureKind.WRONG_PHASE)
+
+        seat = match.seat_of_penguin(player.penguin_id)
+        if seat is None:
+            return MatchError(MatchFailureKind.NOT_SEATED)
+
+        tube = int(player.hand)
+        if seat.game_joined:
+            join_pkt = JoinSledGamePacket(
+                seat_index=seat.index,
+                nickname=player.nickname,
+                color=int(player.color),
+                tube=tube,
+            )
+            await session.write(join_pkt)
+            return MatchJoinGameResult(
+                match=match,
+                seat_index=seat.index,
+                started=False,
+                joiner_messages=[join_pkt],
+            )
+
+        seat.game_joined = True
+        player.playing = True
+        player.waddling = False
+
+        join_pkt = JoinSledGamePacket(
+            seat_index=seat.index,
+            nickname=player.nickname,
+            color=int(player.color),
+            tube=tube,
+        )
+        roster = self._sled_roster(match)
+        update_pkt = UpdateSledGamePacket(players=roster)
+        await session.write(join_pkt)
+        await self._broadcast_match(match, update_pkt)
+
+        started = False
+        start_messages: list[WireEncodable] = []
+        if self._arena_ready_count(match) >= match.definition.seat_count:
+            start_messages = await self._activate_arena_match(match)
+            started = True
+
+        return MatchJoinGameResult(
+            match=match,
+            seat_index=seat.index,
+            started=started,
+            joiner_messages=[join_pkt],
+            match_messages=[update_pkt],
+            start_messages=start_messages,
+        )
+
     async def get_game_state(self, session: Session) -> GameStatePacket | MatchError:
         player = session.player
         if player is None:
             return MatchError(MatchFailureKind.NOT_IN_MATCH)
         match = self.match_of(player.penguin_id)
-        if match is None or match.phase is not MatchPhase.ACTIVE:
+        if match is None:
+            return MatchError(MatchFailureKind.NOT_IN_MATCH)
+        if match.phase not in {MatchPhase.READY, MatchPhase.ACTIVE}:
             return MatchError(MatchFailureKind.NOT_IN_MATCH)
         room_id = player.room_id if player.room_id is not None else -1
-        cached = match.state.get("_payload")
-        payload: tuple[object, ...] = (
-            cached if isinstance(cached, tuple) else match.rules.wire_state(match.state)
-        )
+        if match.phase is MatchPhase.READY and _requires_arena_join(match.definition.rules_key):
+            # Timeline Sled ``gz``: ``seat_count%joined`` while waiting on ``jz``.
+            payload: tuple[object, ...] = (
+                match.definition.seat_count,
+                self._arena_ready_count(match),
+            )
+        else:
+            cached = match.state.get("_payload")
+            payload = (
+                cached if isinstance(cached, tuple) else match.rules.wire_state(match.state)
+            )
         packet = GameStatePacket(room_id=room_id, state=payload)
         await session.write(packet)
         return packet
+
+    async def claim_finish(self, session: Session) -> MatchMoveResult | MatchError:
+        """Inbound ``z#zo`` finish claim for Sled (Timeline + Houdini payout path)."""
+        player = session.player
+        if player is None:
+            return MatchError(MatchFailureKind.NOT_IN_MATCH)
+        match = self.match_of(player.penguin_id)
+        if match is None or match.phase is not MatchPhase.ACTIVE:
+            return MatchError(MatchFailureKind.WRONG_PHASE)
+        if match.definition.rules_key != MatchRulesKey.SLED.value:
+            return MatchError(MatchFailureKind.WRONG_PHASE)
+        return await self.apply_move(session, "finish")
 
     async def apply_move(self, session: Session, move: str) -> MatchMoveResult | MatchError:
         player = session.player
@@ -821,12 +965,16 @@ class MatchService:
     async def _start_match(self, match: Match) -> list[WireEncodable]:
         match.phase = MatchPhase.READY
         messages: list[WireEncodable] = []
+        arena_join = _requires_arena_join(match.definition.rules_key)
 
         for seat in match.seats:
+            seat.game_joined = False
             occupant = seat.occupant
             if occupant is None or occupant.session is None or occupant.session.player is None:
                 continue
             occupant.session.player.waddling = False
+            if arena_join:
+                occupant.session.player.playing = False
 
         arena_ext = match.definition.arena_ext_id
         if arena_ext is not None:
@@ -844,12 +992,32 @@ class MatchService:
                     match.phase = MatchPhase.LOBBY
                     raise MatchError(MatchFailureKind.WRONG_ROOM, wire=join_result)
 
-        host_room_id = match.host_room_internal_id or -1
+        # Timeline Sled ``sw``: arena ext_id, waddle id, seat capacity.
+        sw_room_id = arena_ext if arena_ext is not None else (match.host_room_internal_id or -1)
         start_pkt = StartWaddlePacket(
-            room_id=host_room_id,
+            room_id=sw_room_id,
             waddle_id=match.definition.waddle_id,
+            seat_count=match.definition.seat_count if arena_join else None,
         )
         messages.append(start_pkt)
+
+        for seat in match.seats:
+            occupant = seat.occupant
+            if occupant is None or occupant.session is None:
+                continue
+            await occupant.session.write(start_pkt)
+
+        if arena_join:
+            # Stay READY until every seat sends ``z#jz`` → ``sz Sled``.
+            match.state = {
+                "seat_count": match.definition.seat_count,
+                "ready": 0,
+            }
+            match.state["_payload"] = (
+                match.definition.seat_count,
+                0,
+            )
+            return messages
 
         match.state = match.rules.initial_state(match.definition.seat_count)
         match.state["_payload"] = match.rules.wire_state(match.state)
@@ -860,9 +1028,38 @@ class MatchService:
             if occupant is None or occupant.session is None or occupant.session.player is None:
                 continue
             occupant.session.player.playing = True
-            await occupant.session.write(start_pkt)
 
         return messages
+
+    async def _activate_arena_match(self, match: Match) -> list[WireEncodable]:
+        """Emit ``sz`` and flip READY → ACTIVE once every arena seat has joined."""
+        match.state = match.rules.initial_state(match.definition.seat_count)
+        match.state["_payload"] = match.rules.wire_state(match.state)
+        match.phase = MatchPhase.ACTIVE
+        start_pkt = StartTableGamePacket(
+            game_name=waddle_game_wire_name(match.definition.rules_key)
+        )
+        await self._broadcast_match(match, start_pkt)
+        return [start_pkt]
+
+    def _arena_ready_count(self, match: Match) -> int:
+        return sum(1 for seat in match.seats if seat.game_joined and seat.occupied)
+
+    def _sled_roster(self, match: Match) -> tuple[str, ...]:
+        tokens: list[str] = []
+        for seat in match.seats:
+            if not seat.game_joined or seat.occupant is None:
+                continue
+            player = (
+                seat.occupant.session.player
+                if seat.occupant.session is not None
+                else None
+            )
+            nickname = seat.occupant.nickname
+            color = int(player.color) if player is not None else 1
+            tube = int(player.hand) if player is not None else 0
+            tokens.append(_sled_roster_token(nickname=nickname, color=color, tube=tube))
+        return tuple(tokens)
 
     async def _forfeit_participant(self, match: Match, session: Session) -> None:
         player = session.player
@@ -877,6 +1074,8 @@ class MatchService:
             penguin_id=player.penguin_id,
         )
         match.state["_payload"] = result.state_payload
+        close_pkt = CloseTableGamePacket(nickname=player.nickname)
+        await self._broadcast_match(match, close_pkt)
         await self._settle_and_teardown(match, result.scores)
 
     async def _settle_and_teardown(

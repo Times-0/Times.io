@@ -334,13 +334,20 @@ class UpdateWaddlePacket(XtPacket):
 
 
 class StartWaddlePacket(XtPacket):
-    """Waddle start: ``%xt%sw%<room>%<waddle_id>%``."""
+    """Waddle start / arena transfer: ``%xt%sw%<room>%<waddle_id>%[seat_count]%``.
+
+    Timeline Sled primary includes seat capacity after the waddle id; omit
+    ``seat_count`` for the thin stub / older two-arg shape.
+    """
 
     room_id: int
     waddle_id: int
+    seat_count: int | None = None
 
     def parts(self) -> tuple[object, ...]:
-        return ("sw", self.room_id, self.waddle_id)
+        if self.seat_count is None:
+            return ("sw", self.room_id, self.waddle_id)
+        return ("sw", self.room_id, self.waddle_id, self.seat_count)
 
 
 class GameStatePacket(XtPacket):
@@ -481,6 +488,36 @@ class CloseTableGamePacket(XtPacket):
 
     def parts(self) -> tuple[object, ...]:
         return ("cz", self.nickname)
+
+
+class JoinSledGamePacket(XtPacket):
+    """Sled arena join ack: ``%xt%jz%<seat>%<nick>%<color>%<tube>%``.
+
+    Clean-room: Timeline SledRacing ``joinGame`` form (seat / nick / color /
+    tube) as primary; tube is the hand/sled item id (0 = default inner tube).
+    """
+
+    seat_index: int
+    nickname: str
+    color: int
+    tube: int = 0
+
+    def parts(self) -> tuple[object, ...]:
+        return ("jz", self.seat_index, self.nickname, self.color, self.tube)
+
+
+class UpdateSledGamePacket(XtPacket):
+    """Sled arena roster: ``%xt%uz%<joined>%<nick|color|tube|nick…>%``.
+
+    Timeline primary sends joined count then one roster string per ready seat
+    (``nick|color|tube|nick``). MIT Houdini secondary uses total seats + the
+    same roster tokens as separate XT args.
+    """
+
+    players: tuple[str, ...] = ()
+
+    def parts(self) -> tuple[object, ...]:
+        return ("uz", len(self.players), *self.players)
 
 
 # --- Puffle (single-form outbound; inbound is ``p#…``) ---

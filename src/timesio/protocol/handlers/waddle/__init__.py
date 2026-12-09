@@ -5,8 +5,8 @@ Solo arcade ``z#zo`` / ``z#lz`` register from ``handlers.game.session`` when tha
 package is mounted (see ``handlers.__init__``). EPF Spy Drills ``z#zr`` / ``z#zc``
 and medal-stamp ``z#epfsf`` register from ``handlers.epf`` sibling modules.
 Card-Jitsu mat ``z#jmm`` / ``lmm`` / ``jsen`` / ``gwcj`` register from
-``handlers.ninja`` sibling modules. Table active-game ``z#jz`` registers from
-``table_game``.
+``handlers.ninja`` sibling modules. Active-game ``z#jz`` (tables + Sled arena)
+registers from ``table_game``.
 """
 
 from __future__ import annotations
