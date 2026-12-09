@@ -5,6 +5,10 @@ typed ``z#jmm`` / ``lmm`` / ``jsen`` / ``gwcj`` surfaces that bind temporary
 waddles to :class:`~timesio.domain.match_rules.card_jitsu.CardJitsuMatchRules`
 (color-bank win conditions; deal/power engines still deferred).
 
+Dojo Court mats ``310–313`` live on :class:`~timesio.domain.table.TableService`
+(same ``jt`` → ``jz`` → ``sz`` → ``zm`` loop as Find Four / Mancala). Temporary
+Sensei / matchmaking / igloo mats stay on :class:`~timesio.domain.match.MatchService`.
+
 Clean-room: Timeline + Club Penguin wiki as primary behavior oracle; MIT
 Houdini contracts secondary (no Timeline GPL copied).
 """
@@ -29,9 +33,11 @@ from timesio.protocol.packets import (
 SENSEI_ROOM_EXT_ID = 951
 CARD_JITSU_ARENA_EXT_ID = 998
 DOJO_COURT_EXT_ID = 320
-# Dojo Court mats sit outside Ski Hill sled tracks (100–103) and the igloo
-# clamp range (200–300) under MatchService's global waddle id keyspace.
-DOJO_MAT_WADDLE_IDS: tuple[int, ...] = (310, 311, 312, 313)
+# Dojo Court mats — TableService ids (outside Ski Hill sled waddles 100–103,
+# igloo clamp 200–300, and Cove Treasure Hunt tables 300–307).
+DOJO_MAT_TABLE_IDS: tuple[int, ...] = (310, 311, 312, 313)
+# Back-compat alias used by older call sites / docs.
+DOJO_MAT_WADDLE_IDS: tuple[int, ...] = DOJO_MAT_TABLE_IDS
 CARD_JITSU_MAT_WADDLE_MIN = 200
 CARD_JITSU_MAT_WADDLE_MAX = 300
 SENSEI_NPC_PENGUIN_ID = -1
@@ -100,20 +106,13 @@ class CardJitsuMatService:
         )
 
     def seed_dojo_mats(self) -> None:
-        """Dojo Court mats (waddle 310–313) → arena 998 with Card-Jitsu rules."""
-        for waddle_id in DOJO_MAT_WADDLE_IDS:
-            if self.matches.get(waddle_id) is not None:
-                continue
-            self.matches.register(
-                WaddleDefinition(
-                    waddle_id=waddle_id,
-                    room_ext_id=DOJO_COURT_EXT_ID,
-                    seat_count=2,
-                    kind=MatchKind.WADDLE,
-                    arena_ext_id=CARD_JITSU_ARENA_EXT_ID,
-                    rules_key=MatchRulesKey.CARD_JITSU.value,
-                )
-            )
+        """No-op: Dojo mats ``310–313`` seed via :meth:`TableService.seed_default_tables`.
+
+        Kept so WorldEngine / older call sites stay stable after the table-loop
+        move (Find Four / Mancala architecture). Igloo mats still use
+        :meth:`ensure_card_mat` on MatchService.
+        """
+        return None
 
     async def join_matchmaking(self, session: Session) -> list[WireEncodable]:
         """``z#jmm`` — enqueue for Card-Jitsu; pair when two seekers are ready."""
@@ -237,6 +236,7 @@ __all__ = [
     "CARD_JITSU_MAT_WADDLE_MIN",
     "DEFAULT_MATCHMAKING_TICK",
     "DOJO_COURT_EXT_ID",
+    "DOJO_MAT_TABLE_IDS",
     "DOJO_MAT_WADDLE_IDS",
     "SENSEI_NPC_NICKNAME",
     "SENSEI_NPC_PENGUIN_ID",

@@ -29,7 +29,7 @@ Registered via `BuiltinSledMatchRulesModule` + `BuiltinTreasureHuntMatchRulesMod
 
 ## Coordination
 
-Dojo Card-Jitsu mats moved to waddle ids `310–313` so Ski Hill can own classic track ids `100–103` under `MatchService`'s global waddle keyspace (room-scoped keys remain deferred).
+Dojo Card-Jitsu mats use TableService ids `310–313` (Dojo Court) so Ski Hill can own classic sled track waddle ids `100–103` under `MatchService`'s global waddle keyspace (room-scoped keys remain deferred).
 
 ## Out of scope
 

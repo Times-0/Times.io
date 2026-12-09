@@ -296,16 +296,18 @@ def test_registry_and_dojo_mat_bind() -> None:
 
     engine = WorldEngine(world_id="1", capacity=20)
     assert engine.card_jitsu is not None
-    assert engine.matches is not None
-    mat = engine.matches.get(310)
+    assert engine.tables is not None
+    # Dojo mats 310–313 are TableService seats (Find Four / Mancala loop shape).
+    mat = engine.tables.get(310)
     assert mat is not None
     assert mat.definition.rules_key == MatchRulesKey.CARD_JITSU.value
     assert mat.definition.room_ext_id == 320
     assert isinstance(unwrap_match_rules(mat.rules), CardJitsuMatchRules)
-    for waddle_id in (311, 312, 313):
-        bound = engine.matches.get(waddle_id)
+    for table_id in (311, 312, 313):
+        bound = engine.tables.get(table_id)
         assert bound is not None
         assert bound.definition.rules_key == MatchRulesKey.CARD_JITSU.value
+        assert engine.matches is None or engine.matches.get(table_id) is None
 
 
 async def test_match_service_apply_pick_through_card_rules() -> None:
