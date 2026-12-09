@@ -177,7 +177,7 @@ async def test_pack_titles_divide_by_ten(
 
 
 @pytest.mark.asyncio
-async def test_jet_pack_raw_score_coins() -> None:
+async def test_jet_pack_divide_by_ten_stamp_settle() -> None:
     engine = WorldEngine(world_id="1", capacity=50)
     assert engine.games is not None
     session = memory_session("a", _player(1))
@@ -186,12 +186,16 @@ async def test_jet_pack_raw_score_coins() -> None:
     entered = await engine.games.enter(session, 906)
     assert not isinstance(entered, MatchError)
     assert entered.session.definition == JET_PACK
+    assert entered.session.definition.score_mode.value == "divide_by_ten"
+    assert entered.session.definition.rules_key == "jet_pack"
 
     session.outbound.clear()
     scored = await engine.games.score(session, 75)
     assert not isinstance(scored, MatchError)
-    assert scored.coins == 75  # raw_score mode (Houdini default_score_games)
-    assert await engine.economy.balance(1) == 75  # type: ignore[union-attr]
+    # Timeline primary ÷10 (Houdini RAW for 906 is not followed).
+    assert scored.coins == 8
+    assert scored.packet.encode() == "%xt%zo%906%8%%0%18%0%"
+    assert await engine.economy.balance(1) == 8  # type: ignore[union-attr]
 
 
 @pytest.mark.asyncio
