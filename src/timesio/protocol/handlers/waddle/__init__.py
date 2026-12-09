@@ -2,7 +2,8 @@
 
 Shared category types/helpers live here; per-opcode handlers stay in sibling modules.
 Solo arcade ``z#zo`` / ``z#lz`` register from ``handlers.game.session`` when that
-package is mounted (see ``handlers.__init__``).
+package is mounted (see ``handlers.__init__``). EPF Spy Drills ``z#zr`` / ``z#zc``
+and medal-stamp ``z#epfsf`` register from ``handlers.epf`` sibling modules.
 """
 
 from __future__ import annotations

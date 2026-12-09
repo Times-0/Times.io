@@ -243,7 +243,9 @@ class WaddleAction(XtAction):
 
     Lobby seats + active match moves share this category with solo mini-game
     score / leave stubs (MIT Houdini ``zo``; leave-game ``lz`` from the
-    project behavior inventory). AS2 and AS3 share these opcodes.
+    project behavior inventory). EPF mission entry stubs also land here:
+    Spy Drills ``zr`` / ``zc`` and medal-stamp check ``epfsf`` (MIT Houdini
+    ``XTPacket(..., ext='z')``). AS2 and AS3 share these opcodes.
     """
 
     JOIN_WADDLE = "jw"
@@ -253,6 +255,9 @@ class WaddleAction(XtAction):
     SEND_MOVE = "zm"
     GAME_OVER = "zo"
     LEAVE_GAME = "lz"
+    GET_SPY_DRILLS = "zr"
+    COMPLETE_SPY_DRILL = "zc"
+    CHECK_EPF_MEDAL = "epfsf"
 
 
 class WaddleGameAction(XtAction):
@@ -483,7 +488,8 @@ class EpfAction(XtAction):
 
     Clean-room: public Club Penguin Protocol wiki Standard Packets + MIT Houdini
     ``f#epfga`` / ``epfsa`` / ``epfgr`` / ``epfgf`` / ``epfsf`` / ``epfai`` /
-    ``epfgm`` / ``spy`` contracts (not Timeline GPL).
+    ``epfgm`` / ``spy`` / ``epfgrantreward`` contracts (not Timeline GPL).
+    Spy Drills + medal-stamp check use ``z#`` (:class:`WaddleAction`).
     """
 
     GET_AGENT_STATUS = "epfga"
@@ -494,6 +500,7 @@ class EpfAction(XtAction):
     ADD_EPF_ITEM = "epfai"
     GET_COM_MESSAGES = "epfgm"
     SPY_PHONE = "spy"
+    GRANT_REWARD = "epfgrantreward"
 
 
 class ToyAction(XtAction):
@@ -596,6 +603,30 @@ class FieldOpStatus(IntEnum):
     IDLE = 0
     ACTIVE = 1
     COMPLETE = 2
+
+
+class SystemDefenderLevel(IntEnum):
+    """System Defender campaign levels (Command Room overlay; not ``j#jg`` rooms).
+
+    Clean-room: public Club Penguin Wiki System Defender level list (tutorial +
+    six elite programs). Full tower-defense rules stay deferred.
+    """
+
+    TUTORIAL = 0
+    ROGUE_BUGS = 1
+    HERBERT = 2
+    KLUTZY = 3
+    TEST_BOTS = 4
+    ULTIMATE_PROTOBOT = 5
+    TRACK_HERBERT = 6
+
+
+class EpfMedalCheckCode(StrEnum):
+    """Outbound ``z#epfsf`` medal-stamp check codes (MIT Houdini ``epfsf``)."""
+
+    NOT_AN_AGENT = "naa"
+    NO_EARNED_MEDAL = "nem"
+    ALREADY_HAS_MEDAL = "ahm"
 
 
 class ClothingSlot(StrEnum):

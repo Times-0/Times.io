@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import random
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
@@ -10,8 +11,15 @@ from typing import Protocol
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
+from timesio.domain.epf_missions import (
+    SPY_DRILL_REWARD_CAP,
+    SYSTEM_DEFENDER_REWARD_CAP,
+    SpyDrillsOffer,
+    clamp_reward_medals,
+    offer_spy_drills,
+)
 from timesio.domain.inventory import InventoryService
-from timesio.enums import FieldOpStatus
+from timesio.enums import EpfMedalCheckCode, FieldOpStatus
 from timesio.errors import DomainError, WireError
 from timesio.infra.models.epf import EpfAgent, EpfComMessage
 from timesio.infra.postgres import PostgresPort
@@ -327,6 +335,80 @@ class EpfService:
         state = await self.store.get_agent(penguin_id)
         return state.career_medals, state.agent_medals
 
+    async def grant_medals(
+        self,
+        penguin_id: int,
+        medals: int,
+        *,
+        cap: int,
+    ) -> EpfAgentState:
+        """Award career + agent medals (capped); agents only."""
+        state = await self.store.get_agent(penguin_id)
+        if not state.is_agent:
+            raise EpfError("not an agent", wire=WireError.MISSING_ITEM)
+        awarded = clamp_reward_medals(medals, cap=cap)
+        if awarded == 0:
+            return state
+        return await self.store.save_agent(
+            EpfAgentState(
+                penguin_id=penguin_id,
+                is_agent=True,
+                field_op_status=state.field_op_status,
+                career_medals=state.career_medals + awarded,
+                agent_medals=state.agent_medals + awarded,
+                last_field_op=state.last_field_op,
+                com_message_read_at=state.com_message_read_at,
+            )
+        )
+
+    async def grant_system_defender_reward(
+        self,
+        penguin_id: int,
+        medals: int,
+    ) -> EpfAgentState:
+        """System Defender medal grant (`f#epfgrantreward`, cap 45)."""
+        return await self.grant_medals(
+            penguin_id,
+            medals,
+            cap=SYSTEM_DEFENDER_REWARD_CAP,
+        )
+
+    def offer_spy_drills(
+        self,
+        *,
+        rng: random.Random | None = None,
+    ) -> SpyDrillsOffer:
+        """Spy Drills lobby offer (`z#zr`) — three drill ids + difficulty."""
+        return offer_spy_drills(rng=rng)
+
+    async def complete_spy_drill(
+        self,
+        penguin_id: int,
+        medals: int,
+    ) -> EpfAgentState:
+        """Spy Drills completion medal grant (`z#zc`, cap 6)."""
+        return await self.grant_medals(
+            penguin_id,
+            medals,
+            cap=SPY_DRILL_REWARD_CAP,
+        )
+
+    async def check_medal_stamp(
+        self,
+        penguin_id: int,
+        stamp_id: int,
+        *,
+        has_stamp: bool,
+    ) -> EpfMedalCheckCode:
+        """Medal-stamp gate (`z#epfsf`) — agent + earned-stamp check."""
+        del stamp_id
+        state = await self.store.get_agent(penguin_id)
+        if not state.is_agent:
+            return EpfMedalCheckCode.NOT_AN_AGENT
+        if not has_stamp:
+            return EpfMedalCheckCode.NO_EARNED_MEDAL
+        return EpfMedalCheckCode.ALREADY_HAS_MEDAL
+
     async def buy_item(self, penguin_id: int, item_id: int) -> EpfBuyResult:
         """Spend agent medals on an EPF catalog item and grant ownership."""
         if self.inventory is None:
@@ -433,4 +515,7 @@ __all__ = [
     "FieldOpAdvanceResult",
     "MemoryEpfStore",
     "PostgresEpfStore",
+    "SPY_DRILL_REWARD_CAP",
+    "SYSTEM_DEFENDER_REWARD_CAP",
+    "SpyDrillsOffer",
 ]

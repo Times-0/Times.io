@@ -40,6 +40,7 @@ from timesio.protocol.packets import (
     BuddyFindPacket,
     BuddyRequestPacket,
     CareItemDeliveredPacket,
+    CheckEpfMedalPacket,
     CheckPuffleNamePacket,
     CheckPuffleNameShortPacket,
     DeleteMailFromPlayerPacket,
@@ -67,6 +68,7 @@ from timesio.protocol.packets import (
     GetPuffleCareItemsPacket,
     GetPuffleHandlerPacket,
     GetSnowLevelPacket,
+    GetSpyDrillsPacket,
     GetStampBookCoverPacket,
     GetTablesPacket,
     GetWaterLevelPacket,
@@ -451,6 +453,12 @@ def test_epf_spy_phone_packets() -> None:
         "%xt%epfgm%-1%1%a|1|2%b|3|4%"
     )
     assert SpyPhonePacket(ready=1).encode() == "%xt%spy%-1%1%"
+    assert GetSpyDrillsPacket(drills_token="2,5,9", difficulty=3).encode() == (
+        "%xt%zr%-1%2,5,9%3%"
+    )
+    assert CheckEpfMedalPacket(code="nem", stamp_id=14).encode() == (
+        "%xt%epfsf%-1%nem%14%"
+    )
     dual = DualXtPacket(
         category=XtCategory.EPF,
         handler=EpfAction.GET_AGENT_STATUS,

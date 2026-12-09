@@ -11,6 +11,9 @@ from timesio.protocol.handlers.buddy import (
 )
 from timesio.protocol.handlers.epf import (
     AddEpfItemBody,
+    CheckEpfMedalBody,
+    CompleteSpyDrillBody,
+    GrantEpfRewardBody,
     SetFieldOpStatusBody,
     epf_router,
 )
@@ -175,8 +178,10 @@ __all__ = [
     "BuddyRequestBody",
     "CanLikeTrackBody",
     "CareItemIdBody",
+    "CheckEpfMedalBody",
     "CheckPuffleNameBody",
     "CommunicatorMessageViewedBody",
+    "CompleteSpyDrillBody",
     "DeleteMailBody",
     "DeleteMailFromPlayerBody",
     "DeleteTrackBody",
@@ -191,6 +196,7 @@ __all__ = [
     "GetPlayerStampsBody",
     "GetStampBookCoverBody",
     "GetWaddleBody",
+    "GrantEpfRewardBody",
     "HeartbeatBody",
     "JoinArcadeGameBody",
     "JoinGameBody",
