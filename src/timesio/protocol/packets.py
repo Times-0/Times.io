@@ -357,7 +357,7 @@ class GameMovePacket(XtPacket):
     """Authoritative move broadcast: ``%xt%zm%<room>%<seat>%<move…>%``.
 
     ``move`` may be a single token or a tuple of tokens (Find Four ``col,row``;
-    Mancala pit + flag).
+    Mancala pit + flag; Card-Jitsu ``pick|f|5|b`` / ``deal`` / ``judge|…``).
     """
 
     room_id: int
@@ -461,7 +461,8 @@ class StartTableGamePacket(XtPacket):
     """Table game start: ``%xt%sz%<name>%`` (Timeline name token).
 
     Houdini emits a bare ``sz``; Timeline primary uses the game name
-    (``FindFour``, ``Mancala``, …). Empty ``game_name`` yields bare ``sz``.
+    (``FindFour``, ``Mancala``, ``CardJitsu``, …). Empty ``game_name``
+    yields bare ``sz``.
     """
 
     game_name: str = "FindFour"

@@ -25,10 +25,19 @@ Outbound packets use expanded names (`JoinCardMatchmakingPacket`, `StartCardMatc
 - Match win: three of one element with distinct colors, **or** one of each element with distinct colors.
 - Both seats completing a bank on the same judge → draw.
 
-Registered via `BuiltinCardJitsuMatchRulesModule` on the trusted `#47` `ModuleRegistry` (crash-isolated through `IsolatedMatchRules`). Dojo Court mats `310–313` seed with this key (outside Ski Hill sled `100–103` and igloo clamp `200–300` under the global waddle id keyspace); temporary Sensei / matchmaking mats use arena `998`.
+Registered via `BuiltinCardJitsuMatchRulesModule` on the trusted `#47` `ModuleRegistry` (crash-isolated through `IsolatedMatchRules`).
+
+## Dojo Court table→active match XT loop
+
+Dojo mats `310–313` seed on **`TableService`** (room `320`) with `rules_key=card_jitsu`, mirroring Find Four / Mancala:
+
+`a#jt` → `z#jz` / `uz` → `sz` `CardJitsu` → `z#zm` (`deal` / `pick|…`) / `gz` → leave / `zo`
+
+Players stay in Dojo Court (no arena `sw`). Temporary Sensei / matchmaking / igloo mats (`z#jsen` / `jmm` / `gwcj`) remain on `MatchService` with arena `998`.
 
 ## Out of scope
 
 - Full Card-Jitsu Fire / Water / Snow variants
 - Power-card effects / live crumb hand deal catalogs
 - Real stamp awards / belt XP thresholds beyond Sensei entry
+- Card-Jitsu `jz` nick/color/belt form (table loop uses Find Four seat-only `jz`)

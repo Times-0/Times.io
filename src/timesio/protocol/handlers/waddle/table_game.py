@@ -1,4 +1,4 @@
-"""Table active-game entry (`z#jz`) — Find Four / Mancala / Treasure Hunt."""
+"""Table active-game entry (`z#jz`) — Find Four / Mancala / Card-Jitsu / Treasure Hunt."""
 
 from __future__ import annotations
 

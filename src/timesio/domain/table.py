@@ -1,15 +1,16 @@
-"""Table seat engine + active table-match XT loop (Find Four / Mancala / …).
+"""Table seat engine + active table-match XT loop (Find Four / Mancala / Card-Jitsu / …).
 
-Clean-room behavior from Timeline table logic + Club Penguin wiki / protocol
-inventory as primary; MIT Houdini ``RoomTable`` + Connect Four / Mancala
-logic secondary (not GPL Timeline source).
+Clean-room behavior from Timeline table / Card-Jitsu ``joinGame`` logic + Club
+Penguin wiki / protocol inventory as primary; MIT Houdini ``RoomTable`` +
+Connect Four / Mancala / Card-Jitsu secondary (not GPL Timeline source).
 
 Seat population: ``a#jt`` / ``lt`` / ``gt`` (``jt`` / ``ut`` / ``lt``).
 Active loop: ``z#jz`` → ``jz`` / ``uz``; when both seats have joined → ``sz``
-(``FindFour`` / ``Mancala`` / …); moves via ``z#zm`` / ``z#gz``; leave /
-disconnect mid-match → ``cz`` + settle ``zo``. Tables do **not** auto-start on
-seat fill (unlike waddles) — both players must send ``jz``. Book Room tables
-``100–104`` bind Mancala; Coffee Shop ``1–2`` bind Find Four.
+(``FindFour`` / ``Mancala`` / ``CardJitsu`` / …); moves via ``z#zm`` / ``z#gz``;
+leave / disconnect mid-match → ``cz`` + settle ``zo``. Tables do **not**
+auto-start on seat fill (unlike waddles) — both players must send ``jz``.
+Coffee Shop ``1–2`` bind Find Four; Book Room ``100–104`` bind Mancala;
+Dojo Court mats ``310–313`` bind Card-Jitsu (stay in host room; no arena).
 """
 
 from __future__ import annotations
@@ -54,10 +55,11 @@ from timesio.protocol.packets import (
     WireEncodable,
 )
 
-# Timeline Find Four ``sz`` name token (Houdini emits bare ``sz`` as secondary).
+# Timeline ``sz`` name tokens (Houdini emits bare ``sz`` as secondary).
 _TABLE_GAME_WIRE_NAMES: Mapping[str, str] = {
     MatchRulesKey.FIND_FOUR.value: "FindFour",
     MatchRulesKey.MANCALA.value: "Mancala",
+    MatchRulesKey.CARD_JITSU.value: "CardJitsu",
     MatchRulesKey.TREASURE_HUNT.value: "TreasureHunt",
 }
 
@@ -232,7 +234,7 @@ class TableService:
         )
 
     def seed_default_tables(self) -> None:
-        """Coffee Shop Find Four + Book Room Mancala tables (tests / early gateways)."""
+        """Coffee Shop Find Four + Book Room Mancala + Dojo Card-Jitsu mats."""
         if 1 not in self._definitions:
             self.register(
                 TableDefinition(
@@ -273,6 +275,19 @@ class TableService:
                         room_ext_id=COVE_EXT_ID,
                         seat_count=2,
                         rules_key=MatchRulesKey.TREASURE_HUNT.value,
+                    )
+                )
+        # Dojo Court Card-Jitsu mats 310–313 (Timeline CJ mats as table loop).
+        from timesio.domain.card_jitsu import DOJO_COURT_EXT_ID, DOJO_MAT_TABLE_IDS
+
+        for table_id in DOJO_MAT_TABLE_IDS:
+            if table_id not in self._definitions:
+                self.register(
+                    TableDefinition(
+                        table_id=table_id,
+                        room_ext_id=DOJO_COURT_EXT_ID,
+                        seat_count=2,
+                        rules_key=MatchRulesKey.CARD_JITSU.value,
                     )
                 )
 
