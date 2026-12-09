@@ -9,6 +9,7 @@ from timesio.domain.game_session import GameSessionService, ScoreCreditMode
 from timesio.domain.games import (
     AQUA_GRABBER,
     BEAN_COUNTERS,
+    BITS_AND_BOLTS,
     CART_SURFER,
     CATCHIN_WAVES,
     DJ3K,
@@ -19,6 +20,7 @@ from timesio.domain.games import (
     PIZZATRON,
     PUFFLE_LAUNCH,
     PUFFLE_ROUNDUP,
+    PUFFLESCAPE,
     SMOOTHIE_SMASH,
     THIN_ICE,
 )
@@ -52,11 +54,30 @@ async def test_seed_registers_builtin_arcade_rooms() -> None:
     assert engine.games.get(926) == DJ3K
     assert engine.games.get(955) == PUFFLE_LAUNCH
     assert engine.games.get(959) == SMOOTHIE_SMASH
+    assert engine.games.get(956) == BITS_AND_BOLTS
+    assert engine.games.get(957) == PUFFLESCAPE
     # Stub match arena keeps room 900; Astro Barrier deferred until remap.
     assert engine.games.get(900) is None
     match_room = engine.rooms.get_by_ext(900)
     assert match_room is not None and match_room.kind is RoomKind.MATCH_ARENA
-    for ext_id in (901, 902, 903, 904, 905, 906, 909, 910, 912, 916, 917, 926, 955, 959):
+    for ext_id in (
+        901,
+        902,
+        903,
+        904,
+        905,
+        906,
+        909,
+        910,
+        912,
+        916,
+        917,
+        926,
+        955,
+        956,
+        957,
+        959,
+    ):
         room = engine.rooms.get_by_ext(ext_id)
         assert room is not None and room.kind is RoomKind.ARCADE
 
@@ -122,6 +143,8 @@ async def test_bean_counters_divide_by_ten_coins() -> None:
         (926, 47, 5),  # DJ3K — round(47 / 10)
         (955, 80, 8),  # Puffle Launch
         (959, 35, 4),  # Smoothie Smash — round(35 / 10)
+        (956, 60, 6),  # Bits & Bolts
+        (957, 25, 2),  # Pufflescape — round(25 / 10)
     ],
 )
 async def test_pack_titles_divide_by_ten(

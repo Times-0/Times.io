@@ -329,6 +329,8 @@ async def test_waves_aqua_join_score_raw_as2_as3(
     [
         (955, 80, 8),  # Puffle Launch
         (959, 35, 4),  # Smoothie Smash
+        (956, 60, 6),  # Bits & Bolts
+        (957, 25, 2),  # Pufflescape
     ],
 )
 async def test_launch_smoothie_join_score_divide_as2_as3(
